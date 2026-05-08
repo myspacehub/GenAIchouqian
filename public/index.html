@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>东方玄学 - 抽签解签</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>🎋 东方玄学</h1>
+            <p class="subtitle">诚心抽签 · 解惑人生</p>
+        </header>
+
+        <!-- Main Content -->
+        <main id="app-main">
+            <!-- Selection Screen -->
+            <section id="selection-screen" class="screen active">
+                <h2>选择签种</h2>
+                <div id="fortune-grid" class="fortune-grid">
+                    <!-- Fortune cards will be loaded here -->
+                </div>
+            </section>
+
+            <!-- Drawing Screen -->
+            <section id="drawing-screen" class="screen">
+                <div class="drawing-container">
+                    <div class="shake-icon">🧘</div>
+                    <div class="fortune-tube" id="fortune-tube">
+                        <div class="tube-body">
+                            <div class="tube-ornament">⬆️</div>
+                            <div class="tube-stick" id="tube-stick">📜</div>
+                        </div>
+                    </div>
+                    <p class="prayer-text">请诚心默念所求之事</p>
+                    <button id="draw-btn" class="draw-btn">🙏 摇签筒</button>
+                </div>
+            </section>
+
+            <!-- Result Screen -->
+            <section id="result-screen" class="screen">
+                <div class="result-container">
+                    <div class="fortune-badge" id="fortune-level"></div>
+                    <h3 class="fortune-title" id="fortune-title"></h3>
+                    <div class="fortune-poem" id="fortune-poem"></div>
+                    <div class="fortune-actions">
+                        <button id="interpret-btn" class="action-btn interpret-btn">🔮 解签</button>
+                        <button id="reshuffle-btn" class="action-btn reshuffle-btn">🔄 重新抽签</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Interpretation Screen -->
+            <section id="interpretation-screen" class="screen">
+                <div class="interpretation-container">
+                    <h3 class="section-title">📜 签诗</h3>
+                    <div class="poem-box" id="inter-poem"></div>
+                    
+                    <h3 class="section-title">🏷️ 诗曰</h3>
+                    <div class="shi-yue-box" id="inter-shi-yue"></div>
+                    
+                    <h3 class="section-title">⚙️ 仙机</h3>
+                    <div class="xian-ji-box" id="inter-xian-ji"></div>
+                    
+                    <h3 class="section-title">📖 典故</h3>
+                    <div class="dian-gu-box" id="inter-dian-gu"></div>
+                    
+                    <h3 class="section-title">💡 解签</h3>
+                    <div class="interpretation-box" id="inter-interpretation"></div>
+                    
+                    <div class="action-buttons">
+                        <button id="share-btn" class="action-btn share-btn">📤 分享</button>
+                        <button id="back-home-btn" class="action-btn home-btn">🏠 再抽一支</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay">
+            <div class="loading-spinner">🌀</div>
+            <p>诚心抽取中...</p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

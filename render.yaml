@@ -1,0 +1,15 @@
+{
+  "name": "东方玄学",
+  "description": "Telegram Mini App - 抽签解签",
+  "repository": "https://github.com/your-username/telegram-chouqian",
+  "buildCommand": "npm install",
+  "startCommand": "npm start",
+  "envVars": {
+    "NODE_ENV": {
+      "value": "production"
+    }
+  },
+  "healthCheckPath": "/",
+  "region": "singapore",
+  "plan": "free"
+}

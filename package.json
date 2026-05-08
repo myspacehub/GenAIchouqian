@@ -1,0 +1,13 @@
+{
+  "name": "telegram-chouqian",
+  "version": "1.0.0",
+  "description": "东方玄学 Telegram抽签Mini App",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
