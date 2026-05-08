@@ -26,35 +26,35 @@ app.get('/api/fortune-types', (req, res) => {
         {
             id: 'guanyin',
             name: '观音灵签',
-            description: '祈求观世音菩萨指点迷津',
+            description: 'AI解读观音菩萨智慧，指点迷津',
             icon: '🙏',
             totalCount: 100
         },
         {
             id: 'guandi',
             name: '关帝灵签',
-            description: '关圣帝君灵签，百求百应',
+            description: 'AI解读关圣帝君，百求百应',
             icon: '⚔️',
             totalCount: 100
         },
         {
             id: '月老',
             name: '月老灵签',
-            description: '求姻缘红线，觅得良缘',
+            description: 'AI解读姻缘红线，觅得良缘',
             icon: '💕',
             totalCount: 60
         },
         {
             id: '土地公',
             name: '土地公灵签',
-            description: '祈求五谷丰登，平安吉祥',
+            description: 'AI解读五谷丰登，平安吉祥',
             icon: '🏠',
             totalCount: 32
         },
         {
             id: '黄大仙',
             name: '黄大仙灵签',
-            description: '黄大仙灵签，趋吉避凶',
+            description: 'AI解读趋吉避凶，指点迷津',
             icon: '✨',
             totalCount: 61
         }
@@ -109,6 +109,6 @@ app.get('/api/fortune/:type/:index', (req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🎋 东方玄学 Mini App 运行中: http://localhost:${PORT}`);
+    console.log(`🔮 AI灵签 Mini App 运行中: http://localhost:${PORT}`);
     console.log(`🚀 已部署到 Render`);
 });

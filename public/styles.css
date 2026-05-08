@@ -54,7 +54,7 @@ body {
 
 .app-header h1 {
     font-size: 32px;
-    color: var(--primary-gold);
+    color: #E040FB;
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
     margin-bottom: 10px;
 }
@@ -63,6 +63,13 @@ body {
     font-size: 16px;
     color: rgba(255, 255, 255, 0.8);
     font-family: "Times New Roman", serif;
+}
+
+.app-header .description {
+    font-size: 14px;
+    color: #FFD700;
+    margin-top: 5px;
+    font-style: italic;
 }
 
 /* Screens */
