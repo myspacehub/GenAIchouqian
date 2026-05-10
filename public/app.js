@@ -26,9 +26,31 @@
             tg.expand();
             tg.enableClosingConfirmation();
             
+            // 隐藏 Telegram 原生加载界面
+            const hideSplash = () => {
+                const splash = document.querySelector('tg-splash-screen');
+                if (splash) {
+                    splash.style.cssText = 'display: none !important; visibility: hidden !important; opacity: 0 !important;';
+                }
+                // 尝试隐藏其他可能的加载元素
+                document.querySelectorAll('[class*="splash"], [id*="splash"]').forEach(el => {
+                    el.style.cssText = 'display: none !important; visibility: hidden !important;';
+                });
+            };
+            hideSplash();
+            // 延迟再执行一次确保
+            setTimeout(hideSplash, 100);
+            setTimeout(hideSplash, 500);
+            
             // 设置主题色
             document.documentElement.style.setProperty('--tg-theme-bg-color', tg.backgroundColor);
             document.documentElement.style.setProperty('--tg-theme-text-color', tg.textColor);
+            
+            // 确保 body 可见
+            document.body.style.visibility = 'visible';
+        } else {
+            // 非 Telegram 环境，直接显示内容
+            document.body.style.visibility = 'visible';
         }
     }
 
