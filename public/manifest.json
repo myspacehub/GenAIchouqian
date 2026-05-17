@@ -1,6 +1,7 @@
 {
-  "name": "AI灵签",
+  "short_name": "AI灵签",
+  "name": "AI灵签 - 抽签解签",
   "description": "融合东方玄学与AI智慧的抽签解签Telegram Mini App",
   "version": "1.0",
-  "thumb": "https://example.com/icon.png"
+  "web_url": "https://telegram-chouqian.onrender.com"
 }
