@@ -108,6 +108,11 @@ app.get('/api/fortune/:type/:index', (req, res) => {
     });
 });
 
+// Health check endpoint for Render
+app.get('/health', (req, res) => {
+    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🔮 AI灵签 Mini App 运行中: http://localhost:${PORT}`);
     console.log(`🚀 已部署到 Render`);
