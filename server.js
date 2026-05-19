@@ -1,6 +1,10 @@
 const express = require('express');
 const path = require('path');
 
+// MiniMax API 配置
+const MINIMAX_API_KEY = process.env.MINIMAX_API_KEY || '';
+const MINIMAX_API_URL = 'https://api.minimax.chat/v1/text/chatcompletion_pro';
+
 const app = express();
 // Use PORT from environment (Render sets this automatically)
 const PORT = process.env.PORT || 3000;
@@ -18,6 +22,132 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Main route - Mini App entry point
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// MiniMax AI 解签功能
+async function generateInterpretation(fortune, userQuestion = '') {
+    if (!MINIMAX_API_KEY) {
+        return null;
+    }
+
+    const fortuneTypeNames = {
+        'guanyin': '观音灵签',
+        'guandi': '关帝灵签',
+        '月老': '月老灵签',
+        '土地公': '土地公灵签',
+        '黄大仙': '黄大仙灵签'
+    };
+
+    const typeName = fortuneTypeNames[fortune.type] || fortune.type;
+
+    const prompt = `你是东方玄学大师，擅长解签。请为以下${typeName}进行详细解读：
+
+签号：第${fortune.index}签
+签名：${fortune.title}
+签级：${fortune.level}
+签诗：${fortune.poem}
+${userQuestion ? `用户求问：${userQuestion}` : ''}
+
+请从以下几个方面进行解读（输出JSON格式）：
+{
+  "shiYue": "诗曰内容（简洁的运势描述）",
+  "xianJi": "仙机内容（行动指引）",
+  "dianGu": "典故内容（历史典故或故事背景）",
+  "interpretation": "详细解签（300-500字，涵盖事业、感情、财运、健康等方面）"
+}`;
+
+    try {
+        const response = await fetch(MINIMAX_API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${MINIMAX_API_KEY}`
+            },
+            body: JSON.stringify({
+                model: 'abab6.5s',
+                tokens_to_generate: 1024,
+                temperature: 0.7,
+                messages: [
+                    {
+                        role: 'user',
+                        content: prompt
+                    }
+                ]
+            })
+        });
+
+        if (!response.ok) {
+            console.error('MiniMax API error:', response.status);
+            return null;
+        }
+
+        const data = await response.json();
+        const content = data.choices?.[0]?.messages?.[0]?.content;
+
+        if (content) {
+            // 尝试解析 JSON
+            const jsonMatch = content.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+                return JSON.parse(jsonMatch[0]);
+            }
+        }
+
+        return null;
+    } catch (error) {
+        console.error('MiniMax API error:', error);
+        return null;
+    }
+}
+
+// API: AI 解签
+app.post('/api/interpret', async (req, res) => {
+    const { fortune, userQuestion } = req.body;
+
+    if (!fortune) {
+        return res.status(400).json({ error: '缺少签文信息' });
+    }
+
+    // 如果没有配置 MiniMax API，返回原有数据
+    if (!MINIMAX_API_KEY) {
+        return res.json({
+            success: true,
+            useAI: false,
+            interpretation: {
+                shiYue: fortune.shiYue || '（无）',
+                xianJi: fortune.xianJi || '（无）',
+                dianGu: fortune.dianGu || '（无）',
+                interpretation: fortune.interpretation
+            }
+        });
+    }
+
+    // 调用 MiniMax API 生成解签
+    const aiResult = await generateInterpretation(fortune, userQuestion);
+
+    if (aiResult) {
+        res.json({
+            success: true,
+            useAI: true,
+            interpretation: {
+                shiYue: aiResult.shiYue,
+                xianJi: aiResult.xianJi,
+                dianGu: aiResult.dianGu,
+                interpretation: aiResult.interpretation
+            }
+        });
+    } else {
+        // AI 生成失败，返回原有数据
+        res.json({
+            success: true,
+            useAI: false,
+            interpretation: {
+                shiYue: fortune.shiYue || '（无）',
+                xianJi: fortune.xianJi || '（无）',
+                dianGu: fortune.dianGu || '（无）',
+                interpretation: fortune.interpretation
+            }
+        });
+    }
 });
 
 // API: Get all fortune types

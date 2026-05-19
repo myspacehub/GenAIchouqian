@@ -82,6 +82,24 @@
                 console.error('抽签失败:', error);
                 return null;
             }
+        },
+
+        // AI 解签
+        async interpretFortune(fortune, userQuestion = '') {
+            try {
+                const response = await fetch(`${API_BASE}/api/interpret`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ fortune, userQuestion })
+                });
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error('解签失败:', error);
+                return null;
+            }
         }
     };
 
@@ -245,20 +263,43 @@
             document.getElementById('draw-btn').disabled = false;
         },
 
-        // 显示解签
-        showInterpretation() {
+        // 显示解签（调用 AI）
+        async showInterpretation() {
             const fortune = AppState.currentFortune;
             if (!fortune) return;
-            
-            // 填充解签数据
-            document.getElementById('inter-poem').textContent = fortune.poem;
-            document.getElementById('inter-shi-yue').textContent = fortune.shiYue || '（无）';
-            document.getElementById('inter-xian-ji').textContent = fortune.xianJi || '（无）';
-            document.getElementById('inter-dian-gu').textContent = fortune.dianGu || '（无）';
-            document.getElementById('inter-interpretation').textContent = fortune.interpretation;
-            
-            // 切换到解签页面
-            this.showScreen('interpretation-screen');
+
+            // 显示加载中
+            this.showLoading('AI 解签中...');
+
+            try {
+                // 调用 AI 解签 API
+                const result = await API.interpretFortune(fortune);
+
+                this.hideLoading();
+
+                if (result && result.success) {
+                    // 填充解签数据
+                    document.getElementById('inter-poem').textContent = fortune.poem;
+                    document.getElementById('inter-shi-yue').textContent = result.interpretation.shiYue || '（无）';
+                    document.getElementById('inter-xian-ji').textContent = result.interpretation.xianJi || '（无）';
+                    document.getElementById('inter-dian-gu').textContent = result.interpretation.dianGu || '（无）';
+                    document.getElementById('inter-interpretation').textContent = result.interpretation.interpretation;
+
+                    // 如果使用了 AI，在解签文本后添加标识
+                    if (result.useAI) {
+                        const interpretationEl = document.getElementById('inter-interpretation');
+                        interpretationEl.textContent += '\n\n🤖 AI智能解读';
+                    }
+
+                    // 切换到解签页面
+                    this.showScreen('interpretation-screen');
+                } else {
+                    this.showToast('解签失败，请重试');
+                }
+            } catch (error) {
+                this.hideLoading();
+                this.showToast('解签失败，请重试');
+            }
         },
 
         // 重新抽签
