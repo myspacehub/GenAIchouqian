@@ -3,7 +3,7 @@ const path = require('path');
 
 // MiniMax API 配置
 const MINIMAX_API_KEY = process.env.MINIMAX_API_KEY || '';
-const MINIMAX_API_URL = 'https://api.minimax.chat/v1/text/chatcompletion_pro';
+const MINIMAX_API_URL = 'https://api.minimax.io/v1/text/chatcompletion_v2';
 
 const app = express();
 // Use PORT from environment (Render sets this automatically)
@@ -64,7 +64,7 @@ ${userQuestion ? `用户求问：${userQuestion}` : ''}
                 'Authorization': `Bearer ${MINIMAX_API_KEY}`
             },
             body: JSON.stringify({
-                model: 'abab6.5s',
+                model: 'MiniMax-M2.7',
                 tokens_to_generate: 1024,
                 temperature: 0.7,
                 messages: [
@@ -82,7 +82,10 @@ ${userQuestion ? `用户求问：${userQuestion}` : ''}
         }
 
         const data = await response.json();
-        const content = data.choices?.[0]?.messages?.[0]?.content;
+        
+        // 新的 API 响应格式
+        const content = data.choices?.[0]?.messages?.[0]?.text || 
+                        data.choices?.[0]?.messages?.[0]?.content;
 
         if (content) {
             // 尝试解析 JSON
