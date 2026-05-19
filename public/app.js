@@ -12,8 +12,41 @@
     const AppState = {
         currentFortune: null,
         currentFortuneType: null,
-        isDrawing: false
+        isDrawing: false,
+        userTimes: 3,
+        userId: null
     };
+
+    // ========================================
+    // 获取用户 ID
+    // ========================================
+    function getUserId() {
+        if (AppState.userId) return AppState.userId;
+        
+        // 尝试从 Telegram 获取用户 ID
+        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            AppState.userId = tg.initDataUnsafe.user.id;
+        } else {
+            // 生成一个随机 ID 用于测试
+            AppState.userId = 'test_' + Math.random().toString(36).substr(2, 9);
+        }
+        
+        return AppState.userId;
+    }
+
+    // 加载用户抽签次数
+    async function loadUserTimes() {
+        try {
+            const userId = getUserId();
+            const response = await fetch(`${API_BASE}/api/user/${userId}/times`);
+            const data = await response.json();
+            if (data.success) {
+                AppState.userTimes = data.times;
+            }
+        } catch (error) {
+            console.error('获取用户次数失败:', error);
+        }
+    }
 
     // ========================================
     // Telegram WebApp 初始化
@@ -197,10 +230,38 @@
             if (AppState.isDrawing) return;
             
             const drawBtn = document.getElementById('draw-btn');
-            const fortuneTube = document.getElementById('fortune-tube');
+            
+            // 检查用户抽签次数
+            if (AppState.userTimes <= 0) {
+                this.showToast('抽签次数已用完，请联系管理员增加次数');
+                return;
+            }
             
             AppState.isDrawing = true;
             drawBtn.disabled = true;
+            
+            // 调用抽签次数 API
+            try {
+                const userId = getUserId();
+                const drawResponse = await fetch(`${API_BASE}/api/user/${userId}/draw`, {
+                    method: 'POST'
+                });
+                const drawData = await drawResponse.json();
+                
+                if (!drawData.success) {
+                    this.hideLoading();
+                    this.showToast(drawData.error || '抽签失败');
+                    drawBtn.disabled = false;
+                    AppState.isDrawing = false;
+                    return;
+                }
+                
+                // 更新剩余次数
+                AppState.userTimes = drawData.times;
+            } catch (error) {
+                console.error('调用抽签次数 API 失败:', error);
+                // 如果 API 调用失败，继续抽签（允许免费抽签）
+            }
             
             // 开始摇晃动画
             const drawingContainer = document.querySelector('.drawing-container');
@@ -423,6 +484,9 @@
     async function init() {
         // 初始化 Telegram
         initTelegram();
+        
+        // 加载用户抽签次数
+        await loadUserTimes();
         
         // 绑定事件
         bindEvents();

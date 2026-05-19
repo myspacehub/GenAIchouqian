@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 
 // MiniMax API 配置
 const MINIMAX_API_KEY = process.env.MINIMAX_API_KEY || '';
@@ -23,6 +24,9 @@ app.use((req, res, next) => {
     next();
 });
 
+// Parse JSON bodies
+app.use(express.json());
+
 // Serve static files
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -31,7 +35,196 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// ========================================
+// 用户数据管理
+// ========================================
+
+const USERS_FILE = path.join(__dirname, 'data', 'users.json');
+
+// 确保 data 目录存在
+if (!fs.existsSync(path.dirname(USERS_FILE))) {
+    fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
+}
+
+// 初始化用户数据文件
+function initUsersFile() {
+    if (!fs.existsSync(USERS_FILE)) {
+        fs.writeFileSync(USERS_FILE, JSON.stringify({ users: {}, defaultTimes: 3 }, null, 2));
+    }
+}
+
+// 读取用户数据
+function getUsersData() {
+    initUsersFile();
+    try {
+        return JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+    } catch (e) {
+        return { users: {}, defaultTimes: 3 };
+    }
+}
+
+// 保存用户数据
+function saveUsersData(data) {
+    fs.writeFileSync(USERS_FILE, JSON.stringify(data, null, 2));
+}
+
+// 获取或创建用户
+function getOrCreateUser(userId) {
+    const data = getUsersData();
+    if (!data.users[userId]) {
+        data.users[userId] = {
+            times: data.defaultTimes,
+            createdAt: new Date().toISOString(),
+            lastDrawAt: null
+        };
+        saveUsersData(data);
+    }
+    return data.users[userId];
+}
+
+// 更新用户次数
+function updateUserTimes(userId, times) {
+    const data = getUsersData();
+    if (data.users[userId]) {
+        data.users[userId].times = times;
+        saveUsersData(data);
+        return true;
+    }
+    return false;
+}
+
+// ========================================
+// 用户次数 API
+// ========================================
+
+// API: 获取用户抽签次数
+app.get('/api/user/:userId/times', (req, res) => {
+    const userId = req.params.userId;
+    const user = getOrCreateUser(userId);
+    
+    res.json({
+        success: true,
+        times: user.times,
+        lastDrawAt: user.lastDrawAt
+    });
+});
+
+// API: 使用抽签次数
+app.post('/api/user/:userId/draw', (req, res) => {
+    const userId = req.params.userId;
+    const data = getUsersData();
+    
+    let user = data.users[userId];
+    if (!user) {
+        user = {
+            times: data.defaultTimes,
+            createdAt: new Date().toISOString(),
+            lastDrawAt: null
+        };
+        data.users[userId] = user;
+    }
+    
+    if (user.times <= 0) {
+        return res.json({
+            success: false,
+            error: '抽签次数已用完',
+            times: 0
+        });
+    }
+    
+    // 扣除次数
+    user.times -= 1;
+    user.lastDrawAt = new Date().toISOString();
+    saveUsersData(data);
+    
+    res.json({
+        success: true,
+        times: user.times,
+        lastDrawAt: user.lastDrawAt
+    });
+});
+
+// ========================================
+// Admin 管理面板 API
+// ========================================
+
+// API: 获取所有用户
+app.get('/api/admin/users', (req, res) => {
+    const data = getUsersData();
+    
+    const usersList = Object.entries(data.users).map(([id, info]) => ({
+        userId: id,
+        times: info.times,
+        createdAt: info.createdAt,
+        lastDrawAt: info.lastDrawAt
+    }));
+    
+    res.json({
+        success: true,
+        users: usersList,
+        total: usersList.length,
+        defaultTimes: data.defaultTimes
+    });
+});
+
+// API: 设置用户抽签次数
+app.post('/api/admin/user/:userId/times', (req, res) => {
+    const userId = req.params.userId;
+    const { times } = req.body;
+    
+    if (typeof times !== 'number' || times < 0) {
+        return res.status(400).json({
+            success: false,
+            error: '次数必须是大于等于0的数字'
+        });
+    }
+    
+    const data = getUsersData();
+    
+    if (!data.users[userId]) {
+        data.users[userId] = {
+            times: times,
+            createdAt: new Date().toISOString(),
+            lastDrawAt: null
+        };
+    } else {
+        data.users[userId].times = times;
+    }
+    
+    saveUsersData(data);
+    
+    res.json({
+        success: true,
+        userId: userId,
+        times: data.users[userId].times
+    });
+});
+
+// API: 设置默认抽签次数
+app.post('/api/admin/default-times', (req, res) => {
+    const { times } = req.body;
+    
+    if (typeof times !== 'number' || times < 0) {
+        return res.status(400).json({
+            success: false,
+            error: '次数必须是大于等于0的数字'
+        });
+    }
+    
+    const data = getUsersData();
+    data.defaultTimes = times;
+    saveUsersData(data);
+    
+    res.json({
+        success: true,
+        defaultTimes: times
+    });
+});
+
+// ========================================
 // MiniMax AI 解签功能
+// ========================================
+
 async function generateInterpretation(fortune, userQuestion = '') {
     if (!MINIMAX_API_KEY) {
         return null;
@@ -88,11 +281,11 @@ ${userQuestion ? `用户求问：${userQuestion}` : ''}
             return null;
         }
 
-        const data = await response.json();
+        const responseData = await response.json();
         
         // 新的 API 响应格式
-        const content = data.choices?.[0]?.messages?.[0]?.text || 
-                        data.choices?.[0]?.messages?.[0]?.content;
+        const content = responseData.choices?.[0]?.messages?.[0]?.text || 
+                        responseData.choices?.[0]?.messages?.[0]?.content;
 
         if (content) {
             // 尝试解析 JSON
