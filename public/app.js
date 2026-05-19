@@ -266,14 +266,30 @@
         // 显示解签（调用 AI）
         async showInterpretation() {
             const fortune = AppState.currentFortune;
-            if (!fortune) return;
+            if (!fortune) {
+                this.showToast('请先抽签');
+                return;
+            }
+
+            // 确保 fortune 对象包含必要的属性
+            const fortuneData = {
+                type: fortune.type || AppState.currentFortuneType,
+                index: fortune.index,
+                title: fortune.title,
+                level: fortune.level,
+                poem: fortune.poem,
+                shiYue: fortune.shiYue,
+                xianJi: fortune.xianJi,
+                dianGu: fortune.dianGu,
+                interpretation: fortune.interpretation
+            };
 
             // 显示加载中
             this.showLoading('AI 解签中...');
 
             try {
                 // 调用 AI 解签 API
-                const result = await API.interpretFortune(fortune);
+                const result = await API.interpretFortune(fortuneData);
 
                 this.hideLoading();
 

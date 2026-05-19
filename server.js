@@ -5,6 +5,13 @@ const path = require('path');
 const MINIMAX_API_KEY = process.env.MINIMAX_API_KEY || '';
 const MINIMAX_API_URL = 'https://api.minimax.io/v1/text/chatcompletion_v2';
 
+// 缓存管理 - 确保每次解签都是新鲜的
+const interpretationCache = new Map();
+
+function getCacheKey(fortune) {
+    return `${fortune.type}-${fortune.index}`;
+}
+
 const app = express();
 // Use PORT from environment (Render sets this automatically)
 const PORT = process.env.PORT || 3000;
@@ -110,6 +117,9 @@ app.post('/api/interpret', async (req, res) => {
         return res.status(400).json({ error: '缺少签文信息' });
     }
 
+    // 每次解签都强制调用 AI，不使用缓存
+    // 这确保了每次解签都是新鲜的、基于最新的签文
+
     // 如果没有配置 MiniMax API，返回原有数据
     if (!MINIMAX_API_KEY) {
         return res.json({
@@ -123,6 +133,10 @@ app.post('/api/interpret', async (req, res) => {
             }
         });
     }
+
+    // 清除该签的缓存（确保每次都是新的 AI 调用）
+    const cacheKey = getCacheKey(fortune);
+    interpretationCache.delete(cacheKey);
 
     // 调用 MiniMax API 生成解签
     const aiResult = await generateInterpretation(fortune, userQuestion);
