@@ -1,294 +1,453 @@
-/* ========================================
-   东方玄学 - Telegram Mini App Styles
-   传统国风美学 (朱砂、赤金、黛蓝)
-   ======================================== */
+/* ==========================================================
+   🔮 东方AI灵签 - 赛博新国潮 · 琉璃玄金设计体系 (Cyber Neo-Chinoiserie)
+   融合玄青底色、鎏金流光、毛玻璃琉璃悬浮质感与灵韵动效
+   ========================================================== */
 
 :root {
-    --primary-gold: #D4AF37;
-    --gold-light: #F9E79F;
-    --deep-red: #8B0000;
-    --cinnabar: #C0392B;
-    --dark-bg: #111827;
-    --card-bg: rgba(255, 255, 255, 0.96);
-    --text-primary: #1F2937;
-    --text-secondary: #4B5563;
-    --accent-jade: #2E7D32;
+    /* 核心色彩体系 */
+    --bg-cosmic: #070913;
+    --bg-dark-mesh: radial-gradient(at 50% 0%, #1e1138 0%, #0c0e1a 50%, #05070e 100%);
+    --card-glass: rgba(18, 22, 38, 0.72);
+    --card-glass-hover: rgba(28, 34, 58, 0.85);
+    --card-border: rgba(212, 175, 55, 0.22);
+    --card-border-glow: rgba(245, 158, 11, 0.55);
+    
+    /* 赛博玄学配色 */
+    --gold-pure: #F59E0B;
+    --gold-light: #FDE68A;
+    --gold-gradient: linear-gradient(135deg, #F59E0B 0%, #D97706 50%, #B45309 100%);
+    --gold-shine: linear-gradient(135deg, #FFFBEB 0%, #FCD34D 40%, #D97706 100%);
+    --crimson-neon: #EF4444;
+    --crimson-gradient: linear-gradient(135deg, #DC2626 0%, #991B1B 100%);
+    --purple-neon: #A855F7;
+    --purple-gradient: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+    --cyan-neon: #06B6D4;
+    --jade-green: #10B981;
+
+    /* 文字色阶 */
+    --text-pure: #FFFFFF;
+    --text-primary: #F3F4F6;
+    --text-secondary: #9CA3AF;
+    --text-muted: #6B7280;
+
+    /* 阴影与光晕 */
+    --shadow-glass: 0 12px 36px rgba(0, 0, 0, 0.45);
+    --glow-gold: 0 0 24px rgba(245, 158, 11, 0.25);
+    --glow-gold-strong: 0 0 32px rgba(245, 158, 11, 0.45);
+    --glow-purple: 0 0 28px rgba(168, 85, 247, 0.3);
 }
 
+/* 全局重置与基础样式 */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Noto Serif SC', 'Songti SC', 'STSong', serif, sans-serif;
-    background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 60%, #030712 100%);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Noto Serif SC', 'Songti SC', serif, sans-serif;
+    background: var(--bg-cosmic);
+    background-image: var(--bg-dark-mesh);
+    background-attachment: fixed;
     color: var(--text-primary);
     min-height: 100vh;
     overflow-x: hidden;
-}
-
-.app-container {
-    max-width: 600px;
-    margin: 0 auto;
-    min-height: 100vh;
-    padding: 16px 14px 40px;
     position: relative;
 }
 
-/* Header */
+/* 背景星河星云粒子动效 */
+.bg-ambient-lights {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.ambient-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.35;
+    animation: orbDrift 14s infinite alternate ease-in-out;
+}
+
+.ambient-orb-1 {
+    width: 320px;
+    height: 320px;
+    background: #7c3aed;
+    top: -60px;
+    right: -60px;
+}
+
+.ambient-orb-2 {
+    width: 280px;
+    height: 280px;
+    background: #d97706;
+    bottom: 10%;
+    left: -60px;
+    animation-duration: 18s;
+}
+
+@keyframes orbDrift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(40px, 50px) scale(1.15); }
+}
+
+.app-container {
+    max-width: 540px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: 16px 16px 48px;
+    position: relative;
+    z-index: 1;
+}
+
+/* ==========================================================
+   Header - 赛博神龛霓光顶栏
+   ========================================================== */
 .app-header {
     text-align: center;
-    padding: 20px 14px;
-    background: linear-gradient(145deg, rgba(212, 175, 55, 0.12), rgba(139, 0, 0, 0.2));
-    border: 1px solid rgba(212, 175, 55, 0.3);
-    border-radius: 16px;
-    margin-bottom: 20px;
-    backdrop-filter: blur(12px);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    padding: 22px 16px;
+    background: rgba(18, 22, 38, 0.65);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 20px;
+    margin-bottom: 22px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.app-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -50%;
+    width: 200%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-pure), transparent);
+    animation: lightSweep 4s infinite linear;
+}
+
+@keyframes lightSweep {
+    0% { transform: translateX(-50%); }
+    100% { transform: translateX(50%); }
 }
 
 .header-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 20px;
-    background: rgba(212, 175, 55, 0.18);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 14px;
+    border-radius: 30px;
+    background: rgba(245, 158, 11, 0.12);
     color: var(--gold-light);
-    font-size: 13px;
-    letter-spacing: 1px;
-    margin-bottom: 8px;
-    border: 1px solid rgba(212, 175, 55, 0.35);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.15);
 }
 
 .app-header h1 {
-    font-size: 26px;
-    color: #F8FAFC;
-    letter-spacing: 2px;
-    margin-bottom: 4px;
-    text-shadow: 0 2px 10px rgba(212, 175, 55, 0.4);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    margin-bottom: 6px;
+    background: var(--gold-shine);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
 }
 
 .app-header .subtitle {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.75);
-    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
 }
 
 .user-quota-bar {
-    margin-top: 10px;
-    font-size: 13px;
-    color: var(--gold-light);
-    background: rgba(0, 0, 0, 0.25);
-    display: inline-block;
-    padding: 4px 14px;
-    border-radius: 12px;
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: var(--text-primary);
+    background: rgba(10, 14, 26, 0.6);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .user-quota-bar strong {
     color: #FBBF24;
     font-size: 16px;
+    font-family: 'SF Pro Display', monospace;
+    text-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
 }
 
-/* Screens */
+/* ==========================================================
+   Screen 通用切换动效
+   ========================================================== */
 .screen {
     display: none;
-    animation: fadeIn 0.4s ease-in-out;
 }
 
 .screen.active {
     display: block;
+    animation: screenReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes fadeIn {
-    from {
+@keyframes screenReveal {
+    0% {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(16px) scale(0.985);
     }
-    to {
+    100% {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
     }
 }
 
 .section-heading {
     text-align: center;
-    margin-bottom: 16px;
+    margin-bottom: 20px;
 }
 
 .section-heading h2 {
-    color: var(--gold-light);
-    font-size: 19px;
-    letter-spacing: 1px;
+    color: var(--text-pure);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
 }
 
 .section-heading .section-sub {
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.6);
+    font-size: 13px;
+    color: var(--text-secondary);
     margin-top: 4px;
 }
 
-/* Fortune Grid */
+/* ==========================================================
+   1. Selection Screen - 签种选择（琉璃微光卡片）
+   ========================================================== */
 .fortune-grid {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 
 .fortune-card {
-    background: var(--card-bg);
-    border: 1px solid rgba(212, 175, 55, 0.4);
-    border-radius: 14px;
-    padding: 16px;
+    background: var(--card-glass);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 18px 20px;
     cursor: pointer;
-    transition: all 0.25s ease;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-glass);
+    position: relative;
+    overflow: hidden;
+}
+
+.fortune-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.4), transparent 60%, rgba(139, 92, 246, 0.3));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
 }
 
 .fortune-card:hover, .fortune-card:active {
-    transform: translateY(-2px);
-    border-color: var(--primary-gold);
-    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.2);
+    transform: translateY(-3px) scale(1.01);
+    background: var(--card-glass-hover);
+    border-color: var(--card-border-glow);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), var(--glow-gold);
 }
 
 .fortune-card .card-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
 }
 
 .fortune-card .icon {
-    font-size: 26px;
+    font-size: 30px;
+    filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.4));
 }
 
 .fortune-card .count-tag {
-    font-size: 12px;
-    color: var(--cinnabar);
-    background: rgba(192, 57, 43, 0.1);
-    padding: 2px 8px;
-    border-radius: 6px;
+    font-size: 11.5px;
+    color: var(--gold-light);
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 3px 10px;
+    border-radius: 20px;
     font-weight: 600;
+    letter-spacing: 0.5px;
 }
 
 .fortune-card .name {
-    font-size: 18px;
-    font-weight: bold;
-    color: #7F1D1D;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text-pure);
     letter-spacing: 1px;
 }
 
 .fortune-card .desc {
     font-size: 13px;
     color: var(--text-secondary);
-    line-height: 1.5;
-    margin-top: 4px;
+    line-height: 1.55;
+    margin-top: 6px;
 }
 
-/* Drawing Screen */
+/* ==========================================================
+   2. Drawing Screen - 赛博祭坛摇签筒
+   ========================================================== */
 .drawing-container {
-    background: var(--card-bg);
-    border-radius: 18px;
-    padding: 24px 18px;
+    background: var(--card-glass);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 28px 20px;
     text-align: center;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(212, 175, 55, 0.5);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--shadow-glass), var(--glow-gold);
 }
 
 .altar-badge {
-    display: inline-block;
-    padding: 4px 14px;
-    border-radius: 20px;
-    background: #FEF3C7;
-    color: #92400E;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 18px;
+    border-radius: 30px;
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--gold-light);
     font-weight: 600;
     font-size: 14px;
     margin-bottom: 12px;
-    border: 1px solid #FCD34D;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
 }
 
 .shake-icon {
-    font-size: 36px;
+    font-size: 38px;
     margin: 8px 0;
+    filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.5));
 }
 
 .fortune-tube {
-    width: 110px;
-    height: 170px;
-    margin: 10px auto 20px;
-    background: linear-gradient(135deg, #B91C1C, #7F1D1D);
-    border-radius: 20px 20px 28px 28px;
-    border: 3px solid #F59E0B;
-    box-shadow: 0 8px 25px rgba(185, 28, 28, 0.4), inset 0 2px 8px rgba(255, 255, 255, 0.3);
+    width: 120px;
+    height: 180px;
+    margin: 12px auto 22px;
+    background: linear-gradient(145deg, #78350F 0%, #451A03 60%, #1F1004 100%);
+    border-radius: 24px 24px 34px 34px;
+    border: 3px solid var(--gold-pure);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 25px rgba(245, 158, 11, 0.35), inset 0 2px 10px rgba(255, 255, 255, 0.25);
     position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
 }
 
+.fortune-tube::after {
+    content: '靈';
+    position: absolute;
+    font-size: 36px;
+    font-family: 'Songti SC', serif;
+    color: rgba(245, 158, 11, 0.25);
+    font-weight: 900;
+    pointer-events: none;
+}
+
 .tube-stick {
-    font-size: 42px;
+    font-size: 46px;
+    position: relative;
+    z-index: 2;
+    transition: transform 0.2s ease;
 }
 
 .shaking .fortune-tube {
-    animation: tubeVibrate 0.15s infinite;
+    animation: cyberTubeVibrate 0.12s infinite;
 }
 
-@keyframes tubeVibrate {
+@keyframes cyberTubeVibrate {
     0% { transform: translate(0, 0) rotate(0deg); }
-    25% { transform: translate(-4px, 3px) rotate(-5deg); }
-    50% { transform: translate(3px, -4px) rotate(4deg); }
-    75% { transform: translate(-3px, -2px) rotate(-3deg); }
-    100% { transform: translate(4px, 2px) rotate(3deg); }
+    25% { transform: translate(-5px, 4px) rotate(-6deg); }
+    50% { transform: translate(4px, -4px) rotate(5deg); }
+    75% { transform: translate(-4px, -2px) rotate(-4deg); }
+    100% { transform: translate(5px, 2px) rotate(4deg); }
 }
 
 .question-input-wrapper {
-    margin: 16px 0;
+    margin: 20px 0 16px;
     text-align: left;
 }
 
 .question-input-wrapper label {
     display: block;
     font-size: 13px;
-    font-weight: bold;
-    color: #374151;
-    margin-bottom: 6px;
+    font-weight: 600;
+    color: var(--gold-light);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
 }
 
 .question-input-wrapper input {
     width: 100%;
-    padding: 10px 14px;
-    border: 1.5px solid #D1D5DB;
-    border-radius: 10px;
+    padding: 12px 16px;
+    background: rgba(10, 14, 26, 0.7);
+    border: 1.5px solid rgba(245, 158, 11, 0.3);
+    border-radius: 12px;
     font-size: 14px;
+    color: var(--text-pure);
     outline: none;
-    transition: border-color 0.2s;
+    transition: all 0.2s ease;
 }
 
 .question-input-wrapper input:focus {
-    border-color: #B91C1C;
-    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
+    border-color: var(--gold-pure);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2), var(--glow-gold);
+    background: rgba(18, 22, 38, 0.9);
 }
 
 .prayer-text {
-    font-size: 14px;
-    color: #4B5563;
-    margin-bottom: 18px;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
 }
 
 .draw-btn {
     width: 100%;
-    padding: 14px;
+    padding: 16px;
     border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #DC2626, #991B1B);
-    color: #FFF;
+    border-radius: 14px;
+    background: var(--gold-gradient);
+    color: #0F172A;
     font-size: 17px;
-    font-weight: 600;
-    letter-spacing: 2px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
-    transition: transform 0.15s;
+    box-shadow: 0 6px 25px rgba(245, 158, 11, 0.4);
+    transition: all 0.2s;
+}
+
+.draw-btn:hover {
+    box-shadow: 0 8px 32px rgba(245, 158, 11, 0.6);
+    filter: brightness(1.06);
 }
 
 .draw-btn:active {
@@ -296,158 +455,192 @@ body {
 }
 
 .text-btn {
-    margin-top: 10px;
+    margin-top: 14px;
     background: none;
     border: none;
-    color: #6B7280;
+    color: var(--text-secondary);
     font-size: 13px;
     cursor: pointer;
-    text-decoration: underline;
+    transition: color 0.2s;
 }
 
-/* 掷筊界面 */
+.text-btn:hover {
+    color: var(--gold-light);
+}
+
+/* ==========================================================
+   3. Bwei Screen - 掷筊验签仪轨
+   ========================================================== */
 .bwei-container {
-    background: var(--card-bg);
-    border-radius: 18px;
-    padding: 24px 18px;
+    background: var(--card-glass);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 28px 20px;
     text-align: center;
-    border: 1px solid rgba(212, 175, 55, 0.5);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-glass), var(--glow-purple);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
 }
 
 .bwei-header h3 {
-    color: #7F1D1D;
-    font-size: 20px;
-    margin-bottom: 6px;
+    color: var(--gold-light);
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
 }
 
 .bwei-tip {
     font-size: 13px;
     color: var(--text-secondary);
-    line-height: 1.5;
+    line-height: 1.6;
 }
 
 .bwei-display {
-    margin: 24px 0;
-    padding: 20px 10px;
-    background: #FFFBEB;
-    border-radius: 14px;
-    border: 1px dashed #D97706;
+    margin: 26px 0;
+    padding: 24px 16px;
+    background: rgba(10, 14, 26, 0.6);
+    border-radius: 18px;
+    border: 1px dashed rgba(245, 158, 11, 0.35);
 }
 
 .bwei-blocks {
     display: flex;
     justify-content: center;
-    gap: 30px;
-    margin-bottom: 14px;
+    gap: 32px;
+    margin-bottom: 18px;
 }
 
 .bwei-block {
-    width: 70px;
-    height: 70px;
-    line-height: 70px;
-    border-radius: 50% 10% 50% 10%;
-    background: linear-gradient(135deg, #B45309, #78350F);
-    color: #FEF3C7;
-    font-size: 15px;
-    font-weight: bold;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    transition: transform 0.3s;
+    width: 76px;
+    height: 76px;
+    line-height: 76px;
+    border-radius: 50% 12% 50% 12%;
+    background: linear-gradient(135deg, #B45309 0%, #78350F 100%);
+    color: #FFFBEB;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.3);
+    border: 1.5px solid var(--gold-pure);
+    transition: transform 0.35s ease;
 }
 
 .bwei-right {
-    border-radius: 10% 50% 10% 50%;
+    border-radius: 12% 50% 12% 50%;
 }
 
 .bwei-blocks.flipping .bwei-block {
-    animation: bweiSpin 0.6s infinite ease-in-out;
+    animation: bweiSpin 0.55s infinite ease-in-out;
 }
 
 @keyframes bweiSpin {
     0% { transform: rotate(0deg) scale(1); }
-    50% { transform: rotate(180deg) scale(1.15); }
+    50% { transform: rotate(180deg) scale(1.2) translateY(-10px); }
     100% { transform: rotate(360deg) scale(1); }
 }
 
 .bwei-verdict {
-    font-size: 20px;
-    font-weight: bold;
-    color: #991B1B;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--gold-pure);
     margin-bottom: 6px;
+    text-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
 }
 
 .bwei-desc {
     font-size: 13px;
-    color: #6B7280;
+    color: var(--text-secondary);
 }
 
 .bwei-actions {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
 }
 
 .bwei-btn {
-    background: linear-gradient(135deg, #D97706, #B45309);
-    color: #FFF;
+    background: var(--gold-gradient);
+    color: #0F172A;
+    font-weight: 700;
 }
 
 .direct-view-btn {
-    background: #E5E7EB;
-    color: #374151;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* Result & Interpretation */
-.result-container, .interpretation-container {
-    background: var(--card-bg);
-    border-radius: 18px;
-    padding: 24px 18px;
-    border: 1px solid rgba(212, 175, 55, 0.5);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+/* ==========================================================
+   4. Result Screen - 抽签结果公布
+   ========================================================== */
+.result-container {
+    background: var(--card-glass);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 28px 20px;
+    box-shadow: var(--shadow-glass), var(--glow-gold);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    text-align: center;
 }
 
 .fortune-badge {
     display: inline-block;
-    padding: 4px 14px;
-    border-radius: 8px;
+    padding: 6px 18px;
+    border-radius: 10px;
     font-size: 14px;
-    font-weight: bold;
+    font-weight: 700;
     color: #FFF;
-    margin-bottom: 12px;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
-.level-upper { background: #B91C1C; }
-.level-mid { background: #D97706; }
-.level-lower { background: #4B5563; }
+.level-upper {
+    background: linear-gradient(135deg, #DC2626, #B91C1C);
+    box-shadow: 0 0 18px rgba(220, 38, 38, 0.5);
+}
+
+.level-mid {
+    background: linear-gradient(135deg, #D97706, #B45309);
+    box-shadow: 0 0 18px rgba(217, 119, 6, 0.5);
+}
+
+.level-lower {
+    background: linear-gradient(135deg, #4B5563, #374151);
+}
 
 .fortune-title {
-    font-size: 24px;
-    color: #111827;
-    margin-bottom: 16px;
-    text-align: center;
-    letter-spacing: 1px;
+    font-size: 26px;
+    color: var(--text-pure);
+    margin-bottom: 18px;
+    letter-spacing: 1.5px;
+    font-weight: 800;
 }
 
 .fortune-poem {
-    font-size: 18px;
-    line-height: 2;
+    font-size: 19px;
+    line-height: 2.1;
     text-align: center;
     white-space: pre-line;
-    color: #1F2937;
-    background: #FFFBEB;
-    padding: 20px 14px;
-    border-radius: 12px;
-    border-left: 4px solid #D4AF37;
-    margin-bottom: 16px;
-    font-weight: 500;
+    color: #FFFBEB;
+    background: rgba(120, 53, 15, 0.2);
+    padding: 22px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    margin-bottom: 18px;
+    font-family: 'Songti SC', 'Noto Serif SC', serif;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
 }
 
 .bwei-status-tag {
-    text-align: center;
     font-size: 13px;
-    color: #047857;
-    margin-bottom: 20px;
+    color: var(--jade-green);
+    margin-bottom: 22px;
     font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .fortune-actions {
@@ -457,13 +650,13 @@ body {
 }
 
 .action-btn {
-    padding: 13px 18px;
-    border-radius: 12px;
+    padding: 15px 20px;
+    border-radius: 14px;
     border: none;
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    transition: transform 0.15s, opacity 0.15s;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .action-btn:active {
@@ -471,89 +664,122 @@ body {
 }
 
 .interpret-btn {
-    background: linear-gradient(135deg, #4F46E5, #3730A3);
+    background: linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%);
     color: #FFF;
-    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+    box-shadow: 0 6px 24px rgba(124, 58, 237, 0.45);
+}
+
+.interpret-btn:hover {
+    box-shadow: 0 8px 32px rgba(124, 58, 237, 0.65);
+    filter: brightness(1.08);
 }
 
 .reshuffle-btn {
-    background: #F3F4F6;
-    color: #374151;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* 解签详情卡片 */
+/* ==========================================================
+   5. Interpretation Screen - 深度解签卡片流
+   ========================================================== */
+.interpretation-container {
+    background: var(--card-glass);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 24px 18px;
+    box-shadow: var(--shadow-glass), var(--glow-gold);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
 .inter-header {
     text-align: center;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
 
 .fortune-title-inline {
-    font-size: 20px;
-    font-weight: bold;
-    color: #111827;
-    margin-left: 8px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--text-pure);
+    margin-left: 10px;
     vertical-align: middle;
 }
 
 .inter-card {
-    background: #FAFAFA;
-    border: 1px solid #E5E7EB;
-    border-radius: 12px;
-    padding: 14px 16px;
+    background: rgba(10, 14, 26, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 16px 18px;
     margin-bottom: 14px;
 }
 
 .inter-card.highlight {
-    background: #FEF2F2;
-    border: 1.5px solid #F87171;
+    background: rgba(124, 58, 237, 0.12);
+    border: 1.5px solid rgba(168, 85, 247, 0.4);
+    box-shadow: 0 0 24px rgba(124, 58, 237, 0.15);
 }
 
 .section-title {
     font-size: 15px;
-    color: #991B1B;
-    font-weight: bold;
-    margin-bottom: 8px;
+    color: var(--gold-pure);
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: 0.5px;
 }
 
 .poem-box, .shi-yue-box, .xian-ji-box, .dian-gu-box, .interpretation-box {
     font-size: 14.5px;
-    line-height: 1.75;
-    color: #374151;
+    line-height: 1.8;
+    color: var(--text-primary);
     white-space: pre-line;
+}
+
+.interpretation-box {
+    color: #F8FAFC;
+    font-size: 15px;
 }
 
 .action-buttons {
     display: flex;
-    gap: 10px;
-    margin-top: 20px;
+    gap: 12px;
+    margin-top: 22px;
 }
 
 .share-btn {
     flex: 1;
-    background: linear-gradient(135deg, #059669, #047857);
+    background: linear-gradient(135deg, #10B981 0%, #047857 100%);
     color: #FFF;
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.35);
 }
 
 .home-btn {
     flex: 1;
-    background: linear-gradient(135deg, #D97706, #B45309);
-    color: #FFF;
+    background: var(--gold-gradient);
+    color: #0F172A;
+    font-weight: 700;
 }
 
-/* Loading Overlay */
+/* ==========================================================
+   Loading Overlay - 乾坤运转遮罩
+   ========================================================== */
 .loading-overlay {
     position: fixed;
     top: 0;
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(3, 7, 18, 0.85);
+    background: rgba(5, 7, 14, 0.88);
     display: none;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     z-index: 9999;
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 .loading-overlay.active {
@@ -561,26 +787,33 @@ body {
 }
 
 .spinner {
-    font-size: 42px;
-    animation: rotateSpin 1.2s infinite linear;
-    margin-bottom: 12px;
+    font-size: 48px;
+    animation: taijiSpin 1.4s infinite cubic-bezier(0.68, -0.55, 0.27, 1.55);
+    margin-bottom: 16px;
+    filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.6));
 }
 
-@keyframes rotateSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+@keyframes taijiSpin {
+    from { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.15); }
+    to { transform: rotate(360deg) scale(1); }
 }
 
 .loading-overlay p {
-    color: #F8FAFC;
+    color: var(--gold-light);
     font-size: 15px;
-    letter-spacing: 1px;
+    letter-spacing: 1.5px;
+    font-weight: 500;
 }
 
+/* ==========================================================
+   Footer
+   ========================================================== */
 .app-footer {
     text-align: center;
-    margin-top: 30px;
+    margin-top: 36px;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.45);
-    line-height: 1.6;
+    color: var(--text-muted);
+    line-height: 1.7;
+    letter-spacing: 0.5px;
 }

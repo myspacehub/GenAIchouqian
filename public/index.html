@@ -2,11 +2,10 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🔮 东方玄学 · AI灵签</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🔮 东方AI灵签 · 赛博玄学</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
-        // 立即隐藏 Telegram 加载界面
         if (window.Telegram?.WebApp) {
             window.Telegram.WebApp.ready();
         }
@@ -27,27 +26,33 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <!-- 背景流光氛围光球 -->
+    <div class="bg-ambient-lights">
+        <div class="ambient-orb ambient-orb-1"></div>
+        <div class="ambient-orb ambient-orb-2"></div>
+    </div>
+
     <div class="app-container">
-        <!-- 头部导航与状态 -->
+        <!-- 头部导航与神龛状态 -->
         <header class="app-header">
-            <div class="header-badge">🎋 易道天机 · 诚心则灵</div>
+            <div class="header-badge">✦ 易道天机 · 虔心自灵 ✦</div>
             <h1>🔮 东方AI灵签</h1>
-            <p class="subtitle">周易象数 ✖ 现代前沿大模型解签</p>
+            <p class="subtitle">周易象数哲理 ✖ 大模型赛博解签</p>
             <div class="user-quota-bar">
-                <span>剩余求签福报次数：<strong id="user-remaining-times">3</strong> 次</span>
+                <span>⚡ 今日求签福报：<strong id="user-remaining-times">3</strong> 次</span>
             </div>
         </header>
 
-        <!-- 主内容区域 -->
+        <!-- 主内容容器 -->
         <main id="app-main">
             <!-- 1. 签种选择界面 -->
             <section id="selection-screen" class="screen active">
                 <div class="section-heading">
-                    <h2>选择所叩问的神明与灵签</h2>
-                    <p class="section-sub">凡求签者，宜先洗手静气，意念集中</p>
+                    <h2>叩问本尊 · 选定灵签</h2>
+                    <p class="section-sub">宜先净手凝神，心念所向，吉凶自现</p>
                 </div>
                 <div id="fortune-grid" class="fortune-grid">
-                    <!-- 签种卡片由 app.js 动态渲染 -->
+                    <!-- 由 app.js 动态渲染 -->
                 </div>
             </section>
 
@@ -57,31 +62,29 @@
                     <div class="altar-badge" id="current-deity-badge">🙏 观音灵签</div>
                     <div class="shake-icon">🕯️</div>
                     <div class="fortune-tube" id="fortune-tube">
-                        <div class="tube-body">
-                            <div class="tube-stick" id="tube-stick">🎋</div>
-                        </div>
+                        <div class="tube-stick" id="tube-stick">🎋</div>
                     </div>
 
                     <!-- 求问事项输入框 -->
                     <div class="question-input-wrapper">
-                        <label for="user-question">✍️ 请默念并输入您求问的具体事项（可选）：</label>
-                        <input type="text" id="user-question" maxlength="50" placeholder="例如：今年的事业晋升 / 情感姻缘 / 投资财运..." />
+                        <label for="user-question">✍️ 请输入心中所惑之事（专属AI因事推演）：</label>
+                        <input type="text" id="user-question" maxlength="50" placeholder="例如：近期的事业晋升 / 情感姻缘 / 投资考研..." autocomplete="off" />
                     </div>
 
-                    <p class="prayer-text">心念合一，摇动签筒，感应神明赐签</p>
+                    <p class="prayer-text">凝神聚气，摇动灵签，感召神机降临</p>
                     <div class="draw-actions">
-                        <button id="draw-btn" class="draw-btn">🙏 摇动灵签</button>
-                        <button id="back-types-btn" class="text-btn">◀ 换其他签种</button>
+                        <button id="draw-btn" class="draw-btn">🙏 诚心摇签</button>
+                        <button id="back-types-btn" class="text-btn">◀ 返回重选签种</button>
                     </div>
                 </div>
             </section>
 
-            <!-- 3. 掷筊验证界面（圣筊仪轨） -->
+            <!-- 3. 掷筊验证界面（古法圣筊仪轨） -->
             <section id="bwei-screen" class="screen">
                 <div class="bwei-container">
                     <div class="bwei-header">
-                        <h3>☯️ 掷筊请示神明</h3>
-                        <p class="bwei-tip">古法仪轨：抽得灵签后需掷筊三次或获圣筊，方可确证此签是否为神意所示。</p>
+                        <h3>☯️ 古法掷筊请示</h3>
+                        <p class="bwei-tip">周易民俗：得签后掷筊，一阴一阳获「圣筊」，方印证此签确为神意指引。</p>
                     </div>
 
                     <div class="bwei-display">
@@ -89,13 +92,13 @@
                             <div class="bwei-block bwei-left" id="bwei-1">半月</div>
                             <div class="bwei-block bwei-right" id="bwei-2">半月</div>
                         </div>
-                        <div class="bwei-verdict" id="bwei-verdict">请诚心掷筊以证灵签</div>
-                        <p class="bwei-desc" id="bwei-desc">圣筊：一平一凸（神允）；笑筊：双凸（神笑未决）；阴筊：双平（未允）。</p>
+                        <div class="bwei-verdict" id="bwei-verdict">请掷筊以验灵验</div>
+                        <p class="bwei-desc" id="bwei-desc">圣筊：一平一凸（神允）；笑筊：双凸（神笑未定）；阴筊：双平（未允静守）。</p>
                     </div>
 
                     <div class="bwei-actions">
-                        <button id="throw-bwei-btn" class="action-btn bwei-btn">🎲 诚心掷筊验签</button>
-                        <button id="skip-bwei-btn" class="action-btn direct-view-btn">直接查看签文 ⏩</button>
+                        <button id="throw-bwei-btn" class="action-btn bwei-btn">🎲 诚心掷筊求印证</button>
+                        <button id="skip-bwei-btn" class="action-btn direct-view-btn">直接恭阅签文 ⏩</button>
                     </div>
                 </div>
             </section>
@@ -106,10 +109,10 @@
                     <div class="fortune-badge" id="fortune-level">中吉</div>
                     <h3 class="fortune-title" id="fortune-title">观音灵签 第1签</h3>
                     <div class="fortune-poem" id="fortune-poem"></div>
-                    <div class="bwei-status-tag" id="bwei-status-tag">✨ 神意应验 · 已获圣筊确认</div>
+                    <div class="bwei-status-tag" id="bwei-status-tag">✨ 神灵感应 · 圣筊印证</div>
                     
                     <div class="fortune-actions">
-                        <button id="interpret-btn" class="action-btn interpret-btn">🔮 AI国学大师深度解签</button>
+                        <button id="interpret-btn" class="action-btn interpret-btn">🔮 AI国学宗师深度解签</button>
                         <button id="reshuffle-btn" class="action-btn reshuffle-btn">🔄 重新摇签</button>
                     </div>
                 </div>
@@ -126,7 +129,7 @@
                     </div>
 
                     <div class="inter-card">
-                        <h3 class="section-title">📜 签诗古意</h3>
+                        <h3 class="section-title">📜 签诗本真</h3>
                         <div class="poem-box" id="inter-poem"></div>
                     </div>
 
@@ -136,23 +139,23 @@
                     </div>
 
                     <div class="inter-card">
-                        <h3 class="section-title">⚙️ 仙机指引</h3>
+                        <h3 class="section-title">⚙️ 仙机明断</h3>
                         <div class="xian-ji-box" id="inter-xian-ji"></div>
                     </div>
 
                     <div class="inter-card">
-                        <h3 class="section-title">📖 历史典故</h3>
+                        <h3 class="section-title">📖 古贤典故</h3>
                         <div class="dian-gu-box" id="inter-dian-gu"></div>
                     </div>
 
                     <div class="inter-card highlight">
-                        <h3 class="section-title">💡 AI大师玄机详断</h3>
+                        <h3 class="section-title">💡 赛博玄机 · AI大师详推</h3>
                         <div class="interpretation-box" id="inter-interpretation"></div>
                     </div>
 
                     <div class="action-buttons">
-                        <button id="share-btn" class="action-btn share-btn">📤 分享福运</button>
-                        <button id="back-home-btn" class="action-btn home-btn">🏠 再求一签</button>
+                        <button id="share-btn" class="action-btn share-btn">📤 分享福缘</button>
+                        <button id="back-home-btn" class="action-btn home-btn">🏠 再请一签</button>
                     </div>
                 </div>
             </section>
@@ -161,11 +164,11 @@
         <!-- 全局加载遮罩 -->
         <div id="loading-overlay" class="loading-overlay">
             <div class="spinner">☯️</div>
-            <p id="loading-text">诚心感通神明中...</p>
+            <p id="loading-text">玄机运转，神意通达...</p>
         </div>
 
         <footer class="app-footer">
-            <p>☯️ 签诗仅作修德自省之镜鉴，福由己造，命由天定，积善之人必有余庆</p>
+            <p>☯️ 易道在心，福自我求 · 签诗旨在启迪慧思，顺应天时，行善必有余庆</p>
         </footer>
     </div>
 
