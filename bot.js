@@ -204,9 +204,9 @@ class TelegramBotManager {
         const chatId = msg.chat.id;
         try {
             const payload = JSON.parse(payment.invoice_payload);
-            const { userId, packageId } = payload;
+            const { userId, packageId, orderId } = payload;
             if (global.fulfillStarsOrder) {
-                global.fulfillStarsOrder(userId, packageId);
+                global.fulfillStarsOrder(userId, packageId, orderId || null, payment.telegram_payment_charge_id || null);
             }
             await this.sendMessage(chatId, `🎉 感谢缘主功德布施！\n\n⭐️ 成功支付 ${payment.total_amount} Stars\n您的权益已自动生效！请点击下方进入 Mini App 畅享灵验推演。`, [
                 [{ text: '🔮 进入 AI好签 2.0', web_app: { url: this.webAppUrl } }]

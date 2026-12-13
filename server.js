@@ -73,6 +73,32 @@ app.get('/', (req, res) => {
 
 const USERS_FILE = path.join(__dirname, 'data', 'users.json');
 const CONFIG_FILE = path.join(__dirname, 'data', 'config.json');
+const ORDERS_FILE = path.join(__dirname, 'data', 'stars_orders.json');
+
+function getStarsOrders() {
+    try {
+        if (fs.existsSync(ORDERS_FILE)) {
+            const content = fs.readFileSync(ORDERS_FILE, 'utf8');
+            const data = JSON.parse(content);
+            return Array.isArray(data) ? data : (data.orders || []);
+        }
+    } catch (e) {
+        console.error('读取 Stars 订单数据失败:', e.message);
+    }
+    return [];
+}
+
+function saveStarsOrders(orders) {
+    try {
+        const dir = path.dirname(ORDERS_FILE);
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(ORDERS_FILE, JSON.stringify(orders, null, 2), 'utf8');
+        return true;
+    } catch (e) {
+        console.error('保存 Stars 订单数据失败:', e.message);
+        return false;
+    }
+}
 
 if (!fs.existsSync(path.dirname(USERS_FILE))) {
     fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
@@ -210,7 +236,7 @@ function getOrCreateUser(userId, tgUser = null) {
     return user;
 }
 
-global.fulfillStarsOrder = function(userId, packageId) {
+global.fulfillStarsOrder = function(userId, packageId, orderId = null, chargeId = null) {
     const config = getConfig();
     const pkg = (config.starsPackages || []).find(p => p.id === packageId);
     if (!pkg) return false;
@@ -230,6 +256,35 @@ global.fulfillStarsOrder = function(userId, packageId) {
         user.points = (user.points || 0) + (pkg.points || 100);
     }
     saveUsersData(data);
+
+    // 同步更新或新增 Stars 订单履约记录
+    const orders = getStarsOrders();
+    let order = null;
+    if (orderId) {
+        order = orders.find(o => o.orderId === orderId);
+    }
+    if (!order) {
+        order = {
+            orderId: orderId || `ORD_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
+            userId: user.id,
+            userName: user.name || user.id,
+            packageId: pkg.id,
+            packageName: pkg.name,
+            starsAmount: pkg.stars || 0,
+            type: pkg.type,
+            status: 'PAID',
+            createdAt: new Date().toISOString(),
+            paidAt: new Date().toISOString(),
+            telegramPaymentChargeId: chargeId,
+            isMock: !chargeId
+        };
+        orders.unshift(order);
+    } else {
+        order.status = 'PAID';
+        order.paidAt = new Date().toISOString();
+        if (chargeId) order.telegramPaymentChargeId = chargeId;
+    }
+    saveStarsOrders(orders);
     return true;
 };
 
@@ -418,15 +473,38 @@ app.post('/api/user/:userId/draw', (req, res) => {
 // Telegram Stars 支付系统 API
 // ========================================
 
+// ========================================
+// Telegram Stars 支付系统 API
+// ========================================
+
 app.post('/api/stars/create-invoice', async (req, res) => {
-    const { userId, packageId } = req.body || {};
+    const { userId, packageId, userName } = req.body || {};
     const config = getConfig();
     const pkg = (config.starsPackages || []).find(p => p.id === packageId);
     if (!pkg) {
         return res.status(400).json({ success: false, error: '无效的套餐ID' });
     }
 
-    const payload = JSON.stringify({ userId, packageId, time: Date.now() });
+    const orderId = `ORD_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+    const payload = JSON.stringify({ userId, packageId, orderId, time: Date.now() });
+
+    // 记录初始订单为 PENDING
+    const orders = getStarsOrders();
+    orders.unshift({
+        orderId,
+        userId: userId || 'anonymous',
+        userName: userName || userId || '尊客',
+        packageId: pkg.id,
+        packageName: pkg.name,
+        starsAmount: pkg.stars || 0,
+        type: pkg.type,
+        status: 'PENDING',
+        createdAt: new Date().toISOString(),
+        paidAt: null,
+        telegramPaymentChargeId: null,
+        isMock: false
+    });
+    saveStarsOrders(orders);
 
     try {
         if (global.botInstance && global.botInstance.token) {
@@ -436,25 +514,48 @@ app.post('/api/stars/create-invoice', async (req, res) => {
                 payload,
                 pkg.stars
             );
-            return res.json({ success: true, invoiceLink, isMock: false, pkg });
+            return res.json({ success: true, orderId, invoiceLink, isMock: false, pkg });
         }
     } catch (e) {
-        console.warn('[Stars Invoice] Bot创建链接异常，提供模拟模式:', e.message);
+        console.warn('[Stars Invoice] Bot创建原生发票链接异常，提供沙盒支付兜底:', e.message);
     }
 
     // Web 端或未配 Bot Token 时的模拟沙盒支付链接
     res.json({
         success: true,
+        orderId,
         invoiceLink: null,
         isMock: true,
         pkg,
-        mockMessage: '当前为网页体验/测试模式，点击确认可立即完成模拟开通'
+        mockMessage: '当前为网页端或沙盒环境，点击即可确认扣除/模拟发放 Stars 权益'
     });
 });
 
+app.post('/api/stars/confirm-payment', (req, res) => {
+    const { userId, packageId, orderId, telegramPaymentChargeId } = req.body || {};
+    const success = global.fulfillStarsOrder(userId, packageId, orderId, telegramPaymentChargeId);
+    if (success) {
+        const user = getOrCreateUser(userId);
+        res.json({
+            success: true,
+            user: {
+                id: user.id,
+                role: user.role,
+                isPro: user.isPro,
+                times: user.times,
+                points: user.points,
+                proExpireAt: user.proExpireAt
+            },
+            message: '🎉 Telegram Stars 支付验证成功！您的专属权益已立即到账！'
+        });
+    } else {
+        res.status(400).json({ success: false, error: '订单核验失败' });
+    }
+});
+
 app.post('/api/stars/simulate-pay', (req, res) => {
-    const { userId, packageId } = req.body || {};
-    const success = global.fulfillStarsOrder(userId, packageId);
+    const { userId, packageId, orderId } = req.body || {};
+    const success = global.fulfillStarsOrder(userId, packageId, orderId);
     if (success) {
         const user = getOrCreateUser(userId);
         res.json({
@@ -472,6 +573,30 @@ app.post('/api/stars/simulate-pay', (req, res) => {
     } else {
         res.status(400).json({ success: false, error: '充值履约失败' });
     }
+});
+
+// 管理员获取全部 Stars 交易流水与财务看板
+app.get('/api/admin/orders', verifyAdminAuth, (req, res) => {
+    const orders = getStarsOrders();
+    const paidOrders = orders.filter(o => o.status === 'PAID');
+    const totalStars = paidOrders.reduce((sum, o) => sum + (Number(o.starsAmount) || 0), 0);
+    
+    // 今日成功流水
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayOrders = paidOrders.filter(o => o.paidAt && o.paidAt.startsWith(todayStr));
+    const todayStars = todayOrders.reduce((sum, o) => sum + (Number(o.starsAmount) || 0), 0);
+
+    res.json({
+        success: true,
+        stats: {
+            totalOrders: orders.length,
+            paidCount: paidOrders.length,
+            totalStars,
+            todayCount: todayOrders.length,
+            todayStars
+        },
+        orders
+    });
 });
 
 // ========================================

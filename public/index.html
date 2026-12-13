@@ -104,9 +104,55 @@
             <section id="drawing-screen" class="screen">
                 <div class="drawing-container">
                     <div class="altar-badge" id="current-deity-badge">🙏 观音灵签</div>
-                    <div class="shake-icon">🕯️</div>
-                    <div class="fortune-tube" id="fortune-tube">
-                        <div class="tube-stick" id="tube-stick">🎋</div>
+                    <!-- 🎋 拟真3D紫檀黑漆铜箍签筒与多支竹签 -->
+                    <div class="sacred-cylinder-wrapper" id="sacred-cylinder-wrapper">
+                        <!-- 祥瑞八卦光晕 -->
+                        <div class="cylinder-halo"></div>
+                        
+                        <!-- 跃升出筒的神签（摇出后悬浮金光展示） -->
+                        <div class="destiny-stick hidden" id="destiny-stick">
+                            <div class="destiny-stick-body">
+                                <span class="destiny-stick-head">上上签</span>
+                                <span class="destiny-stick-title" id="destiny-stick-title">神签已显</span>
+                                <span class="destiny-stick-num" id="destiny-stick-num">感应天地气运</span>
+                            </div>
+                            <div class="destiny-stick-glow"></div>
+                        </div>
+
+                        <!-- 实体 3D 签筒 -->
+                        <div class="real-fortune-cylinder" id="fortune-tube">
+                            <!-- 筒口椭圆透视与内膛深度 -->
+                            <div class="cylinder-rim">
+                                <!-- 筒内成簇交错的13支竹木灵签 -->
+                                <div class="bamboo-sticks-bundle" id="bamboo-sticks-bundle">
+                                    <div class="stick-item s1"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s2"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s3"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s4"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s5"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s6"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s7"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s8"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s9"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s10"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s11"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s12"><span class="stick-tip"></span></div>
+                                    <div class="stick-item s13"><span class="stick-tip"></span></div>
+                                </div>
+                            </div>
+
+                            <!-- 签筒樽身：紫檀纹理、流金光泽、黄铜双箍、乾坤太极铭印 -->
+                            <div class="cylinder-barrel">
+                                <div class="barrel-copper-ring ring-top"></div>
+                                <div class="barrel-totem">
+                                    <div class="totem-icon">☯</div>
+                                    <div class="totem-title" id="tube-deity-title">祈福灵筒</div>
+                                    <div class="totem-sub">至诚感通 · 叩问玄机</div>
+                                </div>
+                                <div class="barrel-copper-ring ring-bottom"></div>
+                                <div class="barrel-base"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- 求问事项输入框 -->
@@ -275,6 +321,7 @@
                     <button class="admin-tab" data-tab="tab-cms">✍️ 文案按钮</button>
                     <button class="admin-tab" data-tab="tab-params">⚙️ 规则与PRO</button>
                     <button class="admin-tab" data-tab="tab-stars">⭐ Stars套餐</button>
+                    <button class="admin-tab" data-tab="tab-orders">📊 Stars财务流水</button>
                 </div>
                 <div class="admin-tab-content" id="tab-users">
                     <div class="admin-stats-bar" id="admin-stats-bar"></div>
@@ -349,6 +396,24 @@
                     <p class="admin-tip">配置 Telegram Stars 充值与订阅套餐价格与权益：</p>
                     <div id="admin-stars-packages-editor"></div>
                     <button id="save-stars-cfg-btn" class="action-btn">💾 保存 Stars 套餐设置</button>
+                </div>
+                <div class="admin-tab-content hidden" id="tab-orders">
+                    <div class="admin-stats-bar" id="admin-orders-stats-bar"></div>
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table" id="admin-orders-table">
+                            <thead>
+                                <tr>
+                                    <th>订单编号</th>
+                                    <th>用户</th>
+                                    <th>购买套餐</th>
+                                    <th>Stars金额</th>
+                                    <th>支付时间</th>
+                                    <th>订单状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-orders-tbody"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

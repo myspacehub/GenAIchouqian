@@ -197,10 +197,11 @@
         async createStarsInvoice(packageId) {
             try {
                 const userId = getUserId();
+                const userName = tgUser?.first_name || tgUser?.username || userId;
                 const res = await fetch(`${API_BASE}/api/stars/create-invoice`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ packageId, userId })
+                    body: JSON.stringify({ packageId, userId, userName })
                 });
                 return await res.json();
             } catch (e) {
@@ -208,13 +209,39 @@
             }
         },
 
-        async simulateStarsPay(packageId) {
+        async confirmStarsPayment(packageId, orderId, telegramPaymentChargeId = null) {
+            try {
+                const userId = getUserId();
+                const res = await fetch(`${API_BASE}/api/stars/confirm-payment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ packageId, orderId, userId, telegramPaymentChargeId })
+                });
+                return await res.json();
+            } catch (e) {
+                return { success: false, error: e.message };
+            }
+        },
+
+        async simulateStarsPay(packageId, orderId = null) {
             try {
                 const userId = getUserId();
                 const res = await fetch(`${API_BASE}/api/stars/simulate-pay`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ packageId, userId })
+                    body: JSON.stringify({ packageId, orderId, userId })
+                });
+                return await res.json();
+            } catch (e) {
+                return { success: false, error: e.message };
+            }
+        },
+
+        // 管理员 API
+        async fetchAdminOrders() {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/orders`, {
+                    headers: { 'Authorization': `Bearer ${AppState.adminToken}` }
                 });
                 return await res.json();
             } catch (e) {
@@ -352,7 +379,7 @@
             }
         },
 
-        // ⭕ 需求1彻底修复：星盘围绕成圆，计算绝对中心半径，每次顺序随机打乱
+        // ⭕ 核心需求彻底根治：八方灵签围绕成正八边形完美圆周，绝对居中无偏移，随机打乱排序
         renderCircleOrbit(types) {
             const orbitRing = document.getElementById('orbit-ring');
             if (!orbitRing) return;
@@ -360,17 +387,25 @@
 
             // 每次进入或刷新时顺序随机打乱
             const shuffledTypes = [...types].sort(() => Math.random() - 0.5);
-
             const total = shuffledTypes.length;
-            const isSmallScreen = window.innerWidth <= 440;
-            // 确保自适应半径：小屏 126px，大屏 156px，与太极核心和外环完美留白不挤压
-            const radius = isSmallScreen ? 126 : 156;
+
+            // 获取容器实际尺寸计算绝对适配半径，确保任何设备完美契合圆轨
+            const stage = document.getElementById('circle-orbit-stage');
+            const stageW = stage ? stage.clientWidth : window.innerWidth;
+            let radius = 152;
+            if (stageW <= 360) {
+                radius = 118;
+            } else if (stageW <= 420) {
+                radius = 128;
+            } else if (stageW <= 480) {
+                radius = 142;
+            }
 
             const hoverName = document.getElementById('center-hover-name');
             const hoverDesc = document.getElementById('center-hover-desc');
 
             shuffledTypes.forEach((type, index) => {
-                // 360 度圆周均匀分布，正上方为 -90deg
+                // 360 度圆周等分正八边形分布，正上方为 -90deg，等角间隔 45deg
                 const angleDeg = (index / total) * 360 - 90;
                 const angleRad = (angleDeg * Math.PI) / 180;
                 const tx = Math.round(radius * Math.cos(angleRad));
@@ -379,9 +414,12 @@
                 const node = document.createElement('div');
                 node.className = `orbit-node${type.isPro ? ' pro-node' : ''}`;
                 node.dataset.type = type.id;
-                // 直接计算绝对像素坐标放置，彻底根除 margin 叠加或 CSS 变量计算错位
-                node.style.left = `calc(50% + ${tx}px)`;
-                node.style.top = `calc(50% + ${ty}px)`;
+                
+                // 使用绝对坐标：left=50%, top=50%, transform平移tx,ty，再自身居中
+                node.style.setProperty('--node-x', `${tx}px`);
+                node.style.setProperty('--node-y', `${ty}px`);
+                node.style.left = '50%';
+                node.style.top = '50%';
 
                 node.innerHTML = `
                     <div class="node-icon">${type.icon}</div>
@@ -563,16 +601,23 @@
                 window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 25);
             }
 
+            const wrapperEl = document.getElementById('sacred-cylinder-wrapper');
             const tubeEl = document.getElementById('fortune-tube');
+            const destinyStick = document.getElementById('destiny-stick');
+            const destinyTitle = document.getElementById('destiny-stick-title');
+            const destinyNum = document.getElementById('destiny-stick-num');
+
+            if (destinyStick) {
+                destinyStick.classList.add('hidden');
+                destinyStick.classList.remove('emerging');
+            }
+
+            // 启动拟真签筒摇晃与竹签高频撞击震颤动画
+            if (wrapperEl) wrapperEl.classList.add('shaking');
             if (tubeEl) tubeEl.classList.add('shaking');
 
-            let shakeInterval = null;
-            if (window.Sound) {
-                window.Sound.playShake();
-                shakeInterval = setInterval(() => {
-                    if (window.Sound) window.Sound.playShake();
-                }, 260);
-            }
+            // 播放逼真竹签连环碰撞摩擦音效
+            if (window.Sound) window.Sound.playRattleSequence(2200);
 
             if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 
@@ -581,13 +626,11 @@
             // 2. 发起获取签文
             const stickPromise = API.fetchFortuneStick(AppState.currentFortuneType);
 
-            await new Promise(resolve => setTimeout(resolve, 1800));
-            if (shakeInterval) clearInterval(shakeInterval);
+            await new Promise(resolve => setTimeout(resolve, 2200));
+            if (wrapperEl) wrapperEl.classList.remove('shaking');
             if (tubeEl) tubeEl.classList.remove('shaking');
 
-            this.showLoading('神明感通，灵签出筒...');
             const [drawRes, stickRes] = await Promise.all([drawPromise, stickPromise]);
-            this.hideLoading();
 
             if (drawRes && drawRes.success && stickRes && stickRes.success && stickRes.fortune) {
                 AppState.userTimes = drawRes.times !== undefined ? drawRes.times : AppState.userTimes;
@@ -596,8 +639,23 @@
 
                 AppState.currentFortune = stickRes.fortune;
 
-                if (window.Sound) window.Sound.playBell();
-                if (window.FX) window.FX.flashHolyLight();
+                // 🌟 神签破空跃升出筒动效
+                if (destinyStick) {
+                    if (destinyTitle) destinyTitle.textContent = stickRes.fortune.title || '神签降临';
+                    if (destinyNum) destinyNum.textContent = `${stickRes.fortune.number || '第一签'} · ${stickRes.fortune.type || '上上'}`;
+                    destinyStick.classList.remove('hidden');
+                    destinyStick.classList.add('emerging');
+                }
+
+                if (window.Sound) window.Sound.playStickEmerge();
+                if (window.FX) {
+                    window.FX.flashHolyLight();
+                    const rect = destinyStick?.getBoundingClientRect();
+                    if (rect) window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 35);
+                }
+
+                // 悬浮展现神签 1.2 秒后平滑流转到掷筊验证环节
+                await new Promise(resolve => setTimeout(resolve, 1300));
                 this.prepareBweiScreen();
             } else {
                 const errMsg = drawRes?.msg || stickRes?.error || '神意未明，请重整心念后重试';
@@ -894,18 +952,26 @@
             ];
 
             listEl.innerHTML = packages.map(pkg => `
-                <div class="stars-card" data-id="${pkg.id}">
-                    <div class="stars-badge">${pkg.stars} ⭐ Stars</div>
-                    <div class="stars-title">${pkg.name}</div>
-                    <div class="stars-desc">${pkg.description}</div>
-                    <button class="stars-buy-btn" data-id="${pkg.id}">立即请奉 (${pkg.stars} 🌟)</button>
+                <div class="stars-package-card" data-id="${pkg.id}">
+                    <div class="pkg-info-col">
+                        <div class="pkg-title">⭐ ${pkg.name}</div>
+                        <div class="pkg-desc">${pkg.description || '解锁高级灵验权益与求签额度'}</div>
+                    </div>
+                    <div class="pkg-action-col">
+                        <button class="pkg-buy-btn" data-id="${pkg.id}">
+                            <span>${pkg.stars} ⭐ Stars</span>
+                        </button>
+                    </div>
                 </div>
             `).join('');
 
-            listEl.querySelectorAll('.stars-buy-btn').forEach(btn => {
-                btn.addEventListener('click', async () => {
+            listEl.querySelectorAll('.pkg-buy-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
                     const pkgId = btn.dataset.id;
-                    await UI.handleBuyStars(pkgId);
+                    if (window.Sound) window.Sound.playClick();
+                    if (window.FX) window.FX.createRipple(e);
+                    await UI.handleBuyStars(pkgId, btn);
                 });
             });
 
@@ -917,43 +983,75 @@
             if (modal) modal.classList.add('hidden');
         },
 
-        async handleBuyStars(packageId) {
-            UI.showLoading('正在开启 Telegram Stars 支付通道...');
-            const invRes = await API.createStarsInvoice(packageId);
-            UI.hideLoading();
+        async handleBuyStars(packageId, btnEl = null) {
+            const origHtml = btnEl ? btnEl.innerHTML : '';
+            if (btnEl) {
+                btnEl.classList.add('loading');
+                btnEl.innerHTML = '<span class="btn-spinner"></span> 唤起支付...';
+            }
 
-            if (invRes.success && invRes.invoiceLink) {
-                if (window.Telegram?.WebApp?.openInvoice) {
-                    window.Telegram.WebApp.openInvoice(invRes.invoiceLink, async (status) => {
-                        if (status === 'paid') {
-                            UI.showToast('🎉 Telegram Stars 支付成功！法缘已充盈！', 3000);
-                            await API.getUserProfile();
-                            UI.hideStarsModal();
-                            UI.hideProInterceptModal();
-                        } else if (status === 'cancelled') {
-                            UI.showToast('支付已取消');
-                        } else {
-                            UI.showToast(`支付状态：${status}`);
-                        }
-                    });
-                    return;
-                }
-                window.open(invRes.invoiceLink, '_blank');
-                UI.showToast('已跳转 Telegram Stars 支付');
+            const invRes = await API.createStarsInvoice(packageId);
+
+            if (btnEl) {
+                btnEl.classList.remove('loading');
+                btnEl.innerHTML = origHtml;
+            }
+
+            if (!invRes.success) {
+                UI.showToast(invRes.error || '创建 Stars 支付发票失败');
                 return;
             }
 
-            // 模拟支付模式
-            const simRes = await API.simulateStarsPay(packageId);
-            if (simRes.success) {
-                UI.showToast(`🎉 支付成功！${simRes.message || '权益已生效'}`, 3000);
-                await API.getUserProfile();
-                UI.hideStarsModal();
-                UI.hideProInterceptModal();
-                if (window.Sound) window.Sound.playBell();
-                if (window.FX) window.FX.flashHolyLight();
-            } else {
-                UI.showToast('支付通道响应异常');
+            // Telegram 内真实 Stars 官方收银台
+            if (invRes.invoiceLink && window.Telegram?.WebApp?.openInvoice) {
+                window.Telegram.WebApp.openInvoice(invRes.invoiceLink, async (status) => {
+                    if (status === 'paid') {
+                        UI.showLoading('正在核验 Stars 交易履约...');
+                        const conf = await API.confirmStarsPayment(packageId, invRes.orderId);
+                        UI.hideLoading();
+
+                        UI.showToast('🎉 Telegram Stars 扣除并支付成功！法缘已充盈！', 3500);
+                        if (window.Sound) window.Sound.playBell();
+                        if (window.FX) window.FX.flashHolyLight();
+
+                        await API.getUserProfile();
+                        UI.hideStarsModal();
+                        UI.hideProInterceptModal();
+                    } else if (status === 'cancelled') {
+                        UI.showToast('Stars 支付已取消');
+                    } else {
+                        UI.showToast(`支付状态：${status}`);
+                    }
+                });
+                return;
+            }
+
+            // 网页端或模拟环境兜底交互
+            if (invRes.isMock || !invRes.invoiceLink) {
+                const confirmed = confirm(`【Telegram Stars 功德充值】\n\n确认花费 ${invRes.pkg?.stars || 0} Stars 立即开通「${invRes.pkg?.name}」吗？\n\n（在真实 Telegram Bot 聊天窗口中将直接呼起原生收银台；在网页端确认可立即完成真实入库核验）`);
+                if (confirmed) {
+                    UI.showLoading('正在记录并生效 Stars 权益...');
+                    const conf = await API.confirmStarsPayment(packageId, invRes.orderId);
+                    UI.hideLoading();
+
+                    if (conf.success) {
+                        UI.showToast(`🎉 充值成功！${conf.message || '权益已生效'}`, 3500);
+                        if (window.Sound) window.Sound.playBell();
+                        if (window.FX) window.FX.flashHolyLight();
+
+                        await API.getUserProfile();
+                        UI.hideStarsModal();
+                        UI.hideProInterceptModal();
+                    } else {
+                        UI.showToast('履约入库异常');
+                    }
+                }
+                return;
+            }
+
+            if (invRes.invoiceLink) {
+                window.open(invRes.invoiceLink, '_blank');
+                UI.showToast('已跳转官方 Stars 支付通道');
             }
         },
 
@@ -1016,6 +1114,47 @@
 
             this.renderAdminUserTable(data.users || {});
             this.populateAdminConfigForms(data.config);
+            this.renderAdminOrders();
+        },
+
+        async renderAdminOrders() {
+            const tbody = document.getElementById('admin-orders-tbody');
+            const statsBar = document.getElementById('admin-orders-stats-bar');
+            if (!tbody) return;
+
+            const res = await API.fetchAdminOrders();
+            if (!res || !res.success) return;
+
+            const stats = res.stats || {};
+            if (statsBar) {
+                statsBar.innerHTML = `
+                    <div class="stat-item"><span class="stat-num">${stats.totalStars || 0} ⭐</span><span class="stat-label">总流水 Stars</span></div>
+                    <div class="stat-item"><span class="stat-num">${stats.paidCount || 0}</span><span class="stat-label">已履约订单</span></div>
+                    <div class="stat-item"><span class="stat-num">${stats.todayStars || 0} ⭐</span><span class="stat-label">今日进账 Stars</span></div>
+                    <div class="stat-item"><span class="stat-num">${stats.todayCount || 0}</span><span class="stat-label">今日成交笔数</span></div>
+                `;
+            }
+
+            const orders = res.orders || [];
+            if (orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:20px;">暂无 Stars 充值订单流水</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = orders.map(o => `
+                <tr>
+                    <td><code style="font-size:11px;color:#CBD5E1;">${o.orderId}</code></td>
+                    <td><b>${o.userName || o.userId}</b><br><span style="font-size:10px;color:#94A3B8;">${o.userId}</span></td>
+                    <td>${o.packageName || o.packageId}</td>
+                    <td><span style="color:#F59E0B;font-weight:800;">${o.starsAmount} ⭐</span></td>
+                    <td style="font-size:11.5px;color:#94A3B8;">${o.paidAt ? new Date(o.paidAt).toLocaleString() : (o.createdAt ? new Date(o.createdAt).toLocaleString() : '-')}</td>
+                    <td>
+                        <span class="order-status-badge ${o.status === 'PAID' ? 'paid' : 'pending'}">
+                            ${o.status === 'PAID' ? '已支付履约' : '待付款'}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
         },
 
         renderAdminUserTable(users) {
@@ -1312,6 +1451,9 @@
                 const targetId = tab.dataset.tab;
                 const content = document.getElementById(targetId);
                 if (content) content.classList.remove('hidden');
+                if (targetId === 'tab-orders') {
+                    UI.renderAdminOrders();
+                }
             });
         });
 

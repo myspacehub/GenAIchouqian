@@ -306,19 +306,22 @@ body {
 /* 环形圆周节点容器 */
 .orbit-ring {
     position: absolute;
-    inset: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 
 /* 每一个环绕圆周的灵签节点 */
 .orbit-node {
     position: absolute !important;
-    transform: translate(-50%, -50%);
+    top: 50% !important;
+    left: 50% !important;
+    margin: 0 !important;
+    transform: translate(calc(-50% + var(--node-x, 0px)), calc(-50% + var(--node-y, 0px))) !important;
     width: 78px;
     height: 84px;
-    margin: 0;
     border-radius: 18px;
     background: var(--card-brown-bg);
     border: 1.5px solid var(--card-brown-border);
@@ -333,6 +336,7 @@ body {
     transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
     user-select: none;
     z-index: 10;
+    pointer-events: auto;
 }
 
 .orbit-node.pro-node {
@@ -370,7 +374,7 @@ body {
 
 /* 🌟 酷炫鼠标悬浮动效 (Hover Effects) */
 .orbit-node:hover {
-    transform: translate(-50%, -50%) scale(1.18) !important;
+    transform: translate(calc(-50% + var(--node-x, 0px)), calc(-50% + var(--node-y, 0px))) scale(1.18) !important;
     background: var(--card-brown-hover);
     border-color: #F59E0B;
     box-shadow: 0 0 30px rgba(245, 158, 11, 0.6), 0 12px 35px rgba(0, 0, 0, 0.7);
@@ -576,38 +580,264 @@ body {
     margin-bottom: 12px;
 }
 
-.shake-icon {
-    font-size: 36px;
-    margin: 6px 0;
-}
-
-.fortune-tube {
-    width: 110px;
-    height: 170px;
-    margin: 10px auto 20px;
-    background: linear-gradient(145deg, #78350F 0%, #451A03 60%, #1F1004 100%);
-    border-radius: 20px 20px 30px 30px;
-    border: 3px solid var(--gold-pure);
-    box-shadow: 0 0 25px rgba(245, 158, 11, 0.35);
+/* ==========================================================
+   🎋 拟真 3D 紫檀黑漆古铜双箍签筒与参差竹签束
+   ========================================================== */
+.sacred-cylinder-wrapper {
+    position: relative;
+    width: 220px;
+    height: 290px;
+    margin: 15px auto 25px;
     display: flex;
     justify-content: center;
+    align-items: flex-end;
+    perspective: 800px;
+}
+
+.cylinder-halo {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 210px;
+    height: 210px;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(217, 119, 6, 0.08) 50%, transparent 75%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    animation: haloPulse 3s infinite ease-in-out;
+}
+
+@keyframes haloPulse {
+    0%, 100% { transform: translateX(-50%) scale(0.95); opacity: 0.6; }
+    50% { transform: translateX(-50%) scale(1.1); opacity: 1; }
+}
+
+/* 跃升破空展示神签 */
+.destiny-stick {
+    position: absolute;
+    bottom: 110px;
+    left: 50%;
+    transform: translateX(-50%) translateY(0);
+    width: 62px;
+    height: 190px;
+    background: linear-gradient(180deg, #FDE68A 0%, #D97706 60%, #78350F 100%);
+    border-radius: 12px 12px 6px 6px;
+    box-shadow: 0 0 35px rgba(245, 158, 11, 0.9), 0 10px 25px rgba(0, 0, 0, 0.8);
+    border: 2px solid #FFFBEB;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
     align-items: center;
+    justify-content: space-between;
+    padding: 10px 6px;
+    color: #1E1005;
+    animation: stickLevitate 2.5s infinite ease-in-out;
+    transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.tube-stick {
-    font-size: 42px;
+.destiny-stick.emerging {
+    animation: stickEmerge 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
-.shaking .fortune-tube {
-    animation: tubeVibrate 0.12s infinite;
+@keyframes stickEmerge {
+    0% { transform: translateX(-50%) translateY(140px) scale(0.6); opacity: 0; }
+    60% { transform: translateX(-50%) translateY(-35px) scale(1.12); opacity: 1; }
+    100% { transform: translateX(-50%) translateY(-15px) scale(1.02); opacity: 1; }
 }
 
-@keyframes tubeVibrate {
-    0% { transform: translate(0, 0) rotate(0deg); }
-    25% { transform: translate(-4px, 3px) rotate(-5deg); }
-    50% { transform: translate(4px, -4px) rotate(5deg); }
-    75% { transform: translate(-3px, -2px) rotate(-4deg); }
-    100% { transform: translate(4px, 2px) rotate(4deg); }
+@keyframes stickLevitate {
+    0%, 100% { transform: translateX(-50%) translateY(-15px); }
+    50% { transform: translateX(-50%) translateY(-25px); }
+}
+
+.destiny-stick-head {
+    background: #DC2626;
+    color: #FEF08A;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 6px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+
+.destiny-stick-title {
+    writing-mode: vertical-rl;
+    font-size: 15px;
+    font-weight: 900;
+    color: #451A03;
+    letter-spacing: 2px;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.destiny-stick-num {
+    font-size: 10px;
+    color: #78350F;
+    font-weight: 700;
+}
+
+.destiny-stick-glow {
+    position: absolute;
+    inset: -6px;
+    border-radius: 16px;
+    background: radial-gradient(circle, rgba(254, 240, 138, 0.4) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+/* 实体 3D 签筒容器 */
+.real-fortune-cylinder {
+    position: relative;
+    width: 140px;
+    height: 200px;
+    z-index: 10;
+    transform-origin: bottom center;
+    transition: transform 0.2s ease;
+}
+
+/* 筒口椭圆透视 */
+.cylinder-rim {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 140px;
+    height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, #261105 0%, #150902 65%, #451A03 100%);
+    border: 3px solid #D97706;
+    box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.9), 0 2px 8px rgba(0, 0, 0, 0.6);
+    z-index: 12;
+    overflow: visible;
+}
+
+/* 筒内成簇竹签束 */
+.bamboo-sticks-bundle {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 110px;
+    height: 110px;
+    pointer-events: none;
+}
+
+.stick-item {
+    position: absolute;
+    bottom: 0;
+    width: 11px;
+    height: 80px;
+    background: linear-gradient(180deg, #EAB308 0%, #CA8A04 40%, #854D0E 80%, #451A03 100%);
+    border-radius: 4px 4px 2px 2px;
+    border: 1px solid rgba(254, 240, 138, 0.35);
+    box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.5);
+    transform-origin: bottom center;
+    transition: transform 0.2s ease;
+}
+
+.stick-item .stick-tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background: #DC2626;
+    border-radius: 3px 3px 0 0;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.5);
+}
+
+/* 13 支竹签参差错落扇形排列 */
+.stick-item.s1  { left: 10px; height: 72px; transform: rotate(-18deg); }
+.stick-item.s2  { left: 18px; height: 84px; transform: rotate(-14deg); }
+.stick-item.s3  { left: 26px; height: 78px; transform: rotate(-10deg); }
+.stick-item.s4  { left: 34px; height: 92px; transform: rotate(-6deg); }
+.stick-item.s5  { left: 42px; height: 86px; transform: rotate(-3deg); }
+.stick-item.s6  { left: 50px; height: 96px; transform: rotate(0deg); }
+.stick-item.s7  { left: 58px; height: 88px; transform: rotate(4deg); }
+.stick-item.s8  { left: 66px; height: 94px; transform: rotate(8deg); }
+.stick-item.s9  { left: 74px; height: 82px; transform: rotate(12deg); }
+.stick-item.s10 { left: 82px; height: 88px; transform: rotate(15deg); }
+.stick-item.s11 { left: 90px; height: 74px; transform: rotate(19deg); }
+.stick-item.s12 { left: 22px; height: 68px; transform: rotate(-8deg); z-index: -1; }
+.stick-item.s13 { left: 72px; height: 70px; transform: rotate(10deg); z-index: -1; }
+
+/* 筒身主体（紫檀木纹与立体微曲圆柱） */
+.cylinder-barrel {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    width: 140px;
+    height: 176px;
+    background: linear-gradient(90deg, #1C0B02 0%, #451A03 22%, #78350F 50%, #451A03 78%, #1A0A02 100%);
+    border-radius: 0 0 24px 24px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75), inset 0 0 16px rgba(0, 0, 0, 0.85);
+    border-left: 2.5px solid #92400E;
+    border-right: 2.5px solid #2D1102;
+    border-bottom: 3.5px solid #1C0B02;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0 10px;
+    overflow: hidden;
+}
+
+/* 鎏金仿古双铜箍 */
+.barrel-copper-ring {
+    width: 100%;
+    height: 14px;
+    background: linear-gradient(90deg, #78350F 0%, #F59E0B 28%, #FEF08A 50%, #D97706 75%, #451A03 100%);
+    border-top: 1px solid #FFFBEB;
+    border-bottom: 1px solid #78350F;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+}
+
+.barrel-totem {
+    text-align: center;
+    color: #FDE68A;
+    text-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+}
+
+.barrel-totem .totem-icon {
+    font-size: 26px;
+    line-height: 1;
+    margin-bottom: 3px;
+    filter: drop-shadow(0 0 6px #F59E0B);
+}
+
+.barrel-totem .totem-title {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.barrel-totem .totem-sub {
+    font-size: 9px;
+    color: #FBBF24;
+    letter-spacing: 1px;
+    opacity: 0.85;
+}
+
+/* 🌟 拟真物理重力摇晃动效 (重力惯性、摆幅错落) */
+.shaking .real-fortune-cylinder {
+    animation: tubeSacredRattle 0.16s infinite ease-in-out;
+}
+
+.shaking .bamboo-sticks-bundle {
+    animation: sticksBundleJitter 0.08s infinite alternate ease-in-out;
+}
+
+@keyframes tubeSacredRattle {
+    0%   { transform: rotate(0deg) translate(0, 0); }
+    25%  { transform: rotate(-9deg) translate(-7px, -4px); }
+    50%  { transform: rotate(3deg) translate(2px, 3px); }
+    75%  { transform: rotate(9deg) translate(7px, -3px); }
+    100% { transform: rotate(-2deg) translate(-2px, 2px); }
+}
+
+@keyframes sticksBundleJitter {
+    0%   { transform: translateX(-50%) translateY(0) scaleY(1); }
+    50%  { transform: translateX(-48%) translateY(-12px) scaleY(1.08); }
+    100% { transform: translateX(-52%) translateY(6px) scaleY(0.96); }
 }
 
 .question-input-wrapper {
@@ -929,8 +1159,7 @@ body {
     .orbit-node {
         width: 66px;
         height: 72px;
-        margin: 0;
-        transform: translate(-50%, -50%);
+        margin: 0 !important;
         border-radius: 14px;
     }
     .orbit-node .node-icon {
@@ -1328,54 +1557,153 @@ body {
 }
 
 /* Stars 套餐卡片 */
+/* ==========================================================
+   ⭐ 极度酷炫 Telegram Stars 功德充值与订阅卡片
+   ========================================================== */
 .stars-packages-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-top: 14px;
+    gap: 14px;
+    margin-top: 16px;
 }
 
 .stars-package-card {
-    background: rgba(30, 22, 45, 0.85);
-    border: 1.5px solid rgba(245, 158, 11, 0.28);
-    border-radius: 16px;
-    padding: 14px 16px;
+    position: relative;
+    background: linear-gradient(135deg, rgba(32, 20, 48, 0.92) 0%, rgba(20, 14, 30, 0.95) 100%);
+    border: 1.5px solid rgba(245, 158, 11, 0.35);
+    border-radius: 18px;
+    padding: 16px 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     cursor: pointer;
-    transition: all 0.25s ease;
+    overflow: hidden;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(254, 240, 138, 0.12);
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s, box-shadow 0.25s;
+}
+
+.stars-package-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at center, rgba(245, 158, 11, 0.15) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
 }
 
 .stars-package-card:hover {
     border-color: #F59E0B;
-    background: rgba(45, 32, 70, 0.95);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.25);
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 12px 32px rgba(245, 158, 11, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+.stars-package-card:hover::before {
+    opacity: 1;
+}
+
+.pkg-info-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .pkg-title {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: #FDE68A;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #FFFBEB;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: 0.5px;
 }
 
 .pkg-desc {
-    font-size: 11.5px;
-    color: #94A3B8;
-    margin-top: 3px;
+    font-size: 12px;
+    color: #CBD5E1;
+    line-height: 1.4;
+}
+
+.pkg-action-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
 }
 
 .pkg-buy-btn {
-    background: linear-gradient(135deg, #F59E0B, #D97706);
-    color: #0F172A;
-    font-weight: 800;
-    font-size: 13px;
-    border: none;
-    padding: 7px 14px;
-    border-radius: 12px;
+    position: relative;
+    background: linear-gradient(135deg, #F59E0B 0%, #D97706 50%, #B45309 100%);
+    color: #1E1005;
+    font-weight: 900;
+    font-size: 13.5px;
+    letter-spacing: 0.5px;
+    border: 1.5px solid #FEF08A;
+    padding: 8px 18px;
+    border-radius: 14px;
     white-space: nowrap;
     cursor: pointer;
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
+    user-select: none;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.pkg-buy-btn:hover {
+    filter: brightness(1.12);
+    box-shadow: 0 6px 22px rgba(245, 158, 11, 0.7);
+}
+
+.pkg-buy-btn:active {
+    transform: scale(0.93) translateY(1px);
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
+}
+
+.pkg-buy-btn.loading {
+    pointer-events: none;
+    opacity: 0.85;
+    filter: grayscale(0.2);
+}
+
+.pkg-buy-btn .btn-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(30, 16, 5, 0.3);
+    border-top-color: #1E1005;
+    border-radius: 50%;
+    animation: btnSpin 0.6s linear infinite;
+}
+
+@keyframes btnSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* 订单状态标签 */
+.order-status-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.order-status-badge.paid {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34D399;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+}
+.order-status-badge.pending {
+    background: rgba(245, 158, 11, 0.2);
+    color: #FBBF24;
+    border: 1px solid rgba(251, 191, 36, 0.4);
 }
 
 /* 管理后台选项卡与表单 */
