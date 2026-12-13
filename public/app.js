@@ -213,9 +213,14 @@
                 `;
 
                 // 鼠标悬停滑过交互效果
-                node.addEventListener('mouseenter', () => {
+                node.addEventListener('mouseenter', (e) => {
                     if (hoverName) hoverName.textContent = type.name;
                     if (hoverDesc) hoverDesc.textContent = type.description;
+                    if (window.Sound) window.Sound.playHover();
+                    if (window.FX) {
+                        const rect = node.getBoundingClientRect();
+                        window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 8);
+                    }
                     if (tg?.HapticFeedback) tg.HapticFeedback.selectionChanged();
                 });
 
@@ -224,7 +229,12 @@
                     if (hoverDesc) hoverDesc.textContent = '悬停或点击八方灵签';
                 });
 
-                node.addEventListener('click', () => {
+                node.addEventListener('click', (e) => {
+                    if (window.Sound) window.Sound.playClick();
+                    if (window.FX) {
+                        window.FX.createRipple(e);
+                        window.FX.burstGold(e.clientX, e.clientY, 20);
+                    }
                     this.selectFortuneType(type.id, type.name);
                 });
 
@@ -248,7 +258,15 @@
                     <div class="item-desc">${type.description}</div>
                     ${type.isPro ? '<span class="item-pro-badge">PRO</span>' : ''}
                 `;
-                card.addEventListener('click', () => {
+                card.addEventListener('mouseenter', () => {
+                    if (window.Sound) window.Sound.playHover();
+                });
+                card.addEventListener('click', (e) => {
+                    if (window.Sound) window.Sound.playClick();
+                    if (window.FX) {
+                        window.FX.createRipple(e);
+                        window.FX.burstGold(e.clientX, e.clientY, 18);
+                    }
                     this.selectFortuneType(type.id, type.name);
                 });
                 grid.appendChild(card);
@@ -263,16 +281,26 @@
             const ringStage = document.getElementById('circle-orbit-stage');
             const gridStage = document.getElementById('fortune-grid');
 
+            if (window.Sound) window.Sound.playClick();
+
             if (viewMode === 'ring') {
                 ringBtn.classList.add('active');
                 gridBtn.classList.remove('active');
                 ringStage.classList.remove('hidden');
                 gridStage.classList.add('hidden');
+                if (window.FX) {
+                    const rect = ringBtn.getBoundingClientRect();
+                    window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 12);
+                }
             } else {
                 gridBtn.classList.add('active');
                 ringBtn.classList.remove('active');
                 gridStage.classList.remove('hidden');
                 ringStage.classList.add('hidden');
+                if (window.FX) {
+                    const rect = gridBtn.getBoundingClientRect();
+                    window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 12);
+                }
             }
         },
 
@@ -296,12 +324,20 @@
             AppState.userQuestion = questionInput ? questionInput.value.trim() : '';
 
             if (AppState.userTimes <= 0) {
+                if (window.Sound) window.Sound.playClick();
                 this.showToast('今日求签福报次数已满，心诚则灵，建议静心修德');
                 return;
             }
 
             AppState.isDrawing = true;
             if (drawBtn) drawBtn.disabled = true;
+
+            // 播放点击音效与金色爆破光影
+            if (window.Sound) window.Sound.playClick();
+            if (window.FX && drawBtn) {
+                const rect = drawBtn.getBoundingClientRect();
+                window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 25);
+            }
 
             try {
                 const userId = getUserId();
@@ -318,9 +354,19 @@
             const drawingContainer = document.querySelector('.drawing-container');
             if (drawingContainer) drawingContainer.classList.add('shaking');
 
+            // 启动摇签筒真实竹木碰撞音效（循环连晃）
+            let shakeInterval = null;
+            if (window.Sound) {
+                window.Sound.playShake();
+                shakeInterval = setInterval(() => {
+                    if (window.Sound) window.Sound.playShake();
+                }, 260);
+            }
+
             if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 
             await new Promise(resolve => setTimeout(resolve, 1800));
+            if (shakeInterval) clearInterval(shakeInterval);
             if (drawingContainer) drawingContainer.classList.remove('shaking');
 
             this.showLoading('神明感通，灵签出筒...');
@@ -329,6 +375,9 @@
 
             if (result && result.success && result.fortune) {
                 AppState.currentFortune = result.fortune;
+                // 灵签出筒鸣响宏伟古钟与全屏圣光
+                if (window.Sound) window.Sound.playBell();
+                if (window.FX) window.FX.flashHolyLight();
                 this.prepareBweiScreen();
             } else {
                 this.showToast('神意未明，请重整心念后重试');
@@ -358,6 +407,12 @@
             const btn = document.getElementById('throw-bwei-btn');
             if (btn) btn.disabled = true;
 
+            if (window.Sound) window.Sound.playClick();
+            if (window.FX && btn) {
+                const rect = btn.getBoundingClientRect();
+                window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 20);
+            }
+
             const blocks = document.getElementById('bwei-blocks');
             if (blocks) blocks.classList.add('flipping');
 
@@ -368,6 +423,9 @@
 
             const res = await API.bwaBwei();
             AppState.bweiResult = res;
+
+            // 落地真实撞击弹跳音效
+            if (window.Sound) window.Sound.playBweiDrop(res.isGranted);
 
             const verdictEl = document.getElementById('bwei-verdict');
             const descEl = document.getElementById('bwei-desc');
@@ -385,6 +443,11 @@
             if (btn) btn.disabled = false;
 
             if (res.isGranted) {
+                if (window.FX) {
+                    window.FX.flashHolyLight();
+                    const rect = blocks.getBoundingClientRect();
+                    window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 35);
+                }
                 this.showToast('神明允准！获大吉圣筊');
                 setTimeout(() => {
                     this.showFortuneResult(AppState.currentFortune, true);
@@ -399,6 +462,9 @@
             const titleEl = document.getElementById('fortune-title');
             const poemEl = document.getElementById('fortune-poem');
             const bweiStatus = document.getElementById('bwei-status-tag');
+
+            if (window.Sound) window.Sound.playQing();
+            if (window.FX) window.FX.flashHolyLight();
 
             if (levelBadge) {
                 levelBadge.textContent = fortune.level || '吉';
@@ -427,6 +493,12 @@
                 this.showToast('请先抽取灵签');
                 return;
             }
+
+            if (window.Sound) {
+                window.Sound.playClick();
+                window.Sound.playCosmicSweep();
+            }
+            if (window.FX) window.FX.flashHolyLight();
 
             this.showLoading('易学宗师与大模型参赞天机中...');
 
@@ -610,28 +682,63 @@
         const drawBtn = document.getElementById('draw-btn');
         if (drawBtn) drawBtn.addEventListener('click', () => UI.performDraw());
 
-        const backTypesBtn = document.getElementById('back-types-btn');
-        if (backTypesBtn) backTypesBtn.addEventListener('click', () => UI.goHome());
-
-        const throwBweiBtn = document.getElementById('throw-bwei-btn');
-        if (throwBweiBtn) throwBweiBtn.addEventListener('click', () => UI.performBwei());
-
         const skipBweiBtn = document.getElementById('skip-bwei-btn');
-        if (skipBweiBtn) skipBweiBtn.addEventListener('click', () => {
+        if (skipBweiBtn) skipBweiBtn.addEventListener('click', (e) => {
+            if (window.Sound) window.Sound.playClick();
+            if (window.FX) window.FX.createRipple(e);
             UI.showFortuneResult(AppState.currentFortune, false);
         });
 
         const interpretBtn = document.getElementById('interpret-btn');
-        if (interpretBtn) interpretBtn.addEventListener('click', () => UI.showInterpretation());
+        if (interpretBtn) interpretBtn.addEventListener('click', (e) => {
+            if (window.FX) window.FX.createRipple(e);
+            UI.showInterpretation();
+        });
 
         const reshuffleBtn = document.getElementById('reshuffle-btn');
-        if (reshuffleBtn) reshuffleBtn.addEventListener('click', () => UI.reshuffle());
+        if (reshuffleBtn) reshuffleBtn.addEventListener('click', (e) => {
+            if (window.Sound) window.Sound.playClick();
+            if (window.FX) window.FX.createRipple(e);
+            UI.reshuffle();
+        });
 
         const shareBtn = document.getElementById('share-btn');
-        if (shareBtn) shareBtn.addEventListener('click', () => UI.shareResult());
+        if (shareBtn) shareBtn.addEventListener('click', (e) => {
+            if (window.Sound) window.Sound.playClick();
+            if (window.FX) {
+                window.FX.createRipple(e);
+                window.FX.burstGold(e.clientX, e.clientY, 20);
+            }
+            UI.shareResult();
+        });
 
         const homeBtn = document.getElementById('back-home-btn');
-        if (homeBtn) homeBtn.addEventListener('click', () => UI.goHome());
+        if (homeBtn) homeBtn.addEventListener('click', (e) => {
+            if (window.Sound) window.Sound.playClick();
+            if (window.FX) window.FX.createRipple(e);
+            UI.goHome();
+        });
+
+        const backTypesBtn = document.getElementById('back-types-btn');
+        if (backTypesBtn) backTypesBtn.addEventListener('click', (e) => {
+            if (window.Sound) window.Sound.playClick();
+            if (window.FX) window.FX.createRipple(e);
+            UI.goHome();
+        });
+
+        // 灵音音效开关按钮
+        const soundToggleBtn = document.getElementById('sound-toggle-btn');
+        if (soundToggleBtn) {
+            soundToggleBtn.addEventListener('click', (e) => {
+                if (window.Sound) {
+                    const isMuted = window.Sound.toggleMute();
+                    soundToggleBtn.textContent = isMuted ? '🔇 静音' : '🔊 灵音';
+                    soundToggleBtn.classList.toggle('muted', isMuted);
+                    if (!isMuted) window.Sound.playClick();
+                }
+                if (window.FX) window.FX.createRipple(e);
+            });
+        }
 
         window.addEventListener('resize', () => {
             if (AppState.fortuneTypes.length > 0) {
