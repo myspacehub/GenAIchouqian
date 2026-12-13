@@ -250,7 +250,7 @@
 
             types.forEach(type => {
                 const card = document.createElement('div');
-                card.className = 'fortune-card-item';
+                card.className = `fortune-card-item${type.isPro ? ' pro-card' : ''}`;
                 card.dataset.type = type.id;
                 card.innerHTML = `
                     <div class="item-icon">${type.icon}</div>
@@ -276,6 +276,9 @@
         // 切换圆环与网格视图
         switchView(viewMode) {
             AppState.currentView = viewMode;
+            try {
+                localStorage.setItem('ai_chouqian_view_pref', viewMode);
+            } catch (e) {}
             const ringBtn = document.getElementById('view-ring-btn');
             const gridBtn = document.getElementById('view-grid-btn');
             const ringStage = document.getElementById('circle-orbit-stage');
@@ -770,6 +773,13 @@
         AppState.fortuneTypes = types;
         UI.renderCircleOrbit(types);
         UI.renderGrid(types);
+
+        try {
+            const savedView = localStorage.getItem('ai_chouqian_view_pref');
+            if (savedView === 'grid') {
+                UI.switchView('grid');
+            }
+        } catch (e) {}
     }
 
     document.addEventListener('DOMContentLoaded', init);

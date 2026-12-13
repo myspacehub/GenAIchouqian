@@ -504,6 +504,22 @@ body {
     letter-spacing: 0.5px;
 }
 
+.fortune-card-item.pro-card {
+    background: linear-gradient(145deg, rgba(28, 20, 48, 0.95), rgba(18, 14, 32, 0.95));
+    border: 1.5px solid rgba(129, 140, 248, 0.4);
+    box-shadow: 0 8px 24px rgba(18, 12, 38, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.fortune-card-item.pro-card:hover, .fortune-card-item.pro-card:active {
+    border-color: #818CF8;
+    background: linear-gradient(145deg, rgba(42, 30, 72, 0.98), rgba(26, 18, 48, 0.98));
+    box-shadow: 0 14px 32px rgba(99, 102, 241, 0.35), 0 0 18px rgba(99, 102, 241, 0.25);
+}
+
+.fortune-card-item.pro-card .item-name {
+    color: #C7D2FE;
+}
+
 /* ==========================================================
    通用屏幕与仪式界面样式
    ========================================================== */
