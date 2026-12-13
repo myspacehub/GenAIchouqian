@@ -100,6 +100,15 @@ class TelegramBotManager {
         try {
             const me = await this.apiCall('getMe');
             console.log(`✅ [Telegram Bot] 机器人已连接: @${me.username} (${me.first_name})`);
+
+            // 如果之前设置过 Webhook，getUpdates 轮询会被 Telegram 拦截导致收不到任何消息！
+            // 此处主动调用 deleteWebhook 确保轮询接收顺畅
+            try {
+                await this.apiCall('deleteWebhook', { drop_pending_updates: false });
+                console.log('✅ [Telegram Bot] Webhook 状态已清理，确保长轮询正常接收消息');
+            } catch (wErr) {
+                // 忽略
+            }
             
             // 注册 Bot 菜单快捷指令
             await this.apiCall('setMyCommands', {
@@ -168,11 +177,19 @@ class TelegramBotManager {
 
         // 构造呼出 Mini App 的内联按钮
         const inlineKeyboard = [];
-        if (this.webAppUrl) {
+        // 只有当 webAppUrl 是合法的 https 开头时才设置 web_app，否则降级为普通 url 或提示
+        if (this.webAppUrl && this.webAppUrl.startsWith('https://')) {
             inlineKeyboard.push([
                 {
                     text: '🔮 点击进入 AI好签 2.0 (Mini App)',
                     web_app: { url: this.webAppUrl }
+                }
+            ]);
+        } else if (this.webAppUrl) {
+            inlineKeyboard.push([
+                {
+                    text: '🔮 访问 AI好签 2.0',
+                    url: this.webAppUrl
                 }
             ]);
         }

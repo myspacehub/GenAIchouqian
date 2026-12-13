@@ -887,3 +887,124 @@ body {
         height: 120px;
     }
 }
+
+/* ==========================================================
+   📸 分享海报截图模态框
+   ========================================================== */
+.share-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(8px);
+    z-index: 10000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.share-modal-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.share-modal-content {
+    background: #141829;
+    background: linear-gradient(145deg, #181d33, #0d1020);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7);
+    animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes modalPop {
+    from { transform: scale(0.9) translateY(20px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.share-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.share-modal-header h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #F59E0B;
+}
+
+.share-modal-close {
+    font-size: 18px;
+    color: #94A3B8;
+    cursor: pointer;
+    padding: 4px;
+}
+
+.share-modal-close:hover {
+    color: #FFF;
+}
+
+.share-modal-body {
+    padding: 14px 18px;
+    overflow-y: auto;
+    text-align: center;
+}
+
+.share-tip {
+    font-size: 11.5px;
+    color: #94A3B8;
+    margin-bottom: 12px;
+}
+
+.share-img-wrap {
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.share-rendered-img {
+    width: 100%;
+    display: block;
+    height: auto;
+    object-fit: contain;
+}
+
+.share-modal-actions {
+    display: flex;
+    gap: 10px;
+    padding: 12px 18px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.download-img-btn {
+    background: rgba(255, 255, 255, 0.08);
+    color: #F8FAFC;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    flex: 1;
+    padding: 10px;
+    font-size: 13px;
+}
+
+.tg-share-btn {
+    background: linear-gradient(135deg, #0284C7, #0369A1);
+    color: #FFF;
+    flex: 1;
+    padding: 10px;
+    font-size: 13px;
+    border: none;
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
+}

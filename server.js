@@ -2,6 +2,37 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 
+// 自动加载当前目录下的 .env 环境变量文件（如存在）
+function loadLocalEnv() {
+    const envPath = path.join(__dirname, '.env');
+    if (fs.existsSync(envPath)) {
+        try {
+            const content = fs.readFileSync(envPath, 'utf8');
+            content.split('\n').forEach(line => {
+                const trimmed = line.trim();
+                if (trimmed && !trimmed.startsWith('#')) {
+                    const eqIdx = trimmed.indexOf('=');
+                    if (eqIdx !== -1) {
+                        const key = trimmed.substring(0, eqIdx).trim();
+                        let val = trimmed.substring(eqIdx + 1).trim();
+                        // 去除引号包裹
+                        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+                            val = val.slice(1, -1);
+                        }
+                        if (!process.env[key]) {
+                            process.env[key] = val;
+                        }
+                    }
+                }
+            });
+            console.log('✅ 已成功自动加载 .env 配置文件');
+        } catch (err) {
+            console.warn('⚠️ 读取 .env 失败:', err.message);
+        }
+    }
+}
+loadLocalEnv();
+
 // MiniMax API 配置
 const MINIMAX_API_KEY = process.env.MINIMAX_API_KEY || '';
 const MINIMAX_API_URL = process.env.MINIMAX_API_URL || 'https://api.minimax.io/v1/text/chatcompletion_v2';

@@ -471,18 +471,132 @@
             this.showScreen('selection-screen');
         },
 
-        shareResult() {
+        async shareResult() {
             const fortune = AppState.currentFortune;
             if (!fortune) return;
 
-            const text = `🎋【${fortune.title}】(${fortune.level})\n\n📜 签诗：\n${fortune.poem}\n\n心怀善念，所愿皆安！`;
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(text).then(() => {
-                    this.showToast('签诗已复制到剪贴板，可粘贴分享');
-                }).catch(() => {
-                    this.showToast('分享文案已生成');
+            const tg = window.Telegram?.WebApp;
+            if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+
+            this.showLoading('正在绘制福缘灵签画卷...');
+
+            try {
+                const targetEl = document.querySelector('.interpretation-container') || document.querySelector('.result-container');
+                if (!targetEl) throw new Error('未找到解签画卷容器');
+
+                // 检查 html2canvas 是否加载
+                if (typeof html2canvas === 'undefined') {
+                    throw new Error('截屏组件未加载，使用文字分享');
+                }
+
+                // 隐藏分享和返回按钮以避免出现在截图内
+                const actionsEl = targetEl.querySelector('.action-buttons') || targetEl.querySelector('.fortune-actions');
+                if (actionsEl) actionsEl.style.display = 'none';
+
+                const canvas = await html2canvas(targetEl, {
+                    backgroundColor: '#0a0d18',
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    allowTaint: true
                 });
+
+                if (actionsEl) actionsEl.style.display = '';
+
+                this.hideLoading();
+
+                const dataUrl = canvas.toDataURL('image/png');
+                const titleStr = fortune.title || '灵签';
+                const shareText = `🎋【AI好签 2.0】我求得了【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
+
+                // 弹出截图预览模态框，供用户长按保存、直接下载或一键分享到 Telegram
+                this.showShareModal(dataUrl, shareText, titleStr);
+
+            } catch (err) {
+                console.error('一键生成截图分享异常:', err);
+                this.hideLoading();
+                
+                // 优雅降级：支持复制文案或原生分享
+                const text = `🎋【${fortune.title}】(${fortune.level})\n\n📜 签诗：\n${fortune.poem}\n\n心怀善念，所愿皆安！`;
+                if (navigator.clipboard) {
+                    await navigator.clipboard.writeText(text).catch(() => {});
+                }
+                this.showToast('签诗已复制，可直接发送好友');
             }
+        },
+
+        showShareModal(imgDataUrl, shareText, titleStr) {
+            let modal = document.getElementById('share-preview-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'share-preview-modal';
+                modal.className = 'share-modal-overlay';
+                document.body.appendChild(modal);
+            }
+
+            modal.innerHTML = `
+                <div class="share-modal-content">
+                    <div class="share-modal-header">
+                        <h3>✨ 福缘画卷已生成</h3>
+                        <span class="share-modal-close" id="share-modal-close">✕</span>
+                    </div>
+                    <div class="share-modal-body">
+                        <p class="share-tip">长按图片可直接保存到相册或发送给好友</p>
+                        <div class="share-img-wrap">
+                            <img src="${imgDataUrl}" alt="${titleStr}" class="share-rendered-img" />
+                        </div>
+                    </div>
+                    <div class="share-modal-actions">
+                        <button class="action-btn download-img-btn" id="modal-download-btn">💾 保存画卷图片</button>
+                        <button class="action-btn tg-share-btn" id="modal-tg-share-btn">✈️ 发送到 Telegram</button>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.add('active');
+
+            // 绑定关闭
+            modal.querySelector('#share-modal-close').onclick = () => {
+                modal.classList.remove('active');
+            };
+            modal.onclick = (e) => {
+                if (e.target === modal) modal.classList.remove('active');
+            };
+
+            // 下载图片
+            modal.querySelector('#modal-download-btn').onclick = () => {
+                const a = document.createElement('a');
+                a.download = `AI好签_${titleStr}_${Date.now()}.png`;
+                a.href = imgDataUrl;
+                a.click();
+                this.showToast('已开始保存画卷图片');
+            };
+
+            // 分享到 Telegram
+            modal.querySelector('#modal-tg-share-btn').onclick = async () => {
+                const encodedText = encodeURIComponent(shareText);
+                const currentUrl = window.location.href;
+                const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodedText}`;
+
+                // 若支持原生带有文件的 Web Share API (移动端 Safari / Chrome / TG 客户端 Webview)
+                if (navigator.share) {
+                    try {
+                        const res = await fetch(imgDataUrl);
+                        const blob = await res.blob();
+                        const file = new File([blob], `AI好签_${titleStr}.png`, { type: 'image/png' });
+                        await navigator.share({
+                            title: `AI好签 · ${titleStr}`,
+                            text: shareText,
+                            files: [file]
+                        });
+                        return;
+                    } catch (e) {
+                        // 降级为打开 TG 分享链接
+                    }
+                }
+
+                window.open(tgShareUrl, '_blank');
+            };
         }
     };
 
