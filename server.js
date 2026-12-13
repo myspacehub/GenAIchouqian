@@ -556,7 +556,16 @@ app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+const TelegramBotManager = require('./bot');
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🔮 AI灵签 Mini App 运行中: http://localhost:${PORT}`);
     console.log(`🚀 服务就绪 (端口: ${PORT})`);
+
+    // 启动 Telegram Bot 守护服务（若配置了 TELEGRAM_BOT_TOKEN）
+    const bot = new TelegramBotManager({
+        token: process.env.TELEGRAM_BOT_TOKEN,
+        webAppUrl: process.env.WEBAPP_URL
+    });
+    bot.startPolling();
 });

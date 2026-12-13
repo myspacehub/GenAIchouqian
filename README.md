@@ -56,6 +56,8 @@ npm start
 | `MINIMAX_API_KEY` | 推荐 | 空 | MiniMax 开放平台申请的 API 密钥。未配置时自动降级为内置古传秘典解签 |
 | `MINIMAX_MODEL` | 否 | `MiniMax-Text-01` | 调用的模型名称（支持 `MiniMax-Text-01` 等） |
 | `MINIMAX_API_URL` | 否 | `https://api.minimax.io/v1/text/chatcompletion_v2` | MiniMax 对齐的 ChatCompletion v2 接口地址 |
+| `TELEGRAM_BOT_TOKEN` | 否 | 空 | Telegram Bot API 凭证（填入后自动开启 Telegram Bot 对话、快捷起签与唤起小程序功能） |
+| `WEBAPP_URL` | 否 | 空 | Telegram Mini App 公网地址（如 `https://your-service.onrender.com`） |
 | `ADMIN_TOKEN` | 否 | 空 | 管理员接口鉴权密钥（用于防刷与用户次数配额管理） |
 | `PORT` | 否 | `3000` | HTTP 服务监听端口 |
 
