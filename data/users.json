@@ -130,6 +130,36 @@
       "createdAt": "2026-12-13T16:28:34.691Z",
       "lastDrawAt": null,
       "totalDraws": 0
+    },
+    "test_user_qa": {
+      "id": "test_user_qa",
+      "tgId": "999999",
+      "username": "",
+      "nickname": "Tester",
+      "role": "user",
+      "isPro": false,
+      "proExpireAt": null,
+      "times": 3,
+      "points": 50,
+      "lastResetDate": "2026-12-13",
+      "createdAt": "2026-12-13T18:16:33.252Z",
+      "lastDrawAt": null,
+      "totalDraws": 0
+    },
+    "test_qa_user": {
+      "id": "test_qa_user",
+      "tgId": "888888",
+      "username": "",
+      "nickname": "QA_Tester",
+      "role": "pro",
+      "isPro": true,
+      "proExpireAt": null,
+      "times": 99,
+      "points": 8888,
+      "lastResetDate": "2026-12-13",
+      "createdAt": "2026-12-13T18:17:04.771Z",
+      "lastDrawAt": null,
+      "totalDraws": 0
     }
   },
   "defaultTimes": 3

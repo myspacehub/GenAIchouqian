@@ -2322,3 +2322,145 @@ body {
     color: #FEF08A;
     transform: translateY(-2px);
 }
+
+
+/* ==========================================================
+   🛠️ 后台管理控制台增强样式 (用户手动输入 & Stars 套餐编辑卡片)
+   ========================================================== */
+.admin-input-control {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #F8FAFC;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+.admin-input-control:focus {
+    outline: none;
+    border-color: #F59E0B;
+    background: rgba(15, 23, 42, 0.95);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+}
+
+.admin-input-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.admin-input-group .admin-input-control {
+    width: 82px;
+    text-align: center;
+    font-weight: 700;
+    color: #FDE68A;
+}
+
+.admin-input-unit {
+    color: #94A3B8;
+    font-size: 12px;
+}
+
+.admin-save-user-btn {
+    background: linear-gradient(135deg, #059669, #10B981);
+    border: 1px solid #34D399;
+    color: #FFFFFF;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3);
+    white-space: nowrap;
+}
+
+.admin-save-user-btn:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.5);
+    background: linear-gradient(135deg, #10B981, #059669);
+}
+
+.admin-save-user-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Stars 套餐管理员编辑卡片 */
+.admin-pkg-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.admin-pkg-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-pkg-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: #FBBF24;
+}
+
+.admin-pkg-id {
+    font-size: 11px;
+    color: #94A3B8;
+    background: rgba(0, 0, 0, 0.4);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.admin-pkg-row {
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-pkg-row label, .admin-pkg-field label {
+    font-size: 12px;
+    color: #CBD5E1;
+}
+
+.admin-pkg-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.admin-pkg-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+@media (max-width: 640px) {
+    .admin-table td.admin-actions-cell {
+        display: block !important;
+        grid-template-columns: none !important;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+    .admin-save-user-btn {
+        width: 100%;
+        padding: 10px;
+        font-size: 13.5px;
+    }
+    .admin-pkg-grid-2 {
+        grid-template-columns: 1fr;
+    }
+}

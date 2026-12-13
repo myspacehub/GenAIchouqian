@@ -1398,56 +1398,67 @@
                 return;
             }
 
-            // Telegram 内真实 Stars 官方收银台
+            // 1. Telegram WebApp 内原生收银台 (openInvoice)
             if (invRes.invoiceLink && window.Telegram?.WebApp?.openInvoice) {
-                window.Telegram.WebApp.openInvoice(invRes.invoiceLink, async (status) => {
-                    if (status === 'paid') {
-                        UI.showLoading('正在核验 Stars 交易履约...');
-                        const conf = await API.confirmStarsPayment(packageId, invRes.orderId);
-                        UI.hideLoading();
+                try {
+                    window.Telegram.WebApp.openInvoice(invRes.invoiceLink, async (status) => {
+                        if (status === 'paid') {
+                            UI.showLoading('正在核验 Stars 交易履约...');
+                            const conf = await API.confirmStarsPayment(packageId, invRes.orderId);
+                            UI.hideLoading();
 
-                        UI.showToast('🎉 Telegram Stars 扣除并支付成功！法缘已充盈！', 3500);
-                        if (window.Sound) window.Sound.playBell();
-                        if (window.FX) window.FX.flashHolyLight();
+                            UI.showToast('🎉 Telegram Stars 扣除并支付成功！法缘已充盈！', 3500);
+                            if (window.Sound) window.Sound.playBell();
+                            if (window.FX) window.FX.flashHolyLight();
 
-                        await API.getUserProfile();
-                        UI.hideStarsModal();
-                        UI.hideProInterceptModal();
-                    } else if (status === 'cancelled') {
-                        UI.showToast('Stars 支付已取消');
-                    } else {
-                        UI.showToast(`支付状态：${status}`);
-                    }
-                });
-                return;
-            }
-
-            // 网页端或模拟环境兜底交互
-            if (invRes.isMock || !invRes.invoiceLink) {
-                const confirmed = confirm(`【Telegram Stars 功德充值】\n\n确认花费 ${invRes.pkg?.stars || 0} Stars 立即开通「${invRes.pkg?.name}」吗？\n\n（在真实 Telegram Bot 聊天窗口中将直接呼起原生收银台；在网页端确认可立即完成真实入库核验）`);
-                if (confirmed) {
-                    UI.showLoading('正在记录并生效 Stars 权益...');
-                    const conf = await API.confirmStarsPayment(packageId, invRes.orderId);
-                    UI.hideLoading();
-
-                    if (conf.success) {
-                        UI.showToast(`🎉 充值成功！${conf.message || '权益已生效'}`, 3500);
-                        if (window.Sound) window.Sound.playBell();
-                        if (window.FX) window.FX.flashHolyLight();
-
-                        await API.getUserProfile();
-                        UI.hideStarsModal();
-                        UI.hideProInterceptModal();
-                    } else {
-                        UI.showToast('履约入库异常');
-                    }
+                            await API.getUserProfile();
+                            UI.hideStarsModal();
+                            UI.hideProInterceptModal();
+                        } else if (status === 'cancelled') {
+                            UI.showToast('Stars 支付已取消');
+                        } else {
+                            UI.showToast('支付状态：' + status);
+                        }
+                    });
+                    return;
+                } catch (openErr) {
+                    console.warn('openInvoice 异常，尝试备用跳转:', openErr);
                 }
+            }
+
+            // 2. 如果有真实发票链接但不在 TG 容器内或 openInvoice 不可用，跳转 Telegram 原生协议链接
+            if (invRes.invoiceLink) {
+                if (window.Telegram?.WebApp?.openTelegramLink) {
+                    window.Telegram.WebApp.openTelegramLink(invRes.invoiceLink);
+                } else if (window.Telegram?.WebApp?.openLink) {
+                    window.Telegram.WebApp.openLink(invRes.invoiceLink);
+                } else {
+                    window.location.href = invRes.invoiceLink;
+                }
+                UI.showToast('已唤起官方 Stars 收银台');
                 return;
             }
 
-            if (invRes.invoiceLink) {
-                window.open(invRes.invoiceLink, '_blank');
-                UI.showToast('已跳转官方 Stars 支付通道');
+            // 3. 沙盒/网页测试环境无缝一键确认体验
+            const pkgName = invRes.pkg?.name || '功德套餐';
+            const pkgStars = invRes.pkg?.stars || 0;
+            const confirmed = confirm("【Telegram Stars 功德充值】\n\n确认花费 " + pkgStars + " Stars 立即开通「" + pkgName + "」吗？\n\n（当前为网页端或沙盒环境，点击确定将即时完成核销入库，赋予对应权限与积分）");
+            if (confirmed) {
+                UI.showLoading('正在生效 Stars 权益...');
+                const conf = await API.confirmStarsPayment(packageId, invRes.orderId);
+                UI.hideLoading();
+
+                if (conf && conf.success) {
+                    UI.showToast('🎉 充值成功！' + (conf.message || '权益已生效'), 3500);
+                    if (window.Sound) window.Sound.playBell();
+                    if (window.FX) window.FX.flashHolyLight();
+
+                    await API.getUserProfile();
+                    UI.hideStarsModal();
+                    UI.hideProInterceptModal();
+                } else {
+                    UI.showToast('履约入库异常: ' + (conf?.error || '请联系道长'));
+                }
             }
         },
 
@@ -1554,89 +1565,86 @@
         },
 
         renderAdminUserTable(users) {
-            const tbody = document.getElementById('admin-users-tbody');
+            const tbody = document.getElementById("admin-users-tbody");
             if (!tbody) return;
-            tbody.innerHTML = '';
+            tbody.innerHTML = "";
 
             const list = Object.entries(users);
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:18px;">暂无用户数据</td></tr>';
+                tbody.innerHTML = "<tr><td colspan=\"5\" style=\"text-align:center; color:#94a3b8; padding:18px;\">暂无用户数据</td></tr>";
                 return;
             }
 
             list.forEach(([uid, u]) => {
-                const tr = document.createElement('tr');
+                const tr = document.createElement("tr");
                 const isPro = !!u.isPro;
+                const timesVal = u.times !== undefined ? u.times : 3;
+                const pointsVal = u.points !== undefined ? u.points : 0;
+                const userRole = u.role || (isPro ? "pro" : "user");
+
                 tr.innerHTML = `
                     <td data-label="用户/ID">
-                        <strong>${u.username ? '@' + u.username : (u.nickname || uid)}</strong>
+                        <strong>${u.username ? "@" + u.username : (u.nickname || uid)}</strong>
                         <br><small style="color:#94a3b8;word-break:break-all;">${uid}</small>
                     </td>
-                    <td data-label="权限角色">
-                        <select class="admin-role-select" data-uid="${uid}">
-                            <option value="user" ${u.role === 'user' ? 'selected' : ''}>普通用户</option>
-                            <option value="pro" ${u.role === 'pro' ? 'selected' : ''}>PRO会员</option>
-                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>管理员</option>
+                    <td data-label="等级权限">
+                        <select class="admin-input-control admin-user-role-select" data-uid="${uid}">
+                            <option value="user" ${userRole === "user" && !isPro ? "selected" : ""}>普通居士 (Free)</option>
+                            <option value="pro" ${isPro || userRole === "pro" ? "selected" : ""}>👑 PRO 尊享会员</option>
+                            <option value="admin" ${userRole === "admin" ? "selected" : ""}>⚡ 系统管理员 (Admin)</option>
                         </select>
                     </td>
-                    <td data-label="PRO状态">${isPro ? '<span class="status-badge pro">👑 PRO 会员</span>' : '<span class="status-badge free">普通用户</span>'}</td>
-                    <td data-label="剩余次数"><span style="color:#FDE68A;font-weight:700;">${u.times !== undefined ? u.times : 3} 次</span></td>
-                    <td data-label="功德积分"><span style="color:#F59E0B;font-weight:700;">${u.points || 0} 分</span></td>
-                    <td data-label="操作管理" class="admin-actions-cell">
-                        <button class="admin-action-btn add-quota" data-uid="${uid}" title="加5次额度">➕ 加5次</button>
-                        <button class="admin-action-btn add-points" data-uid="${uid}" title="加50功德">✨ 加50分</button>
-                        <button class="admin-action-btn toggle-pro" data-uid="${uid}">${isPro ? '👑 降为普通' : '👑 升为PRO'}</button>
+                    <td data-label="求签次数">
+                        <div class="admin-input-group">
+                            <input type="number" class="admin-input-control admin-user-times-input" data-uid="${uid}" value="${timesVal}" min="0" max="9999" />
+                            <span class="admin-input-unit">次</span>
+                        </div>
+                    </td>
+                    <td data-label="功德积分">
+                        <div class="admin-input-group">
+                            <input type="number" class="admin-input-control admin-user-points-input" data-uid="${uid}" value="${pointsVal}" min="0" max="999999" />
+                            <span class="admin-input-unit">分</span>
+                        </div>
+                    </td>
+                    <td data-label="操作保存" class="admin-actions-cell">
+                        <button class="admin-save-user-btn" data-uid="${uid}">💾 保存</button>
                     </td>
                 `;
 
-                tr.querySelector('.admin-role-select').onchange = async (e) => {
+                const saveBtn = tr.querySelector(".admin-save-user-btn");
+                saveBtn.onclick = async () => {
                     if (window.Sound) window.Sound.playClick();
-                    const role = e.target.value;
-                    const res = await API.updateAdminUser(uid, { role, isPro: role === 'pro' });
-                    if (res && res.success) {
-                        UI.showToast(`已更新角色为 ${role}`);
-                        UI.loadAdminDashboard();
-                    } else {
-                        UI.showToast(res?.error || '角色更新失败');
-                    }
-                };
+                    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
 
-                tr.querySelector('.add-quota').onclick = async () => {
-                    if (window.Sound) window.Sound.playClick();
-                    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-                    const newTimes = (u.times !== undefined ? u.times : 3) + 5;
-                    const res = await API.updateAdminUser(uid, { times: newTimes });
-                    if (res && res.success) {
-                        UI.showToast(`✅ 用户额度已增至 ${newTimes} 次`);
-                        UI.loadAdminDashboard();
-                    } else {
-                        UI.showToast(res?.error || '额度更新失败');
-                    }
-                };
+                    const origText = saveBtn.innerHTML;
+                    saveBtn.innerHTML = "⏳ 保存中...";
+                    saveBtn.disabled = true;
 
-                tr.querySelector('.add-points').onclick = async () => {
-                    if (window.Sound) window.Sound.playClick();
-                    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-                    const newPts = (u.points || 0) + 50;
-                    const res = await API.updateAdminUser(uid, { points: newPts });
-                    if (res && res.success) {
-                        UI.showToast(`✅ 用户功德积分已增至 ${newPts}`);
-                        UI.loadAdminDashboard();
-                    } else {
-                        UI.showToast(res?.error || '积分更新失败');
-                    }
-                };
+                    const roleSelect = tr.querySelector(".admin-user-role-select");
+                    const timesInput = tr.querySelector(".admin-user-times-input");
+                    const pointsInput = tr.querySelector(".admin-user-points-input");
 
-                tr.querySelector('.toggle-pro').onclick = async () => {
-                    if (window.Sound) window.Sound.playClick();
-                    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('heavy');
-                    const newPro = !isPro;
-                    const res = await API.updateAdminUser(uid, { isPro: newPro, role: newPro ? 'pro' : 'user' });
+                    const role = roleSelect ? roleSelect.value : "user";
+                    const isProVal = (role === "pro") || (role === "admin" ? isPro : false);
+                    const times = parseInt(timesInput ? timesInput.value : timesVal, 10) || 0;
+                    const points = parseInt(pointsInput ? pointsInput.value : pointsVal, 10) || 0;
+
+                    const res = await API.updateAdminUser(uid, {
+                        role,
+                        isPro: isProVal,
+                        times,
+                        points
+                    });
+
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = origText;
+
                     if (res && res.success) {
-                        UI.showToast(newPro ? '👑 已成功升级为 PRO 会员' : '已取消 PRO 会员身份');
+                        UI.showToast(`✅ 缘主 [${u.nickname || uid}] 档案已保存成功！`, 2500);
+                        if (window.Sound) window.Sound.playBell();
                         UI.loadAdminDashboard();
                     } else {
-                        UI.showToast(res?.error || '会员权限更新失败');
+                        UI.showToast(res?.error || "保存失败，请检查网络或权限");
                     }
                 };
 
@@ -1684,17 +1692,41 @@
             }
 
             // Stars 套餐编辑器
-            const starsWrap = document.getElementById('admin-stars-packages-editor');
+            const starsWrap = document.getElementById("admin-stars-packages-editor");
             if (starsWrap && config.starsPackages) {
                 starsWrap.innerHTML = config.starsPackages.map((pkg, idx) => `
-                    <div style="margin-bottom: 12px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 8px;">
-                        <input type="text" class="cfg-pkg-name" data-id="${pkg.id}" value="${pkg.name}" style="margin-bottom: 6px; width: 100%;" />
-                        <div style="display: flex; gap: 8px; align-items: center;">
-                            <span>定价 Stars：</span>
-                            <input type="number" class="cfg-pkg-stars" data-id="${pkg.id}" value="${pkg.stars}" style="width: 80px;" />
+                    <div class="admin-pkg-card" data-id="${pkg.id}">
+                        <div class="admin-pkg-header">
+                            <span class="admin-pkg-badge">${pkg.type === "pro" ? "👑 PRO会员套餐" : "🪙 功德积分包"}</span>
+                            <code class="admin-pkg-id">${pkg.id}</code>
+                        </div>
+                        <div class="admin-pkg-row">
+                            <label>套餐名称：</label>
+                            <input type="text" class="admin-input-control cfg-pkg-name" data-id="${pkg.id}" value="${pkg.name}" />
+                        </div>
+                        <div class="admin-pkg-grid-2">
+                            <div class="admin-pkg-field">
+                                <label>所需 Telegram Stars (⭐)：</label>
+                                <input type="number" class="admin-input-control cfg-pkg-stars" data-id="${pkg.id}" value="${pkg.stars}" min="1" max="99999" />
+                            </div>
+                            ${pkg.type === "pro" ? `
+                            <div class="admin-pkg-field">
+                                <label>有效时长（天数）：</label>
+                                <input type="number" class="admin-input-control cfg-pkg-days" data-id="${pkg.id}" value="${pkg.durationDays || 30}" min="1" max="3650" />
+                            </div>
+                            ` : `
+                            <div class="admin-pkg-field">
+                                <label>到账功德积分数：</label>
+                                <input type="number" class="admin-input-control cfg-pkg-points" data-id="${pkg.id}" value="${pkg.points || 100}" min="1" max="999999" />
+                            </div>
+                            `}
+                        </div>
+                        <div class="admin-pkg-row" style="margin-top: 8px;">
+                            <label>套餐说明文案：</label>
+                            <input type="text" class="admin-input-control cfg-pkg-desc" data-id="${pkg.id}" value="${pkg.description || ""}" />
                         </div>
                     </div>
-                `).join('');
+                `).join("");
             }
         },
 
@@ -1954,29 +1986,53 @@
         }
 
         // 保存 Stars 套餐
-        const saveStarsCfgBtn = document.getElementById('save-stars-cfg-btn');
+        const saveStarsCfgBtn = document.getElementById("save-stars-cfg-btn");
         if (saveStarsCfgBtn) {
-            saveStarsCfgBtn.addEventListener('click', async () => {
+            saveStarsCfgBtn.addEventListener("click", async () => {
+                if (window.Sound) window.Sound.playClick();
+                saveStarsCfgBtn.disabled = true;
+                const origText = saveStarsCfgBtn.innerHTML;
+                saveStarsCfgBtn.innerHTML = "⏳ 保存 Stars 套餐中...";
+
+                const currentPkgs = AppState.config?.starsPackages || [];
                 const newPackages = [];
-                document.querySelectorAll('.cfg-pkg-name').forEach(nameInput => {
-                    const id = nameInput.dataset.id;
-                    const name = nameInput.value;
-                    const starsInput = document.querySelector(`.cfg-pkg-stars[data-id="${id}"]`);
-                    const stars = parseInt(starsInput?.value) || 50;
-                    newPackages.push({
+
+                document.querySelectorAll(".admin-pkg-card").forEach(card => {
+                    const id = card.dataset.id;
+                    const origPkg = currentPkgs.find(p => p.id === id) || {};
+                    const name = card.querySelector(`.cfg-pkg-name[data-id="${id}"]`)?.value?.trim() || origPkg.name;
+                    const stars = parseInt(card.querySelector(`.cfg-pkg-stars[data-id="${id}"]`)?.value, 10) || origPkg.stars || 50;
+                    const desc = card.querySelector(`.cfg-pkg-desc[data-id="${id}"]`)?.value?.trim() || origPkg.description || "";
+                    const days = parseInt(card.querySelector(`.cfg-pkg-days[data-id="${id}"]`)?.value, 10) || origPkg.durationDays || 30;
+                    const points = parseInt(card.querySelector(`.cfg-pkg-points[data-id="${id}"]`)?.value, 10) || origPkg.points || 100;
+
+                    const pkgItem = {
+                        ...origPkg,
                         id,
                         name,
                         stars,
-                        type: id.includes('pro') ? 'pro' : 'points',
-                        description: id.includes('pro') ? '全签种解锁 + 每日20次求签额度' : '用于多次请示进阶法门'
-                    });
+                        description: desc,
+                        type: origPkg.type || (id.includes("pro") ? "pro" : "points")
+                    };
+
+                    if (pkgItem.type === "pro") {
+                        pkgItem.durationDays = days;
+                    } else {
+                        pkgItem.points = points;
+                    }
+                    newPackages.push(pkgItem);
                 });
+
                 const res = await API.updateAdminConfig({ starsPackages: newPackages });
-                if (res.success) {
-                    UI.showToast('✅ Stars 套餐配置已更新生效');
+                saveStarsCfgBtn.disabled = false;
+                saveStarsCfgBtn.innerHTML = origText;
+
+                if (res && res.success) {
+                    UI.showToast("✅ Stars 定价与套餐设置已成功保存并实时生效！", 3000);
+                    if (window.Sound) window.Sound.playBell();
                     AppState.config = res.config;
                 } else {
-                    UI.showToast('保存失败: ' + res.error);
+                    UI.showToast("保存失败: " + (res?.error || "请重试"));
                 }
             });
         }

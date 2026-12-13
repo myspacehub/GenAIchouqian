@@ -1,3 +1,44 @@
-{
-  "orders": []
-}
+[
+  {
+    "orderId": "ORD_1797186699118_DLTGV",
+    "userId": "test_qa_user",
+    "userName": "QA_Tester",
+    "packageId": "pro_month",
+    "packageName": "30天 PRO 尊享会员 (大师特惠)",
+    "starsAmount": 88,
+    "type": "pro",
+    "status": "PENDING",
+    "createdAt": "2026-12-13T18:31:39.119Z",
+    "paidAt": null,
+    "telegramPaymentChargeId": null,
+    "isMock": false
+  },
+  {
+    "orderId": "ORD_1797185868106_MTN8E",
+    "userId": "test_qa_user",
+    "userName": "QA_Tester",
+    "packageId": "pro_month",
+    "packageName": "30天 PRO 尊享会员",
+    "starsAmount": 50,
+    "type": "pro",
+    "status": "PAID",
+    "createdAt": "2026-12-13T18:17:48.106Z",
+    "paidAt": "2026-12-13T18:17:48.111Z",
+    "telegramPaymentChargeId": "tg_charge_test_123",
+    "isMock": false
+  },
+  {
+    "orderId": "ORD_1797185793253_WWINX",
+    "userId": "test_user_qa",
+    "userName": "Tester",
+    "packageId": "points_100",
+    "packageName": "100 功德积分",
+    "starsAmount": 15,
+    "type": "points",
+    "status": "PENDING",
+    "createdAt": "2026-12-13T18:16:33.254Z",
+    "paidAt": null,
+    "telegramPaymentChargeId": null,
+    "isMock": false
+  }
+]

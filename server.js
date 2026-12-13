@@ -508,7 +508,9 @@ app.post('/api/stars/create-invoice', async (req, res) => {
     saveStarsOrders(orders);
 
     try {
-        if (global.botInstance && global.botInstance.token) {
+        const currentBotToken = process.env.TELEGRAM_BOT_TOKEN || config.adminConfig?.telegramBotToken;
+    if (global.botInstance && currentBotToken && currentBotToken !== 'your_telegram_bot_token_here') {
+        global.botInstance.token = currentBotToken;
             const invoiceLink = await global.botInstance.createInvoiceLink(
                 `AI好签 · ${pkg.name}`,
                 pkg.description || `开通 ${pkg.name}`,
@@ -1096,9 +1098,11 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 服务就绪 (端口: ${PORT})`);
 
     // 启动 Telegram Bot 守护服务（若配置了 TELEGRAM_BOT_TOKEN）
+    const initialConfig = getConfig();
+    const botToken = process.env.TELEGRAM_BOT_TOKEN || initialConfig.adminConfig?.telegramBotToken || '';
     const bot = new TelegramBotManager({
-        token: process.env.TELEGRAM_BOT_TOKEN,
-        webAppUrl: process.env.WEBAPP_URL
+        token: (botToken !== 'your_telegram_bot_token_here') ? botToken : '',
+        webAppUrl: process.env.WEBAPP_URL || initialConfig.siteConfig?.webAppUrl || ''
     });
     global.botInstance = bot;
     bot.startPolling();
