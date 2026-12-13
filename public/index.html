@@ -45,7 +45,10 @@
             </div>
             <p class="subtitle">AI 智能解签 · 乾坤运转 · 诚心感应</p>
             <div class="user-quota-bar">
-                <span>⚡ 今日求签福报：<strong id="user-remaining-times">3</strong> 次</span>
+                <span id="user-quota-info">⚡ 今日求签：<strong id="user-remaining-times">3</strong> 次</span>
+                <span id="user-points-info" class="points-pill">🪙 <strong id="user-points">50</strong> 积分</span>
+                <span id="user-pro-badge" class="user-pro-pill">免费缘主</span>
+                <button id="recharge-stars-btn" class="stars-recharge-btn" title="Telegram Stars 充值与升级">⭐ 充值/升级</button>
                 <button id="sound-toggle-btn" class="sound-toggle-btn" title="开关法器灵音">🔊 灵音</button>
             </div>
         </header>
@@ -209,8 +212,146 @@
         </div>
 
         <footer class="app-footer">
-            <p>☯️ 易道在心，福自我求 · 签诗旨在启迪慧思，顺应天时，行善必有余庆</p>
+            <p id="app-footer-text">☯️ 易道在心，福自我求 · 签诗旨在启迪慧思，顺应天时，行善必有余庆</p>
         </footer>
+    </div>
+
+    <!-- ⚙️ 管理员快捷悬浮球 -->
+    <button id="admin-float-btn" class="admin-float-btn" title="进入管理后台">⚙️ 管理后台</button>
+
+    <!-- 👑 PRO 专属灵签拦截引导模态框 -->
+    <div id="pro-intercept-modal" class="custom-modal-overlay hidden">
+        <div class="custom-modal-dialog">
+            <div class="custom-modal-header">
+                <h3>👑 PRO 专属灵签神机</h3>
+                <button class="modal-close-btn" id="pro-modal-close">✕</button>
+            </div>
+            <div class="custom-modal-body text-center">
+                <div class="pro-modal-icon">✨</div>
+                <h4 id="pro-modal-title">尊享法坛 · 专属签种</h4>
+                <p id="pro-modal-msg">此签为 PRO 尊享专属签种，开通 PRO 会员或消耗功德积分即可请示！</p>
+                <div class="pro-modal-actions">
+                    <button id="use-points-draw-btn" class="action-btn points-btn">🪙 消耗 10 积分请示</button>
+                    <button id="open-stars-from-pro-btn" class="action-btn stars-btn">⭐ Telegram Stars 升级会员</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ⭐ Telegram Stars 充值中心模态框 -->
+    <div id="stars-modal" class="custom-modal-overlay hidden">
+        <div class="custom-modal-dialog">
+            <div class="custom-modal-header">
+                <h3>⭐ Telegram Stars 功德充值</h3>
+                <button class="modal-close-btn" id="stars-modal-close">✕</button>
+            </div>
+            <div class="custom-modal-body">
+                <p class="modal-desc">布施功德，福泽绵长。支持使用 Telegram Stars (⭐️) 升级 PRO 尊享或增添功德积分：</p>
+                <div id="stars-packages-list" class="stars-packages-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ⚙️ 全功能管理员控制台模态框 -->
+    <div id="admin-modal" class="custom-modal-overlay hidden">
+        <div class="custom-modal-dialog admin-dialog">
+            <div class="custom-modal-header">
+                <h3>⚙️ AI好签 · 全功能管理控制台</h3>
+                <button class="modal-close-btn" id="admin-modal-close">✕</button>
+            </div>
+            <!-- 管理员密码认证 -->
+            <div id="admin-login-view" class="admin-view">
+                <p class="admin-tip">请输入管理员口令进入管理后台：</p>
+                <div class="admin-input-row">
+                    <input type="password" id="admin-pwd-input" placeholder="输入口令 (默认 admin888)" />
+                    <button id="admin-login-submit" class="action-btn">解锁后台</button>
+                </div>
+                <p id="admin-login-err" class="error-text"></p>
+            </div>
+            <!-- 控制台主面板 -->
+            <div id="admin-panel-view" class="admin-view hidden">
+                <div class="admin-tabs">
+                    <button class="admin-tab active" data-tab="tab-users">👥 用户权限</button>
+                    <button class="admin-tab" data-tab="tab-cms">✍️ 文案按钮</button>
+                    <button class="admin-tab" data-tab="tab-params">⚙️ 规则与PRO</button>
+                    <button class="admin-tab" data-tab="tab-stars">⭐ Stars套餐</button>
+                </div>
+                <div class="admin-tab-content" id="tab-users">
+                    <div class="admin-stats-bar" id="admin-stats-bar"></div>
+                    <div class="admin-search-row">
+                        <input type="text" id="user-search-input" placeholder="按用户ID/昵称快速搜索..." />
+                    </div>
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table" id="admin-users-table">
+                            <thead>
+                                <tr>
+                                    <th>用户ID / 昵称</th>
+                                    <th>身份角色</th>
+                                    <th>PRO</th>
+                                    <th>剩余次数</th>
+                                    <th>功德积分</th>
+                                    <th>管理操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="admin-tab-content hidden" id="tab-cms">
+                    <div class="admin-form-group">
+                        <label>主品牌标题：</label>
+                        <input type="text" id="cfg-brand-title" />
+                    </div>
+                    <div class="admin-form-group">
+                        <label>副标题标语：</label>
+                        <input type="text" id="cfg-subtitle" />
+                    </div>
+                    <div class="admin-form-group">
+                        <label>摇签按钮文案：</label>
+                        <input type="text" id="cfg-btn-draw" />
+                    </div>
+                    <div class="admin-form-group">
+                        <label>掷筊按钮文案：</label>
+                        <input type="text" id="cfg-btn-bwei" />
+                    </div>
+                    <div class="admin-form-group">
+                        <label>解签按钮文案：</label>
+                        <input type="text" id="cfg-btn-interpret" />
+                    </div>
+                    <div class="admin-form-group">
+                        <label>底栏寄语与版权：</label>
+                        <input type="text" id="cfg-footer-text" />
+                    </div>
+                    <button id="save-cms-btn" class="action-btn">💾 保存文案与按钮</button>
+                </div>
+                <div class="admin-tab-content hidden" id="tab-params">
+                    <div class="admin-form-group">
+                        <label>普通用户每日免费求签次数：</label>
+                        <input type="number" id="cfg-daily-free-times" min="1" max="100" />
+                    </div>
+                    <div class="admin-form-group">
+                        <label>PRO 尊享用户每日免费次数：</label>
+                        <input type="number" id="cfg-pro-daily-times" min="1" max="999" />
+                    </div>
+                    <div class="admin-form-group">
+                        <label>单次求签消耗积分（免费次数耗尽后）：</label>
+                        <input type="number" id="cfg-points-per-draw" min="0" max="1000" />
+                    </div>
+                    <div class="admin-form-group">
+                        <label>新用户初始赠送积分：</label>
+                        <input type="number" id="cfg-initial-points" min="0" max="10000" />
+                    </div>
+                    <h4 style="margin: 14px 0 8px; color: #F59E0B;">八大签种 PRO 专属权限设置：</h4>
+                    <div id="admin-fortune-types-toggles" class="admin-toggles-grid"></div>
+                    <button id="save-params-btn" class="action-btn">💾 保存参数与权限</button>
+                </div>
+                <div class="admin-tab-content hidden" id="tab-stars">
+                    <p class="admin-tip">配置 Telegram Stars 充值与订阅套餐价格与权益：</p>
+                    <div id="admin-stars-packages-editor"></div>
+                    <button id="save-stars-cfg-btn" class="action-btn">💾 保存 Stars 套餐设置</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="html2canvas.min.js"></script>

@@ -3,7 +3,28 @@
     "user_ujmirz0g": {
       "times": 3,
       "createdAt": "2026-12-13T09:21:32.322Z",
+      "lastDrawAt": "2026-12-13T15:26:52.765Z",
+      "lastResetDate": "2026-12-13"
+    },
+    "user_mblwgsa7": {
+      "times": 3,
+      "createdAt": "2026-12-13T09:32:08.294Z",
       "lastDrawAt": null
+    },
+    "test_user_888": {
+      "id": "test_user_888",
+      "tgId": "888",
+      "username": "fuyuan",
+      "nickname": "福缘",
+      "role": "user",
+      "isPro": false,
+      "proExpireAt": null,
+      "times": 3,
+      "points": 50,
+      "lastResetDate": "2026-12-13",
+      "createdAt": "2026-12-13T15:58:13.561Z",
+      "lastDrawAt": null,
+      "totalDraws": 0
     }
   },
   "defaultTimes": 3

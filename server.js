@@ -72,6 +72,7 @@ app.get('/', (req, res) => {
 // ========================================
 
 const USERS_FILE = path.join(__dirname, 'data', 'users.json');
+const CONFIG_FILE = path.join(__dirname, 'data', 'config.json');
 
 if (!fs.existsSync(path.dirname(USERS_FILE))) {
     fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
@@ -80,6 +81,69 @@ if (!fs.existsSync(path.dirname(USERS_FILE))) {
 function initUsersFile() {
     if (!fs.existsSync(USERS_FILE)) {
         fs.writeFileSync(USERS_FILE, JSON.stringify({ users: {}, defaultTimes: 3 }, null, 2), 'utf8');
+    }
+}
+
+function getConfig() {
+    try {
+        if (fs.existsSync(CONFIG_FILE)) {
+            return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+        }
+    } catch (e) {
+        console.error('读取配置失败:', e.message);
+    }
+    return {
+        adminConfig: { adminPassword: process.env.ADMIN_PASSWORD || 'admin888', adminTelegramIds: [] },
+        siteConfig: {
+            brandTitle: 'AI好签',
+            brandBadge: '2.0',
+            brandCrystal: '🔮',
+            subtitle: 'AI 智能解签 · 乾坤运转 · 诚心感应',
+            dailyFreeTimes: 3,
+            proDailyTimes: 20,
+            pointsPerDraw: 10,
+            pointsPerInterpretation: 20,
+            initialUserPoints: 50,
+            footerText: '☯️ 易道在心，福自我求 · 签诗旨在启迪慧思，顺应天时，行善必有余庆'
+        },
+        uiTexts: {
+            drawBtn: '🙏 诚心摇签',
+            bweiBtn: '🎲 诚心掷筊求印证',
+            skipBweiBtn: '直接恭阅签文 ⏩',
+            interpretBtn: '🔮 AI国学宗师深度解签',
+            reshuffleBtn: '🔄 重新摇签',
+            shareBtn: '📤 分享福缘',
+            homeBtn: '🏠 再请一签',
+            prayerText: '凝神聚气，摇动灵签，感召神机降临',
+            bweiTip: '周易民俗：得签后掷筊，一阴一阳获「圣筊」，方印证此签确为神意指引。'
+        },
+        fortuneTypeSettings: {
+            guanyin: { name: '观音灵签', isPro: false, enabled: true },
+            guandi: { name: '关帝灵签', isPro: false, enabled: true },
+            '月老': { name: '月老灵签', isPro: false, enabled: true },
+            '土地公': { name: '土地公灵签', isPro: false, enabled: true },
+            '黄大仙': { name: '黄大仙灵签', isPro: false, enabled: true },
+            wenchang: { name: '文昌签', isPro: true, enabled: true },
+            caishen: { name: '财神签', isPro: true, enabled: true },
+            taisui: { name: '太岁签', isPro: true, enabled: true }
+        },
+        starsPackages: [
+            { id: 'pro_month', name: '30天 PRO 尊享会员', stars: 50, type: 'pro', durationDays: 30, description: '解锁全部PRO专属签种、每日20次求签、AI宗师深度精批' },
+            { id: 'points_100', name: '100 功德积分', stars: 15, type: 'points', points: 100, description: '用于求签次数用尽后抵扣，单次仅耗10积分' },
+            { id: 'points_500', name: '500 功德积分 (热推超值)', stars: 50, type: 'points', points: 500, description: '超值加赠，畅解玄机，赠送优先推演通道' }
+        ]
+    };
+}
+
+function saveConfig(cfg) {
+    try {
+        const tmpFile = `${CONFIG_FILE}.tmp.${Date.now()}`;
+        fs.writeFileSync(tmpFile, JSON.stringify(cfg, null, 2), 'utf8');
+        fs.renameSync(tmpFile, CONFIG_FILE);
+        return true;
+    } catch (e) {
+        console.error('保存配置失败:', e.message);
+        return false;
     }
 }
 
@@ -104,18 +168,90 @@ function saveUsersData(data) {
     }
 }
 
-function getOrCreateUser(userId) {
+function getOrCreateUser(userId, tgUser = null) {
     const data = getUsersData();
-    if (!data.users[userId]) {
-        data.users[userId] = {
-            times: typeof data.defaultTimes === 'number' ? data.defaultTimes : 3,
+    const config = getConfig();
+    const today = new Date().toISOString().slice(0, 10);
+    let user = data.users[userId];
+
+    if (!user) {
+        const isAdmin = config.adminConfig.adminTelegramIds && tgUser && config.adminConfig.adminTelegramIds.includes(String(tgUser.id));
+        user = {
+            id: userId,
+            tgId: tgUser?.id ? String(tgUser.id) : null,
+            username: tgUser?.username || '',
+            nickname: tgUser?.first_name || '',
+            role: isAdmin ? 'admin' : 'user',
+            isPro: isAdmin ? true : false,
+            proExpireAt: null,
+            times: config.siteConfig.dailyFreeTimes || 3,
+            points: config.siteConfig.initialUserPoints || 50,
+            lastResetDate: today,
             createdAt: new Date().toISOString(),
-            lastDrawAt: null
+            lastDrawAt: null,
+            totalDraws: 0
         };
+        data.users[userId] = user;
         saveUsersData(data);
+    } else {
+        // 每日重置免费求签次数
+        if (user.lastResetDate !== today) {
+            user.times = user.isPro ? (config.siteConfig.proDailyTimes || 20) : (config.siteConfig.dailyFreeTimes || 3);
+            user.lastResetDate = today;
+            saveUsersData(data);
+        }
+        // 检查 PRO 到期
+        if (user.isPro && user.proExpireAt && user.role !== 'admin') {
+            if (new Date(user.proExpireAt) < new Date()) {
+                user.isPro = false;
+                saveUsersData(data);
+            }
+        }
+        if (tgUser) {
+            let changed = false;
+            if (tgUser.username && user.username !== tgUser.username) {
+                user.username = tgUser.username;
+                changed = true;
+            }
+            if (tgUser.first_name && user.nickname !== tgUser.first_name) {
+                user.nickname = tgUser.first_name;
+                changed = true;
+            }
+            if (config.adminConfig.adminTelegramIds && config.adminConfig.adminTelegramIds.includes(String(tgUser.id))) {
+                if (user.role !== 'admin') {
+                    user.role = 'admin';
+                    user.isPro = true;
+                    changed = true;
+                }
+            }
+            if (changed) saveUsersData(data);
+        }
     }
-    return data.users[userId];
+    return user;
 }
+
+global.fulfillStarsOrder = function(userId, packageId) {
+    const config = getConfig();
+    const pkg = (config.starsPackages || []).find(p => p.id === packageId);
+    if (!pkg) return false;
+
+    const data = getUsersData();
+    const user = getOrCreateUser(userId);
+
+    if (pkg.type === 'pro') {
+        user.isPro = true;
+        const durationDays = pkg.durationDays || 30;
+        const now = new Date();
+        const base = user.proExpireAt && new Date(user.proExpireAt) > now ? new Date(user.proExpireAt) : now;
+        base.setDate(base.getDate() + durationDays);
+        user.proExpireAt = base.toISOString();
+        user.times = Math.max(user.times, config.siteConfig.proDailyTimes || 20);
+    } else if (pkg.type === 'points') {
+        user.points = (user.points || 0) + (pkg.points || 100);
+    }
+    saveUsersData(data);
+    return true;
+};
 
 // 签种类型规范与中文别名双向映射表
 const FORTUNE_KEY_MAP = {
@@ -170,8 +306,47 @@ function resolveFortuneKey(fortunes, requestedType) {
 }
 
 // ========================================
-// 用户抽签次数 API
+// 系统配置与用户管理 API
 // ========================================
+
+// 获取公开前端配置（文案、按钮、Stars套餐、签种PRO设置）
+app.get('/api/config', (req, res) => {
+    const config = getConfig();
+    res.json({
+        success: true,
+        siteConfig: config.siteConfig,
+        uiTexts: config.uiTexts,
+        starsPackages: config.starsPackages,
+        fortuneTypeSettings: config.fortuneTypeSettings
+    });
+});
+
+app.all('/api/user/:userId', (req, res) => {
+    const userId = req.params.userId;
+    let tgUser = null;
+    if (req.body && req.body.tgUser) {
+        tgUser = req.body.tgUser;
+    } else if (req.query.tgUser) {
+        try {
+            tgUser = JSON.parse(req.query.tgUser);
+        } catch (e) {}
+    }
+    const user = getOrCreateUser(userId, tgUser);
+    res.json({
+        success: true,
+        user: {
+            id: user.id,
+            role: user.role || 'user',
+            isPro: user.isPro || false,
+            proExpireAt: user.proExpireAt || null,
+            times: user.times,
+            points: user.points || 0,
+            nickname: user.nickname || '',
+            username: user.username || '',
+            lastDrawAt: user.lastDrawAt
+        }
+    });
+});
 
 app.get('/api/user/:userId/times', (req, res) => {
     const userId = req.params.userId;
@@ -179,40 +354,230 @@ app.get('/api/user/:userId/times', (req, res) => {
     res.json({
         success: true,
         times: user.times,
+        points: user.points || 0,
+        isPro: user.isPro || false,
         lastDrawAt: user.lastDrawAt
     });
 });
 
 app.post('/api/user/:userId/draw', (req, res) => {
     const userId = req.params.userId;
+    const { type, usePoints } = req.body || {};
+    const config = getConfig();
     const data = getUsersData();
-    let user = data.users[userId];
-    if (!user) {
-        user = {
-            times: typeof data.defaultTimes === 'number' ? data.defaultTimes : 3,
-            createdAt: new Date().toISOString(),
-            lastDrawAt: null
-        };
-        data.users[userId] = user;
+    const user = getOrCreateUser(userId);
+
+    const fortunes = require('./data/fortunes.json');
+    const requestedKey = resolveFortuneKey(fortunes, type) || type;
+    const fortuneSettings = config.fortuneTypeSettings || {};
+    const typeSetting = fortuneSettings[requestedKey] || fortuneSettings[type] || {};
+    const isProStick = typeSetting.isPro === true;
+
+    const pointsPerDraw = config.siteConfig.pointsPerDraw || 10;
+
+    // 1. PRO 专属签种拦截与鉴权
+    if (isProStick && !user.isPro && user.role !== 'admin') {
+        if (usePoints) {
+            if ((user.points || 0) < pointsPerDraw) {
+                return res.json({
+                    success: false,
+                    needRecharge: true,
+                    needPro: true,
+                    msg: `功德积分不足（需 ${pointsPerDraw} 积分），请使用 Telegram Stars 充值积分或升级 PRO 尊享！`,
+                    userPoints: user.points || 0,
+                    pointsCost: pointsPerDraw
+                });
+            }
+            user.points -= pointsPerDraw;
+        } else {
+            return res.json({
+                success: false,
+                needPro: true,
+                pointsCost: pointsPerDraw,
+                userPoints: user.points || 0,
+                msg: '此签为 PRO 尊享专属签种，开通 PRO 会员或消耗功德积分即可请示！'
+            });
+        }
+    } else {
+        // 2. 常规签种或已具 PRO 权限
+        if (user.times > 0) {
+            user.times -= 1;
+        } else {
+            // 免费配额用尽，尝试抵扣积分
+            if ((user.points || 0) >= pointsPerDraw) {
+                user.points -= pointsPerDraw;
+            } else {
+                return res.json({
+                    success: false,
+                    needRecharge: true,
+                    msg: `今日免费求签福报已满（剩余0次），且积分不足（需 ${pointsPerDraw} 积分），请使用 Stars 充值或升级 PRO 尊享！`,
+                    times: 0,
+                    points: user.points || 0,
+                    pointsCost: pointsPerDraw
+                });
+            }
+        }
     }
 
-    if (user.times <= 0) {
-        return res.json({
-            success: false,
-            error: '今日诚心求签次数已满，欲再占需等心静神定',
-            times: 0
-        });
-    }
-
-    user.times -= 1;
     user.lastDrawAt = new Date().toISOString();
+    user.totalDraws = (user.totalDraws || 0) + 1;
     saveUsersData(data);
 
     res.json({
         success: true,
         times: user.times,
+        points: user.points,
+        isPro: user.isPro,
         lastDrawAt: user.lastDrawAt
     });
+});
+
+// ========================================
+// Telegram Stars 支付系统 API
+// ========================================
+
+app.post('/api/stars/create-invoice', async (req, res) => {
+    const { userId, packageId } = req.body || {};
+    const config = getConfig();
+    const pkg = (config.starsPackages || []).find(p => p.id === packageId);
+    if (!pkg) {
+        return res.status(400).json({ success: false, error: '无效的套餐ID' });
+    }
+
+    const payload = JSON.stringify({ userId, packageId, time: Date.now() });
+
+    try {
+        if (global.botInstance && global.botInstance.token) {
+            const invoiceLink = await global.botInstance.createInvoiceLink(
+                `AI好签 · ${pkg.name}`,
+                pkg.description || `开通 ${pkg.name}`,
+                payload,
+                pkg.stars
+            );
+            return res.json({ success: true, invoiceLink, isMock: false, pkg });
+        }
+    } catch (e) {
+        console.warn('[Stars Invoice] Bot创建链接异常，提供模拟模式:', e.message);
+    }
+
+    // Web 端或未配 Bot Token 时的模拟沙盒支付链接
+    res.json({
+        success: true,
+        invoiceLink: null,
+        isMock: true,
+        pkg,
+        mockMessage: '当前为网页体验/测试模式，点击确认可立即完成模拟开通'
+    });
+});
+
+app.post('/api/stars/simulate-pay', (req, res) => {
+    const { userId, packageId } = req.body || {};
+    const success = global.fulfillStarsOrder(userId, packageId);
+    if (success) {
+        const user = getOrCreateUser(userId);
+        res.json({
+            success: true,
+            user: {
+                id: user.id,
+                role: user.role,
+                isPro: user.isPro,
+                times: user.times,
+                points: user.points,
+                proExpireAt: user.proExpireAt
+            },
+            message: '🎉 支付/模拟充值成功！权益已生效'
+        });
+    } else {
+        res.status(400).json({ success: false, error: '充值履约失败' });
+    }
+});
+
+// ========================================
+// 管理员后台系统 (Admin Dashboard APIs)
+// ========================================
+
+app.post('/api/admin/login', (req, res) => {
+    const { password, tgUserId } = req.body || {};
+    const config = getConfig();
+    const adminPassword = config.adminConfig.adminPassword || 'admin888';
+
+    if (password && password === adminPassword) {
+        return res.json({
+            success: true,
+            token: 'admin_tok_' + Buffer.from(adminPassword).toString('base64')
+        });
+    }
+
+    if (tgUserId && config.adminConfig.adminTelegramIds && config.adminConfig.adminTelegramIds.includes(String(tgUserId))) {
+        return res.json({ success: true, token: 'admin_tg_' + tgUserId });
+    }
+
+    res.status(401).json({ success: false, error: '管理员身份验证失败，请核对密码' });
+});
+
+function verifyAdminAuth(req, res, next) {
+    const token = req.headers['authorization'] || req.headers['x-admin-token'];
+    const config = getConfig();
+    const adminPassword = config.adminConfig.adminPassword || 'admin888';
+    const expectedToken = 'admin_tok_' + Buffer.from(adminPassword).toString('base64');
+
+    if (token === expectedToken || (token && token.startsWith('admin_tg_'))) {
+        return next();
+    }
+    res.status(403).json({ success: false, error: '未授权：需要管理员权限' });
+}
+
+app.get('/api/admin/data', verifyAdminAuth, (req, res) => {
+    const data = getUsersData();
+    const config = getConfig();
+    const usersList = Object.values(data.users);
+    const stats = {
+        totalUsers: usersList.length,
+        proUsers: usersList.filter(u => u.isPro).length,
+        totalDraws: usersList.reduce((acc, u) => acc + (u.totalDraws || 0), 0),
+        totalPoints: usersList.reduce((acc, u) => acc + (u.points || 0), 0)
+    };
+    res.json({
+        success: true,
+        users: data.users,
+        config: config,
+        stats: stats
+    });
+});
+
+app.post('/api/admin/user/update', verifyAdminAuth, (req, res) => {
+    const { userId, updates } = req.body || {};
+    const data = getUsersData();
+    let user = data.users[userId];
+    if (!user) {
+        return res.status(404).json({ success: false, error: '用户不存在' });
+    }
+
+    if (typeof updates.times === 'number') user.times = updates.times;
+    if (typeof updates.points === 'number') user.points = updates.points;
+    if (typeof updates.isPro === 'boolean') user.isPro = updates.isPro;
+    if (updates.role && ['admin', 'pro', 'user'].includes(updates.role)) user.role = updates.role;
+
+    saveUsersData(data);
+    res.json({ success: true, user });
+});
+
+app.post('/api/admin/config/update', verifyAdminAuth, (req, res) => {
+    const { siteConfig, uiTexts, fortuneTypeSettings, starsPackages, adminConfig } = req.body || {};
+    const currentConfig = getConfig();
+
+    if (siteConfig) currentConfig.siteConfig = { ...currentConfig.siteConfig, ...siteConfig };
+    if (uiTexts) currentConfig.uiTexts = { ...currentConfig.uiTexts, ...uiTexts };
+    if (fortuneTypeSettings) currentConfig.fortuneTypeSettings = { ...currentConfig.fortuneTypeSettings, ...fortuneTypeSettings };
+    if (starsPackages) currentConfig.starsPackages = starsPackages;
+    if (adminConfig) currentConfig.adminConfig = { ...currentConfig.adminConfig, ...adminConfig };
+
+    const ok = saveConfig(currentConfig);
+    if (ok) {
+        res.json({ success: true, config: currentConfig });
+    } else {
+        res.status(500).json({ success: false, error: '保存配置异常' });
+    }
 });
 
 // ========================================
@@ -463,9 +828,12 @@ app.post('/api/interpret', async (req, res) => {
     }
 });
 
-// API: 八大签种矩阵
+// API: 八大签种矩阵 (动态融合管理员后台配置)
 app.get('/api/fortune-types', (req, res) => {
-    const fortuneTypes = [
+    const config = getConfig();
+    const fortuneSettings = config.fortuneTypeSettings || {};
+
+    const baseFortuneTypes = [
         {
             id: 'guanyin',
             name: '观音灵签',
@@ -534,7 +902,25 @@ app.get('/api/fortune-types', (req, res) => {
             themeColor: '#8B5CF6'
         }
     ];
-    res.json(fortuneTypes);
+
+    const result = baseFortuneTypes
+        .filter(t => {
+            const setting = fortuneSettings[t.id];
+            return setting ? setting.enabled !== false : true;
+        })
+        .map(t => {
+            const setting = fortuneSettings[t.id];
+            if (setting) {
+                return {
+                    ...t,
+                    name: setting.name || t.name,
+                    isPro: typeof setting.isPro === 'boolean' ? setting.isPro : t.isPro
+                };
+            }
+            return t;
+        });
+
+    res.json(result);
 });
 
 // API: 随机抽签
@@ -601,5 +987,6 @@ app.listen(PORT, '0.0.0.0', () => {
         token: process.env.TELEGRAM_BOT_TOKEN,
         webAppUrl: process.env.WEBAPP_URL
     });
+    global.botInstance = bot;
     bot.startPolling();
 });

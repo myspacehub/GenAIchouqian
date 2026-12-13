@@ -137,7 +137,7 @@ class TelegramBotManager {
             const updates = await this.apiCall('getUpdates', {
                 offset: this.lastUpdateId + 1,
                 timeout: 25,
-                allowed_updates: ['message', 'callback_query']
+                allowed_updates: ['message', 'callback_query', 'pre_checkout_query']
             });
 
             if (Array.isArray(updates) && updates.length > 0) {
@@ -164,6 +164,55 @@ class TelegramBotManager {
             await this.handleMessage(update.message);
         } else if (update.callback_query) {
             await this.handleCallbackQuery(update.callback_query);
+        } else if (update.pre_checkout_query) {
+            await this.handlePreCheckoutQuery(update.pre_checkout_query);
+        }
+    }
+
+    /**
+     * 处理 Telegram Stars 预结算应答 (PreCheckoutQuery)
+     */
+    async handlePreCheckoutQuery(query) {
+        try {
+            await this.apiCall('answerPreCheckoutQuery', {
+                pre_checkout_query_id: query.id,
+                ok: true
+            });
+        } catch (e) {
+            console.error('[Telegram Stars] 预审核应答失败:', e.message);
+        }
+    }
+
+    /**
+     * 创建 Telegram Stars 发票链接
+     */
+    async createInvoiceLink(title, description, payload, starsAmount) {
+        return await this.apiCall('createInvoiceLink', {
+            title: title,
+            description: description,
+            payload: payload,
+            currency: 'XTR',
+            prices: [{ label: title, amount: parseInt(starsAmount, 10) }]
+        });
+    }
+
+    /**
+     * 处理 Telegram Stars 支付成功
+     */
+    async handleSuccessfulPayment(msg) {
+        const payment = msg.successful_payment;
+        const chatId = msg.chat.id;
+        try {
+            const payload = JSON.parse(payment.invoice_payload);
+            const { userId, packageId } = payload;
+            if (global.fulfillStarsOrder) {
+                global.fulfillStarsOrder(userId, packageId);
+            }
+            await this.sendMessage(chatId, `🎉 感谢缘主功德布施！\n\n⭐️ 成功支付 ${payment.total_amount} Stars\n您的权益已自动生效！请点击下方进入 Mini App 畅享灵验推演。`, [
+                [{ text: '🔮 进入 AI好签 2.0', web_app: { url: this.webAppUrl } }]
+            ]);
+        } catch (e) {
+            console.error('[Telegram Stars] 履约处理异常:', e.message);
         }
     }
 
@@ -171,6 +220,10 @@ class TelegramBotManager {
      * 处理用户聊天消息
      */
     async handleMessage(msg) {
+        if (msg.successful_payment) {
+            await this.handleSuccessfulPayment(msg);
+            return;
+        }
         const chatId = msg.chat.id;
         const text = (msg.text || '').trim();
         const userName = msg.from.first_name || '缘主';

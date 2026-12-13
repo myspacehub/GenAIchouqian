@@ -315,9 +315,13 @@ body {
 /* 每一个环绕圆周的灵签节点 */
 .orbit-node {
     position: absolute;
-    width: 90px;
-    height: 90px;
-    border-radius: 20px;
+    top: 50%;
+    left: 50%;
+    width: 78px;
+    height: 84px;
+    margin-top: -42px;
+    margin-left: -39px;
+    border-radius: 18px;
     background: var(--card-brown-bg);
     border: 1.5px solid var(--card-brown-border);
     backdrop-filter: blur(12px);
@@ -333,14 +337,19 @@ body {
     z-index: 10;
 }
 
+.orbit-node.pro-node {
+    background: linear-gradient(145deg, rgba(28, 20, 48, 0.95), rgba(18, 14, 32, 0.95));
+    border-color: rgba(129, 140, 248, 0.45);
+}
+
 .orbit-node .node-icon {
-    font-size: 28px;
-    margin-bottom: 4px;
+    font-size: 26px;
+    margin-bottom: 3px;
     transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s;
 }
 
 .orbit-node .node-name {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     color: var(--gold-text);
     text-align: center;
@@ -363,15 +372,20 @@ body {
 
 /* 🌟 酷炫鼠标悬浮动效 (Hover Effects) */
 .orbit-node:hover {
-    transform: translate(var(--node-tx), var(--node-ty)) scale(1.22) translateZ(30px) !important;
+    transform: translate(var(--node-tx), var(--node-ty)) scale(1.18) !important;
     background: var(--card-brown-hover);
     border-color: #F59E0B;
     box-shadow: 0 0 30px rgba(245, 158, 11, 0.6), 0 12px 35px rgba(0, 0, 0, 0.7);
     z-index: 50;
 }
 
+.orbit-node.pro-node:hover {
+    border-color: #818CF8;
+    box-shadow: 0 0 30px rgba(129, 140, 248, 0.6), 0 12px 35px rgba(0, 0, 0, 0.7);
+}
+
 .orbit-node:hover .node-icon {
-    transform: scale(1.3) translateY(-2px);
+    transform: scale(1.25) translateY(-2px);
     filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.8));
 }
 
@@ -383,8 +397,12 @@ body {
 /* 中心太极互动核心 */
 .orbit-center {
     position: absolute;
-    width: 140px;
-    height: 140px;
+    top: 50%;
+    left: 50%;
+    width: 114px;
+    height: 114px;
+    margin-top: -57px;
+    margin-left: -57px;
     border-radius: 50%;
     background: radial-gradient(circle, rgba(30, 20, 15, 0.95) 0%, rgba(10, 8, 12, 0.9) 100%);
     border: 2px solid rgba(245, 158, 11, 0.4);
@@ -394,10 +412,11 @@ body {
     justify-content: center;
     align-items: center;
     text-align: center;
-    padding: 10px;
+    padding: 8px;
     z-index: 5;
     pointer-events: none;
     transition: all 0.3s ease;
+}
 }
 
 .taiji-core {
@@ -900,30 +919,46 @@ body {
 /* 适配超小屏手机 */
 @media (max-width: 440px) {
     .circle-orbit-stage {
-        height: 420px;
+        height: 400px;
     }
     .ring-outer {
-        width: 320px;
-        height: 320px;
+        width: 300px;
+        height: 300px;
     }
     .compass-laser-sweep {
-        width: 320px;
-        height: 320px;
+        width: 300px;
+        height: 300px;
     }
     .orbit-node {
-        width: 76px;
-        height: 76px;
+        width: 66px;
+        height: 72px;
+        margin-top: -36px;
+        margin-left: -33px;
+        border-radius: 14px;
     }
     .orbit-node .node-icon {
-        font-size: 24px;
+        font-size: 22px;
+        margin-bottom: 2px;
     }
     .orbit-node .node-name {
-        font-size: 10.5px;
+        font-size: 9.5px;
     }
     .orbit-center {
-        width: 120px;
-        height: 120px;
+        width: 98px;
+        height: 98px;
+        margin-top: -49px;
+        margin-left: -49px;
     }
+    .orbit-center .taiji-symbol {
+        font-size: 28px;
+    }
+    .center-tip-title {
+        font-size: 11px;
+    }
+    .center-tip-sub {
+        font-size: 9px;
+    }
+}
 }
 
 /* ==========================================================
@@ -1109,5 +1144,374 @@ body {
 
 .draw-btn:hover::after, .action-btn:hover::after {
     transform: rotate(35deg) translateY(100%);
+}
+
+/* ==========================================================
+   ⭐ 顶部用户状态栏与 Stars / 积分徽章
+   ========================================================== */
+.user-quota-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 12px;
+}
+
+.points-pill {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #FDE68A;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.user-pro-pill {
+    background: rgba(99, 102, 241, 0.2);
+    border: 1px solid rgba(129, 140, 248, 0.45);
+    color: #C7D2FE;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 11px;
+}
+
+.user-pro-pill.is-pro {
+    background: linear-gradient(135deg, #6366F1, #4338CA);
+    color: #FFFFFF;
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+}
+
+.stars-recharge-btn {
+    background: linear-gradient(135deg, #F59E0B, #B45309);
+    border: 1px solid #FDE68A;
+    color: #0F172A;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
+    transition: all 0.25s ease;
+}
+
+.stars-recharge-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.7);
+}
+
+/* ⚙️ 管理员悬浮球 */
+.admin-float-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #1E1B4B, #312E81);
+    border: 1.5px solid #818CF8;
+    color: #C7D2FE;
+    padding: 8px 14px;
+    border-radius: 24px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 12px rgba(129, 140, 248, 0.4);
+    z-index: 9999;
+    transition: all 0.3s ease;
+}
+
+.admin-float-btn:hover {
+    transform: scale(1.08) translateY(-2px);
+    color: #FFF;
+    border-color: #A5B4FC;
+    box-shadow: 0 8px 25px rgba(99, 102, 241, 0.6);
+}
+
+/* ==========================================================
+   模态框系统 (Stars / PRO / Admin)
+   ========================================================== */
+.custom-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 10000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    animation: fadeIn 0.25s ease;
+}
+
+.custom-modal-overlay.hidden {
+    display: none !important;
+}
+
+.custom-modal-dialog {
+    background: linear-gradient(145deg, #1A1324, #0D0A14);
+    border: 1.5px solid rgba(245, 158, 11, 0.35);
+    border-radius: 22px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(245, 158, 11, 0.15);
+    padding: 22px;
+    position: relative;
+    color: #E2E8F0;
+    animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.custom-modal-dialog.admin-dialog {
+    max-width: 640px;
+    border-color: rgba(129, 140, 248, 0.4);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 35px rgba(99, 102, 241, 0.25);
+}
+
+@keyframes modalPop {
+    from { transform: scale(0.92) translateY(16px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.custom-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+}
+
+.custom-modal-header h3 {
+    margin: 0;
+    font-size: 17px;
+    color: #FDE68A;
+}
+
+.modal-close-btn {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+    transition: color 0.2s;
+}
+
+.modal-close-btn:hover {
+    color: #FFF;
+}
+
+.pro-modal-icon {
+    font-size: 46px;
+    margin: 8px 0;
+    filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.6));
+}
+
+.pro-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.action-btn.points-btn {
+    background: linear-gradient(135deg, #10B981, #047857);
+    color: #FFF;
+    border-color: #34D399;
+}
+
+.action-btn.stars-btn {
+    background: linear-gradient(135deg, #F59E0B, #B45309);
+    color: #0F172A;
+    border-color: #FDE68A;
+    font-weight: 800;
+}
+
+/* Stars 套餐卡片 */
+.stars-packages-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.stars-package-card {
+    background: rgba(30, 22, 45, 0.85);
+    border: 1.5px solid rgba(245, 158, 11, 0.28);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.stars-package-card:hover {
+    border-color: #F59E0B;
+    background: rgba(45, 32, 70, 0.95);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.25);
+}
+
+.pkg-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #FDE68A;
+}
+
+.pkg-desc {
+    font-size: 11.5px;
+    color: #94A3B8;
+    margin-top: 3px;
+}
+
+.pkg-buy-btn {
+    background: linear-gradient(135deg, #F59E0B, #D97706);
+    color: #0F172A;
+    font-weight: 800;
+    font-size: 13px;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* 管理后台选项卡与表单 */
+.admin-tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 16px;
+    overflow-x: auto;
+}
+
+.admin-tab {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.admin-tab.active {
+    color: #FDE68A;
+    border-color: #F59E0B;
+}
+
+.admin-stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.stat-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 8px 10px;
+    text-align: center;
+}
+
+.stat-num {
+    font-size: 17px;
+    font-weight: 800;
+    color: #F59E0B;
+}
+
+.stat-label {
+    font-size: 10.5px;
+    color: #94A3B8;
+}
+
+.admin-search-row input, .admin-form-group input, .admin-input-row input {
+    width: 100%;
+    background: rgba(15, 12, 25, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: #FFF;
+    font-size: 13px;
+    outline: none;
+}
+
+.admin-form-group {
+    margin-bottom: 12px;
+}
+
+.admin-form-group label {
+    display: block;
+    font-size: 12px;
+    color: #CBD5E1;
+    margin-bottom: 4px;
+}
+
+.admin-table-wrapper {
+    max-height: 320px;
+    overflow-y: auto;
+    margin-top: 10px;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+}
+
+.admin-table th, .admin-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+}
+
+.admin-table th {
+    color: #94A3B8;
+    position: sticky;
+    top: 0;
+    background: #1A1324;
+}
+
+.admin-btn-sm {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #CBD5E1;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 10px;
+    cursor: pointer;
+    margin-right: 4px;
+}
+
+.admin-btn-sm:hover {
+    background: #F59E0B;
+    color: #000;
+}
+
+.admin-toggles-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.toggle-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
 }
 
