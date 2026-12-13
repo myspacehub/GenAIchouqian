@@ -100,7 +100,16 @@ const FORTUNE_KEY_MAP = {
     '土地公灵签': '土地公',
     'huangdaxian': '黄大仙',
     '黄大仙': '黄大仙',
-    '黄大仙灵签': '黄大仙'
+    '黄大仙灵签': '黄大仙',
+    'wenchang': 'wenchang',
+    '文昌': 'wenchang',
+    '文昌签': 'wenchang',
+    'caishen': 'caishen',
+    '财神': 'caishen',
+    '财神签': 'caishen',
+    'taisui': 'taisui',
+    '太岁': 'taisui',
+    '太岁签': 'taisui'
 };
 
 const FORTUNE_NAME_MAP = {
@@ -111,7 +120,10 @@ const FORTUNE_NAME_MAP = {
     '土地公': '土地公灵签',
     'tudigong': '土地公灵签',
     '黄大仙': '黄大仙灵签',
-    'huangdaxian': '黄大仙灵签'
+    'huangdaxian': '黄大仙灵签',
+    'wenchang': '文昌帝君签',
+    'caishen': '五路财神签',
+    'taisui': '本命太岁签'
 };
 
 function resolveFortuneKey(fortunes, requestedType) {
@@ -172,10 +184,6 @@ app.post('/api/user/:userId/draw', (req, res) => {
 // ========================================
 // 掷筊验签 API（传统民俗仪轨求圣筊）
 // ========================================
-// 传统掷筊：两面为阴（凸），两面为阳（平）
-// 圣筊（一阴一阳）：神明允准、所求吉兆（约50%概率）
-// 笑筊（两阳面）：神明微笑不语、吉凶未明或求问不清（约25%概率）
-// 阴筊/哭筊（两阴面）：神明不允、时机未至、宜守旧谨慎（约25%概率）
 app.post('/api/bwa-bwei', (req, res) => {
     const r1 = Math.random() < 0.5 ? 'yang' : 'yin';
     const r2 = Math.random() < 0.5 ? 'yang' : 'yin';
@@ -207,12 +215,11 @@ app.post('/api/bwa-bwei', (req, res) => {
 });
 
 // ========================================
-// Admin 管理面板 API（附带简易鉴权保护）
+// Admin 管理面板 API
 // ========================================
-
 function checkAdminAuth(req, res, next) {
     if (!ADMIN_TOKEN) {
-        return next(); // 未设 ADMIN_TOKEN 时保持向后兼容
+        return next();
     }
     const token = req.headers['authorization'] || req.query.token;
     if (token === ADMIN_TOKEN || token === `Bearer ${ADMIN_TOKEN}`) {
@@ -297,7 +304,7 @@ async function generateInterpretation(fortune, userQuestion = '') {
 
     const typeName = FORTUNE_NAME_MAP[fortune.type] || fortune.type;
 
-    const systemPrompt = `你是一位精通易经象数、周易六十四卦、传统道佛灵签规制（观音灵签、关帝灵签、月老灵签、土地公灵签、黄大仙灵签）的国学宗师与资深解签大师。
+    const systemPrompt = `你是一位精通易经象数、周易六十四卦、传统道佛灵签规制的国学宗师与资深解签大师。
 解签风格要求：
 1. 语言典雅庄重、蕴含传统智慧与禅机哲理，既符合古法灵签断案规范，又能结合现代人生处境给出中肯、积极、温和的化解指引。
 2. 严禁敷衍和生硬占位词，对所问事项进行深入的易理推演（顺应天时、地理、人和）。
@@ -351,8 +358,6 @@ ${userQuestion ? `【缘主心诚所求】：${userQuestion}` : '【缘主心诚
         }
 
         const responseData = await response.json();
-        
-        // 兼容 choices[0].message.content 和 choices[0].messages[0].text
         const content = responseData.choices?.[0]?.message?.content || 
                         responseData.choices?.[0]?.messages?.[0]?.text || 
                         responseData.choices?.[0]?.messages?.[0]?.content;
@@ -424,43 +429,75 @@ app.post('/api/interpret', async (req, res) => {
     }
 });
 
-// API: Get all fortune types
+// API: 八大签种矩阵
 app.get('/api/fortune-types', (req, res) => {
     const fortuneTypes = [
         {
             id: 'guanyin',
             name: '观音灵签',
-            description: '大慈大悲观世音菩萨智慧灵签，指引迷津，护佑吉祥',
+            description: '祈求观世音菩萨指点迷津',
             icon: '🙏',
-            totalCount: 100
+            totalCount: 100,
+            themeColor: '#F59E0B'
         },
         {
             id: 'guandi',
             name: '关帝灵签',
-            description: '忠义武圣关圣帝君灵签，断案明晰，百求百应',
+            description: '关圣帝君灵签，百求百应',
             icon: '⚔️',
-            totalCount: 100
+            totalCount: 100,
+            themeColor: '#EF4444'
         },
         {
             id: '月老',
             name: '月老灵签',
-            description: '柴道煌月下老人姻缘红线签，千里姻缘一线牵',
+            description: '求姻缘红线，觅得良缘',
             icon: '💕',
-            totalCount: 60
+            totalCount: 60,
+            themeColor: '#EC4899'
         },
         {
             id: '土地公',
             name: '土地公灵签',
-            description: '福德正神土地公灵签，保境安民，庇佑家宅与财帛',
+            description: '祈求五谷丰登，平安吉祥',
             icon: '🏠',
-            totalCount: 32
+            totalCount: 32,
+            themeColor: '#10B981'
         },
         {
             id: '黄大仙',
             name: '黄大仙灵签',
-            description: '赤松黄大仙有求必应灵签，趋吉避凶，指点前程',
+            description: '趋吉避凶，指点迷津',
             icon: '✨',
-            totalCount: 61
+            totalCount: 61,
+            themeColor: '#FBBF24'
+        },
+        {
+            id: 'wenchang',
+            name: '文昌签',
+            description: '学业进步，金榜题名',
+            icon: '📚',
+            totalCount: 36,
+            isPro: true,
+            themeColor: '#6366F1'
+        },
+        {
+            id: 'caishen',
+            name: '财神签',
+            description: '招财进宝，财运亨通',
+            icon: '💰',
+            totalCount: 36,
+            isPro: true,
+            themeColor: '#EAB308'
+        },
+        {
+            id: 'taisui',
+            name: '太岁签',
+            description: '化解流年冲煞，趋吉避凶',
+            icon: '🐰',
+            totalCount: 36,
+            isPro: true,
+            themeColor: '#8B5CF6'
         }
     ];
     res.json(fortuneTypes);

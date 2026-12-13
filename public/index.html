@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>🔮 东方AI灵签 · 赛博玄学</title>
+    <title>🔮 AI好签 2.0 · 八卦星轨圆环</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
         if (window.Telegram?.WebApp) {
@@ -23,7 +23,7 @@
             visibility: visible !important;
         }
     </style>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=2.2.0">
 </head>
 <body>
     <!-- 背景流光氛围光球 -->
@@ -35,9 +35,12 @@
     <div class="app-container">
         <!-- 头部导航与神龛状态 -->
         <header class="app-header">
-            <div class="header-badge">✦ 易道天机 · 虔心自灵 ✦</div>
-            <h1>🔮 东方AI灵签</h1>
-            <p class="subtitle">周易象数哲理 ✖ 大模型赛博解签</p>
+            <div class="header-brand-row">
+                <span class="brand-crystal">🔮</span>
+                <span class="brand-title">AI好签</span>
+                <span class="brand-badge">2.0</span>
+            </div>
+            <p class="subtitle">AI 智能解签 · 乾坤运转 · 诚心感应</p>
             <div class="user-quota-bar">
                 <span>⚡ 今日求签福报：<strong id="user-remaining-times">3</strong> 次</span>
             </div>
@@ -45,14 +48,48 @@
 
         <!-- 主内容容器 -->
         <main id="app-main">
-            <!-- 1. 签种选择界面 -->
+            <!-- 1. 签种选择界面（环形八卦圆圈与卡片切换） -->
             <section id="selection-screen" class="screen active">
-                <div class="section-heading">
-                    <h2>叩问本尊 · 选定灵签</h2>
-                    <p class="section-sub">宜先净手凝神，心念所向，吉凶自现</p>
+                <div class="selection-control-bar">
+                    <div class="section-heading-inline">
+                        <h2>选择签种</h2>
+                    </div>
+                    <div class="view-toggle-group">
+                        <button id="view-ring-btn" class="toggle-pill active" title="八卦星盘圆环视图">⭕ 乾坤星环</button>
+                        <button id="view-grid-btn" class="toggle-pill" title="经典网格视图">☵ 九宫方阵</button>
+                    </div>
                 </div>
-                <div id="fortune-grid" class="fortune-grid">
-                    <!-- 由 app.js 动态渲染 -->
+
+                <!-- 酷炫围绕成圆圈的圆环交互区 -->
+                <div id="circle-orbit-stage" class="circle-orbit-stage">
+                    <!-- 背景八卦星轨光盘与罗盘刻度 -->
+                    <div class="compass-rings">
+                        <div class="compass-ring ring-outer"></div>
+                        <div class="compass-ring ring-middle"></div>
+                        <div class="compass-ring ring-inner"></div>
+                        <div class="compass-laser-sweep"></div>
+                    </div>
+
+                    <!-- 环形圆圈项目容器（围绕成一个圆） -->
+                    <div id="orbit-ring" class="orbit-ring">
+                        <!-- 动态通过 JS 计算角度放置在圆周上 -->
+                    </div>
+
+                    <!-- 中心太极互动核心天眼 -->
+                    <div class="orbit-center" id="orbit-center">
+                        <div class="taiji-core">
+                            <div class="taiji-symbol">☯️</div>
+                        </div>
+                        <div class="center-meta">
+                            <span class="center-tip-title" id="center-hover-name">旋转罗盘</span>
+                            <span class="center-tip-sub" id="center-hover-desc">悬停或点击八方灵签</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 备用经典网格视图 -->
+                <div id="fortune-grid" class="fortune-grid hidden">
+                    <!-- 动态渲染 -->
                 </div>
             </section>
 
@@ -172,6 +209,6 @@
         </footer>
     </div>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=2.2.0"></script>
 </body>
 </html>

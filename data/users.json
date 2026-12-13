@@ -1,1 +1,10 @@
-{"users":{},"defaultTimes":3}
+{
+  "users": {
+    "user_ujmirz0g": {
+      "times": 3,
+      "createdAt": "2026-12-13T09:21:32.322Z",
+      "lastDrawAt": null
+    }
+  },
+  "defaultTimes": 3
+}

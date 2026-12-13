@@ -1,14 +1,10 @@
 /**
- * 东方玄学 - Telegram Mini App
- * 抽签解签应用主逻辑（含传统掷筊求证、事项提问与专业AI解签）
+ * 🔮 AI好签 2.0 - 八卦星轨圆环围绕 · 动效控制与主逻辑
  */
 
 (function() {
     'use strict';
 
-    // ========================================
-    // 应用状态管理
-    // ========================================
     const AppState = {
         currentFortune: null,
         currentFortuneType: null,
@@ -17,12 +13,11 @@
         userTimes: 3,
         userId: null,
         userQuestion: '',
-        bweiResult: null
+        bweiResult: null,
+        fortuneTypes: [],
+        currentView: 'ring' // 'ring' | 'grid'
     };
 
-    // ========================================
-    // 获取用户 ID
-    // ========================================
     function getUserId() {
         if (AppState.userId) return AppState.userId;
         
@@ -40,15 +35,11 @@
         return AppState.userId;
     }
 
-    // 更新界面上的剩余次数
     function updateQuotaDisplay() {
         const el = document.getElementById('user-remaining-times');
-        if (el) {
-            el.textContent = AppState.userTimes;
-        }
+        if (el) el.textContent = AppState.userTimes;
     }
 
-    // 加载用户抽签次数
     async function loadUserTimes() {
         try {
             const userId = getUserId();
@@ -63,47 +54,27 @@
         }
     }
 
-    // ========================================
-    // Telegram WebApp 初始化
-    // ========================================
     let tg = window.Telegram?.WebApp;
 
     function initTelegram() {
         if (tg) {
             tg.ready();
             tg.expand();
-            if (tg.enableClosingConfirmation) {
-                tg.enableClosingConfirmation();
-            }
+            if (tg.enableClosingConfirmation) tg.enableClosingConfirmation();
             
-            // 隐藏 Telegram 原生加载界面
             const hideSplash = () => {
-                const splash = document.querySelector('tg-splash-screen');
-                if (splash) {
-                    splash.style.cssText = 'display: none !important; visibility: hidden !important; opacity: 0 !important;';
-                }
-                document.querySelectorAll('[class*="splash"], [id*="splash"]').forEach(el => {
-                    el.style.cssText = 'display: none !important; visibility: hidden !important;';
+                document.querySelectorAll('tg-splash-screen, [class*="splash"], [id*="splash"]').forEach(el => {
+                    el.style.cssText = 'display: none !important; visibility: hidden !important; opacity: 0 !important;';
                 });
             };
             hideSplash();
             setTimeout(hideSplash, 100);
             setTimeout(hideSplash, 500);
-            
-            if (tg.backgroundColor) {
-                document.documentElement.style.setProperty('--tg-theme-bg-color', tg.backgroundColor);
-            }
-            if (tg.textColor) {
-                document.documentElement.style.setProperty('--tg-theme-text-color', tg.textColor);
-            }
         }
         document.body.style.visibility = 'visible';
     }
 
-    // ========================================
-    // API 服务
-    // ========================================
-    const API_BASE = ''; // 相对路径
+    const API_BASE = '';
 
     const API = {
         async getFortuneTypes() {
@@ -131,7 +102,6 @@
                 const response = await fetch(`${API_BASE}/api/bwa-bwei`, { method: 'POST' });
                 return await response.json();
             } catch (error) {
-                console.error('掷筊调用失败:', error);
                 return {
                     success: true,
                     result: '圣筊',
@@ -150,15 +120,11 @@
                 });
                 return await response.json();
             } catch (error) {
-                console.error('解签失败:', error);
                 return null;
             }
         }
     };
 
-    // ========================================
-    // UI 控制与交互
-    // ========================================
     const UI = {
         showLoading(text = '诚心感应中...') {
             const overlay = document.getElementById('loading-overlay');
@@ -172,7 +138,7 @@
             if (overlay) overlay.classList.remove('active');
         },
 
-        showToast(message, duration = 2500) {
+        showToast(message, duration = 2400) {
             const toast = document.createElement('div');
             toast.className = 'toast-message';
             toast.textContent = message;
@@ -181,23 +147,23 @@
                 top: 50%;
                 left: 50%;
                 transform: translate(-50%, -50%);
-                background: rgba(15, 23, 42, 0.92);
-                border: 1px solid #D4AF37;
+                background: rgba(15, 23, 42, 0.94);
+                border: 1px solid #F59E0B;
                 color: #F8FAFC;
-                padding: 14px 24px;
+                padding: 13px 22px;
                 border-radius: 12px;
                 z-index: 99999;
-                font-size: 15px;
-                box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+                font-size: 14.5px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.6);
                 text-align: center;
-                max-width: 80%;
+                max-width: 82%;
             `;
             document.body.appendChild(toast);
             
             setTimeout(() => {
                 toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.4s ease';
-                setTimeout(() => toast.remove(), 400);
+                toast.style.transition = 'opacity 0.35s ease';
+                setTimeout(() => toast.remove(), 350);
             }, duration);
         },
 
@@ -212,30 +178,102 @@
             }
         },
 
-        renderFortuneTypes(types) {
+        // ⭕ 围绕成一个圆圈核心渲染函数
+        renderCircleOrbit(types) {
+            const orbitRing = document.getElementById('orbit-ring');
+            if (!orbitRing) return;
+            orbitRing.innerHTML = '';
+
+            const total = types.length;
+            // 自适应圆盘半径：大屏 170px，手机屏 145px
+            const isSmallScreen = window.innerWidth <= 440;
+            const radius = isSmallScreen ? 145 : 172;
+
+            const hoverName = document.getElementById('center-hover-name');
+            const hoverDesc = document.getElementById('center-hover-desc');
+
+            types.forEach((type, index) => {
+                // 将每个项目均分在 360 度圆周上，从正上方 -90度 开始
+                const angleDeg = (index / total) * 360 - 90;
+                const angleRad = (angleDeg * Math.PI) / 180;
+                const tx = Math.round(radius * Math.cos(angleRad));
+                const ty = Math.round(radius * Math.sin(angleRad));
+
+                const node = document.createElement('div');
+                node.className = 'orbit-node';
+                node.dataset.type = type.id;
+                node.style.setProperty('--node-tx', `${tx}px`);
+                node.style.setProperty('--node-ty', `${ty}px`);
+                node.style.transform = `translate(${tx}px, ${ty}px)`;
+
+                node.innerHTML = `
+                    <div class="node-icon">${type.icon}</div>
+                    <div class="node-name">${type.name}</div>
+                    ${type.isPro ? '<span class="node-pro-badge">PRO</span>' : ''}
+                `;
+
+                // 鼠标悬停滑过交互效果
+                node.addEventListener('mouseenter', () => {
+                    if (hoverName) hoverName.textContent = type.name;
+                    if (hoverDesc) hoverDesc.textContent = type.description;
+                    if (tg?.HapticFeedback) tg.HapticFeedback.selectionChanged();
+                });
+
+                node.addEventListener('mouseleave', () => {
+                    if (hoverName) hoverName.textContent = '旋转星盘';
+                    if (hoverDesc) hoverDesc.textContent = '悬停或点击八方灵签';
+                });
+
+                node.addEventListener('click', () => {
+                    this.selectFortuneType(type.id, type.name);
+                });
+
+                orbitRing.appendChild(node);
+            });
+        },
+
+        // 备选经典网格渲染函数
+        renderGrid(types) {
             const grid = document.getElementById('fortune-grid');
             if (!grid) return;
             grid.innerHTML = '';
 
             types.forEach(type => {
                 const card = document.createElement('div');
-                card.className = 'fortune-card';
+                card.className = 'fortune-card-item';
                 card.dataset.type = type.id;
                 card.innerHTML = `
-                    <div class="card-header">
-                        <span class="icon">${type.icon}</span>
-                        <span class="count-tag">${type.totalCount}签</span>
-                    </div>
-                    <div class="name">${type.name}</div>
-                    <div class="desc">${type.description}</div>
+                    <div class="item-icon">${type.icon}</div>
+                    <div class="item-name">${type.name}</div>
+                    <div class="item-desc">${type.description}</div>
+                    ${type.isPro ? '<span class="item-pro-badge">PRO</span>' : ''}
                 `;
-                
                 card.addEventListener('click', () => {
                     this.selectFortuneType(type.id, type.name);
                 });
-                
                 grid.appendChild(card);
             });
+        },
+
+        // 切换圆环与网格视图
+        switchView(viewMode) {
+            AppState.currentView = viewMode;
+            const ringBtn = document.getElementById('view-ring-btn');
+            const gridBtn = document.getElementById('view-grid-btn');
+            const ringStage = document.getElementById('circle-orbit-stage');
+            const gridStage = document.getElementById('fortune-grid');
+
+            if (viewMode === 'ring') {
+                ringBtn.classList.add('active');
+                gridBtn.classList.remove('active');
+                ringStage.classList.remove('hidden');
+                gridStage.classList.add('hidden');
+            } else {
+                gridBtn.classList.add('active');
+                ringBtn.classList.remove('active');
+                gridStage.classList.remove('hidden');
+                ringStage.classList.add('hidden');
+            }
         },
 
         selectFortuneType(typeId, typeName) {
@@ -250,7 +288,6 @@
             if (questionInput) questionInput.value = '';
         },
 
-        // 摇动签筒
         async performDraw() {
             if (AppState.isDrawing) return;
 
@@ -259,14 +296,13 @@
             AppState.userQuestion = questionInput ? questionInput.value.trim() : '';
 
             if (AppState.userTimes <= 0) {
-                this.showToast('今日诚心求签福报次数已满，心诚则灵，建议静修自省');
+                this.showToast('今日求签福报次数已满，心诚则灵，建议静心修德');
                 return;
             }
 
             AppState.isDrawing = true;
             if (drawBtn) drawBtn.disabled = true;
 
-            // 扣除次数
             try {
                 const userId = getUserId();
                 const drawResponse = await fetch(`${API_BASE}/api/user/${userId}/draw`, { method: 'POST' });
@@ -276,28 +312,23 @@
                     updateQuotaDisplay();
                 }
             } catch (e) {
-                console.warn('次数扣减异常，继续本地抽签:', e);
+                console.warn('次数扣除异常:', e);
             }
 
-            // 摇晃动效
             const drawingContainer = document.querySelector('.drawing-container');
             if (drawingContainer) drawingContainer.classList.add('shaking');
 
-            if (tg?.HapticFeedback) {
-                tg.HapticFeedback.notificationOccurred('success');
-            }
+            if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 
-            // 延迟 1.8 秒以完整呈现仪轨仪式感
             await new Promise(resolve => setTimeout(resolve, 1800));
             if (drawingContainer) drawingContainer.classList.remove('shaking');
 
-            this.showLoading('神明降示，灵签出筒...');
+            this.showLoading('神明感通，灵签出筒...');
             const result = await API.drawFortune(AppState.currentFortuneType);
             this.hideLoading();
 
             if (result && result.success && result.fortune) {
                 AppState.currentFortune = result.fortune;
-                // 进入掷筊确认环节
                 this.prepareBweiScreen();
             } else {
                 this.showToast('神意未明，请重整心念后重试');
@@ -306,7 +337,6 @@
             }
         },
 
-        // 进入掷筊界面
         prepareBweiScreen() {
             const verdictEl = document.getElementById('bwei-verdict');
             const descEl = document.getElementById('bwei-desc');
@@ -314,7 +344,7 @@
             const block2 = document.getElementById('bwei-2');
 
             if (verdictEl) verdictEl.textContent = '请诚心掷筊以定灵验';
-            if (descEl) descEl.textContent = '古法仪轨：抽签后需掷筊请示神明是否赐允此签。';
+            if (descEl) descEl.textContent = '周易古法：抽签后需掷筊请示神明是否赐允此签。';
             if (block1) block1.className = 'bwei-block bwei-left';
             if (block2) block2.className = 'bwei-block bwei-right';
 
@@ -324,7 +354,6 @@
             if (drawBtn) drawBtn.disabled = false;
         },
 
-        // 执行掷筊
         async performBwei() {
             const btn = document.getElementById('throw-bwei-btn');
             if (btn) btn.disabled = true;
@@ -332,11 +361,9 @@
             const blocks = document.getElementById('bwei-blocks');
             if (blocks) blocks.classList.add('flipping');
 
-            if (tg?.HapticFeedback) {
-                tg.HapticFeedback.impactOccurred('heavy');
-            }
+            if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('heavy');
 
-            await new Promise(r => setTimeout(r, 800));
+            await new Promise(r => setTimeout(r, 750));
             if (blocks) blocks.classList.remove('flipping');
 
             const res = await API.bwaBwei();
@@ -358,16 +385,15 @@
             if (btn) btn.disabled = false;
 
             if (res.isGranted) {
-                this.showToast('神灵应准！获大吉圣筊');
+                this.showToast('神明允准！获大吉圣筊');
                 setTimeout(() => {
                     this.showFortuneResult(AppState.currentFortune, true);
-                }, 1200);
+                }, 1100);
             } else {
                 this.showToast(`${res.result}：${res.description}`);
             }
         },
 
-        // 显示抽签结果
         showFortuneResult(fortune, hasBwei = false) {
             const levelBadge = document.getElementById('fortune-level');
             const titleEl = document.getElementById('fortune-title');
@@ -389,13 +415,12 @@
             if (titleEl) titleEl.textContent = fortune.title;
             if (poemEl) poemEl.textContent = fortune.poem;
             if (bweiStatus) {
-                bweiStatus.textContent = hasBwei ? '✨ 圣筊允准 · 灵应非常' : '🎋 诚心相感 · 心正神随';
+                bweiStatus.textContent = hasBwei ? '✨ 圣筊印证 · 灵应非常' : '🎋 诚心相感 · 心正神随';
             }
 
             this.showScreen('result-screen');
         },
 
-        // 显示深度解签
         async showInterpretation() {
             const fortune = AppState.currentFortune;
             if (!fortune) {
@@ -461,10 +486,13 @@
         }
     };
 
-    // ========================================
-    // 事件绑定
-    // ========================================
     function bindEvents() {
+        // 视图切换
+        const ringBtn = document.getElementById('view-ring-btn');
+        const gridBtn = document.getElementById('view-grid-btn');
+        if (ringBtn) ringBtn.addEventListener('click', () => UI.switchView('ring'));
+        if (gridBtn) gridBtn.addEventListener('click', () => UI.switchView('grid'));
+
         const drawBtn = document.getElementById('draw-btn');
         if (drawBtn) drawBtn.addEventListener('click', () => UI.performDraw());
 
@@ -491,6 +519,12 @@
         const homeBtn = document.getElementById('back-home-btn');
         if (homeBtn) homeBtn.addEventListener('click', () => UI.goHome());
 
+        window.addEventListener('resize', () => {
+            if (AppState.fortuneTypes.length > 0) {
+                UI.renderCircleOrbit(AppState.fortuneTypes);
+            }
+        });
+
         if (tg) {
             tg.onEvent('backButtonClicked', () => {
                 const active = document.querySelector('.screen.active');
@@ -512,7 +546,9 @@
         await loadUserTimes();
         bindEvents();
         const types = await API.getFortuneTypes();
-        UI.renderFortuneTypes(types);
+        AppState.fortuneTypes = types;
+        UI.renderCircleOrbit(types);
+        UI.renderGrid(types);
     }
 
     document.addEventListener('DOMContentLoaded', init);
