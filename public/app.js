@@ -2030,5 +2030,33 @@
         } catch (e) {}
     }
 
+    
+        // 顶部品牌 3 连击便捷呼出管理员面板彩蛋
+        let brandClickCount = 0;
+        let brandClickTimer = null;
+        const brandRow = document.querySelector('.header-brand-row');
+        if (brandRow) {
+            brandRow.style.cursor = 'pointer';
+            brandRow.addEventListener('click', () => {
+                brandClickCount++;
+                if (brandClickTimer) clearTimeout(brandClickTimer);
+                if (brandClickCount >= 3) {
+                    brandClickCount = 0;
+                    UI.showAdminModal();
+                    UI.showToast('🛠️ 已开启灵机管理控制台', 2000);
+                } else {
+                    brandClickTimer = setTimeout(() => {
+                        brandClickCount = 0;
+                    }, 800);
+                }
+            });
+        }
+
+    
+    // 暴露全局调试对象与彩蛋便捷呼出
+    window.AppState = AppState;
+    window.UI = UI;
+    window.API = API;
+
     document.addEventListener('DOMContentLoaded', init);
 })();
