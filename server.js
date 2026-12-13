@@ -658,7 +658,8 @@ app.get('/api/admin/data', verifyAdminAuth, (req, res) => {
 });
 
 app.post('/api/admin/user/update', verifyAdminAuth, (req, res) => {
-    const { userId, updates } = req.body || {};
+    const userId = req.body?.userId || req.body?.targetUserId;
+    const updates = req.body?.updates || req.body?.updateFields || {};
     const data = getUsersData();
     let user = data.users[userId];
     if (!user) {

@@ -327,6 +327,57 @@ class SoundEngine {
         osc.start(now);
         osc.stop(now + 1.1);
     }
+
+    /**
+     * 10. 易道参赞天机：持续 5 秒的五音和鸣与太极钟磬深度推演音效
+     */
+    playInterpretationSequence(durationMs = 5200) {
+        if (this.muted) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+
+        // 1. 底层神圣低频嗡鸣（136.1Hz 宇宙欧姆音持续回荡）
+        const droneOsc = this.ctx.createOscillator();
+        const droneGain = this.ctx.createGain();
+        droneOsc.type = 'sine';
+        droneOsc.frequency.setValueAtTime(136.1, now);
+        droneGain.gain.setValueAtTime(0.01, now);
+        droneGain.gain.linearRampToValueAtTime(0.14, now + 0.8);
+        droneGain.gain.linearRampToValueAtTime(0.12, now + 3.8);
+        droneGain.gain.exponentialRampToValueAtTime(0.001, now + 5.2);
+        droneOsc.connect(droneGain);
+        droneGain.connect(this.ctx.destination);
+        droneOsc.start(now);
+        droneOsc.stop(now + 5.2);
+
+        // 2. 依次奏响传统五音法磬（宫、商、角、徵、羽空灵金石回响）
+        const notes = [
+            { time: 0.1, freq: 261.63, dur: 1.8 }, // 宫 C4
+            { time: 1.3, freq: 329.63, dur: 1.8 }, // 角 E4
+            { time: 2.5, freq: 392.00, dur: 2.0 }, // 徵 G4
+            { time: 3.7, freq: 523.25, dur: 2.2 }, // 高宫 C5
+            { time: 4.6, freq: 659.25, dur: 2.5 }  // 高角 E5 灵动显化
+        ];
+
+        notes.forEach(n => {
+            const hitTime = now + n.time;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n.freq, hitTime);
+
+            gain.gain.setValueAtTime(0.001, hitTime);
+            gain.gain.linearRampToValueAtTime(0.16, hitTime + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, hitTime + n.dur);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(hitTime);
+            osc.stop(hitTime + n.dur);
+        });
+    }
 }
 
 // 挂载全局唯一音效单例

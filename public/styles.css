@@ -609,27 +609,36 @@ body {
     50% { transform: translateX(-50%) scale(1.1); opacity: 1; }
 }
 
-/* 跃升破空展示神签 */
+/* 跃升破空展示神签（通用神圣道家灵签，不包含任何特定签种内容） */
 .destiny-stick {
     position: absolute;
     bottom: 110px;
     left: 50%;
     transform: translateX(-50%) translateY(0);
-    width: 62px;
-    height: 190px;
-    background: linear-gradient(180deg, #FDE68A 0%, #D97706 60%, #78350F 100%);
-    border-radius: 12px 12px 6px 6px;
-    box-shadow: 0 0 35px rgba(245, 158, 11, 0.9), 0 10px 25px rgba(0, 0, 0, 0.8);
+    width: 68px;
+    height: 205px;
+    background: linear-gradient(180deg, #FFFBEB 0%, #FDE68A 18%, #D97706 65%, #78350F 100%);
+    border-radius: 14px 14px 8px 8px;
+    box-shadow: 0 0 45px rgba(245, 158, 11, 0.95), 0 12px 30px rgba(0, 0, 0, 0.85);
     border: 2px solid #FFFBEB;
     z-index: 25;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 6px;
+    padding: 8px 6px;
     color: #1E1005;
     animation: stickLevitate 2.5s infinite ease-in-out;
     transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.destiny-stick-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: space-between;
+    width: 100%;
 }
 
 .destiny-stick.emerging {
@@ -638,47 +647,121 @@ body {
 
 @keyframes stickEmerge {
     0% { transform: translateX(-50%) translateY(140px) scale(0.6); opacity: 0; }
-    60% { transform: translateX(-50%) translateY(-35px) scale(1.12); opacity: 1; }
-    100% { transform: translateX(-50%) translateY(-15px) scale(1.02); opacity: 1; }
+    60% { transform: translateX(-50%) translateY(-40px) scale(1.12); opacity: 1; }
+    100% { transform: translateX(-50%) translateY(-20px) scale(1.02); opacity: 1; }
 }
 
 @keyframes stickLevitate {
-    0%, 100% { transform: translateX(-50%) translateY(-15px); }
-    50% { transform: translateX(-50%) translateY(-25px); }
+    0%, 100% { transform: translateX(-50%) translateY(-20px); }
+    50% { transform: translateX(-50%) translateY(-32px); }
 }
 
 .destiny-stick-head {
-    background: #DC2626;
+    background: #B91C1C;
     color: #FEF08A;
     font-size: 11px;
-    font-weight: 800;
-    padding: 3px 6px;
-    border-radius: 6px;
-    letter-spacing: 1px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 1.5px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    border: 1px solid #FCD34D;
+}
+
+.destiny-stick-seal-top {
+    font-size: 18px;
+    color: #78350F;
+    margin: 2px 0;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
 }
 
 .destiny-stick-title {
     writing-mode: vertical-rl;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 900;
-    color: #451A03;
-    letter-spacing: 2px;
-    text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+    color: #3B1502;
+    letter-spacing: 4px;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+    font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+}
+
+.destiny-stick-pattern {
+    font-size: 9.5px;
+    color: #78350F;
+    font-weight: 700;
+    letter-spacing: 1px;
 }
 
 .destiny-stick-num {
-    font-size: 10px;
-    color: #78350F;
-    font-weight: 700;
+    font-size: 8.5px;
+    color: #FFFBEB;
+    background: rgba(80, 30, 10, 0.7);
+    padding: 2px 4px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
 }
 
 .destiny-stick-glow {
     position: absolute;
-    inset: -6px;
-    border-radius: 16px;
-    background: radial-gradient(circle, rgba(254, 240, 138, 0.4) 0%, transparent 70%);
+    inset: -8px;
+    border-radius: 18px;
+    background: radial-gradient(circle, rgba(254, 240, 138, 0.5) 0%, rgba(245, 158, 11, 0.2) 50%, transparent 75%);
     pointer-events: none;
+    animation: glowPulse 2s infinite ease-in-out;
+}
+
+@keyframes glowPulse {
+    0%, 100% { opacity: 0.6; transform: scale(0.98); }
+    50% { opacity: 1; transform: scale(1.04); }
+}
+
+/* 出签后 5 秒倒计时与快速进入提示横幅 */
+.stick-countdown-banner {
+    position: absolute;
+    bottom: -65px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 320px;
+    background: rgba(26, 16, 10, 0.92);
+    border: 1.5px solid rgba(245, 158, 11, 0.6);
+    border-radius: 14px;
+    padding: 10px 14px;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+    z-index: 30;
+    animation: slideUpFade 0.4s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.stick-countdown-banner.hidden {
+    display: none !important;
+}
+
+.countdown-text {
+    font-size: 12px;
+    color: #FDE68A;
+    font-weight: 600;
+}
+
+.btn-skip-countdown {
+    background: linear-gradient(135deg, #F59E0B, #D97706);
+    border: none;
+    color: #1E1005;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
+    transition: transform 0.2s;
+}
+
+.btn-skip-countdown:active {
+    transform: scale(0.96);
 }
 
 /* 实体 3D 签筒容器 */
@@ -1800,20 +1883,100 @@ body {
     background: #1A1324;
 }
 
-.admin-btn-sm {
+.admin-btn-sm, .admin-action-btn {
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #CBD5E1;
-    padding: 2px 6px;
-    border-radius: 6px;
-    font-size: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #E2E8F0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
     cursor: pointer;
-    margin-right: 4px;
+    transition: all 0.2s;
+    user-select: none;
 }
 
-.admin-btn-sm:hover {
-    background: #F59E0B;
-    color: #000;
+.admin-btn-sm:hover, .admin-action-btn:hover, .admin-action-btn:active {
+    background: rgba(245, 158, 11, 0.25);
+    border-color: #F59E0B;
+    color: #FEF08A;
+    transform: translateY(-1px);
+}
+
+.admin-action-btn.toggle-pro {
+    background: rgba(129, 140, 248, 0.15);
+    border-color: rgba(129, 140, 248, 0.4);
+    color: #C7D2FE;
+}
+
+.admin-action-btn.toggle-pro:hover, .admin-action-btn.toggle-pro:active {
+    background: rgba(129, 140, 248, 0.35);
+    border-color: #818CF8;
+    color: #FFF;
+}
+
+/* 📱 手机端后台用户管理卡片化响应式布局：彻底杜绝3种操作拥挤！ */
+@media (max-width: 640px) {
+    .admin-table thead {
+        display: none !important;
+    }
+    .admin-table, .admin-table tbody, .admin-table tr, .admin-table td {
+        display: block !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    .admin-table tr {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(245, 158, 11, 0.25);
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 14px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+    }
+    .admin-table td {
+        padding: 6px 0;
+        border-bottom: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+    }
+    .admin-table td:first-child {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 10px;
+        margin-bottom: 10px;
+        font-size: 14.5px;
+        display: block;
+    }
+    .admin-table td:last-child {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.14);
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important;
+        width: 100% !important;
+    }
+    .admin-table td::before {
+        content: attr(data-label);
+        font-size: 12px;
+        color: #94A3B8;
+        font-weight: 600;
+    }
+    .admin-table td:last-child::before, .admin-table td:first-child::before {
+        display: none !important;
+    }
+    .admin-action-btn {
+        width: 100%;
+        min-height: 38px;
+        font-size: 12px;
+        font-weight: 700;
+        border-radius: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 6px 4px;
+    }
 }
 
 .admin-toggles-grid {

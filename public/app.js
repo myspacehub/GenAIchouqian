@@ -197,7 +197,8 @@
         async createStarsInvoice(packageId) {
             try {
                 const userId = getUserId();
-                const userName = tgUser?.first_name || tgUser?.username || userId;
+                const tgUser = getTelegramUser();
+                const userName = tgUser?.first_name || tgUser?.username || AppState.userProfile?.nickname || userId;
                 const res = await fetch(`${API_BASE}/api/stars/create-invoice`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -282,7 +283,12 @@
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${AppState.adminToken}`
                     },
-                    body: JSON.stringify({ targetUserId, updateFields })
+                    body: JSON.stringify({
+                        userId: targetUserId,
+                        updates: updateFields,
+                        targetUserId,
+                        updateFields
+                    })
                 });
                 return await res.json();
             } catch (e) {
@@ -708,10 +714,8 @@
 
                 AppState.currentFortune = stickRes.fortune;
 
-                // 🌟 神签破空跃升出筒动效
+                // 🌟 神签破空跃升出筒动效（展示通用神圣道家灵符法签，绝不剧透具体签诗签号）
                 if (destinyStick) {
-                    if (destinyTitle) destinyTitle.textContent = stickRes.fortune.title || '神签降临';
-                    if (destinyNum) destinyNum.textContent = `${stickRes.fortune.number || '第一签'} · ${stickRes.fortune.type || '上上'}`;
                     destinyStick.classList.remove('hidden');
                     destinyStick.classList.add('emerging');
                 }
@@ -723,9 +727,38 @@
                     if (rect) window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 35);
                 }
 
-                // 悬浮展现神签 1.2 秒后平滑流转到掷筊验证环节
-                await new Promise(resolve => setTimeout(resolve, 1300));
-                this.prepareBweiScreen();
+                // 需求：出签后展示时间延长5秒（总共展示约 5.5 秒，配以动态倒计时横幅与即刻进入按钮）
+                const countdownBanner = document.getElementById('stick-countdown-banner');
+                const countdownSec = document.getElementById('countdown-sec');
+                const skipCountdownBtn = document.getElementById('btn-skip-countdown');
+                if (countdownBanner) countdownBanner.classList.remove('hidden');
+
+                let remainingSec = 5;
+                if (countdownSec) countdownSec.textContent = remainingSec;
+
+                let countdownDone = false;
+                const finishDrawingAndGoBwei = () => {
+                    if (countdownDone) return;
+                    countdownDone = true;
+                    if (countdownBanner) countdownBanner.classList.add('hidden');
+                    this.prepareBweiScreen();
+                };
+
+                if (skipCountdownBtn) {
+                    skipCountdownBtn.onclick = (e) => {
+                        if (window.Sound) window.Sound.playClick();
+                        finishDrawingAndGoBwei();
+                    };
+                }
+
+                const countdownInterval = setInterval(() => {
+                    remainingSec--;
+                    if (countdownSec) countdownSec.textContent = remainingSec;
+                    if (remainingSec <= 0) {
+                        clearInterval(countdownInterval);
+                        finishDrawingAndGoBwei();
+                    }
+                }, 1000);
             } else {
                 const errMsg = drawRes?.msg || stickRes?.error || '神意未明，请重整心念后重试';
                 this.showToast(errMsg);
@@ -831,14 +864,35 @@
 
             if (window.Sound) {
                 window.Sound.playClick();
-                window.Sound.playCosmicSweep();
+                // 需求：解签过程和音效延长5秒（启动五音和鸣与太极钟磬深度推演音效）
+                if (typeof window.Sound.playInterpretationSequence === 'function') {
+                    window.Sound.playInterpretationSequence(5200);
+                } else {
+                    window.Sound.playCosmicSweep();
+                }
             }
             if (window.FX) window.FX.flashHolyLight();
 
-            this.showLoading('易学宗师与大模型参赞天机中...');
+            // 5秒庄严天机推演动态文案
+            const loadingSteps = [
+                '☯️ 诚心感应，正在沟通天地灵气与八卦星位...',
+                '📜 易经六十四卦参赞天机，演算吉凶祸福...',
+                '✨ 圣意批解凝聚成卷，仙机断语即刻现世...'
+            ];
+            this.showLoading(loadingSteps[0]);
+            let stepIdx = 0;
+            const stepTimer = setInterval(() => {
+                stepIdx = (stepIdx + 1) % loadingSteps.length;
+                this.showLoading(loadingSteps[stepIdx]);
+            }, 1700);
 
             try {
-                const result = await API.interpretFortune(fortune, AppState.userQuestion);
+                // 并行发起API请求并保证至少5.2秒的深度解签仪式时长
+                const [result] = await Promise.all([
+                    API.interpretFortune(fortune, AppState.userQuestion),
+                    new Promise(resolve => setTimeout(resolve, 5200))
+                ]);
+                clearInterval(stepTimer);
                 this.hideLoading();
 
                 if (result && result.success) {
@@ -1514,54 +1568,75 @@
                 const tr = document.createElement('tr');
                 const isPro = !!u.isPro;
                 tr.innerHTML = `
-                    <td><strong>${u.username ? '@' + u.username : (u.nickname || uid)}</strong><br><small style="color:#64748b">${uid}</small></td>
-                    <td>
+                    <td data-label="用户/ID">
+                        <strong>${u.username ? '@' + u.username : (u.nickname || uid)}</strong>
+                        <br><small style="color:#94a3b8;word-break:break-all;">${uid}</small>
+                    </td>
+                    <td data-label="权限角色">
                         <select class="admin-role-select" data-uid="${uid}">
-                            <option value="user" ${u.role === 'user' ? 'selected' : ''}>普通</option>
-                            <option value="pro" ${u.role === 'pro' ? 'selected' : ''}>PRO</option>
-                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>管理</option>
+                            <option value="user" ${u.role === 'user' ? 'selected' : ''}>普通用户</option>
+                            <option value="pro" ${u.role === 'pro' ? 'selected' : ''}>PRO会员</option>
+                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>管理员</option>
                         </select>
                     </td>
-                    <td>${isPro ? '<span class="status-badge pro">PRO</span>' : '<span class="status-badge free">普通</span>'}</td>
-                    <td>${u.times !== undefined ? u.times : 3}</td>
-                    <td>${u.points || 0}</td>
-                    <td>
-                        <button class="admin-action-btn add-quota" data-uid="${uid}" title="加5次额度">+5次</button>
-                        <button class="admin-action-btn add-points" data-uid="${uid}" title="加50功德">+50分</button>
-                        <button class="admin-action-btn toggle-pro" data-uid="${uid}">${isPro ? '取消PRO' : '升为PRO'}</button>
+                    <td data-label="PRO状态">${isPro ? '<span class="status-badge pro">👑 PRO 会员</span>' : '<span class="status-badge free">普通用户</span>'}</td>
+                    <td data-label="剩余次数"><span style="color:#FDE68A;font-weight:700;">${u.times !== undefined ? u.times : 3} 次</span></td>
+                    <td data-label="功德积分"><span style="color:#F59E0B;font-weight:700;">${u.points || 0} 分</span></td>
+                    <td data-label="操作管理" class="admin-actions-cell">
+                        <button class="admin-action-btn add-quota" data-uid="${uid}" title="加5次额度">➕ 加5次</button>
+                        <button class="admin-action-btn add-points" data-uid="${uid}" title="加50功德">✨ 加50分</button>
+                        <button class="admin-action-btn toggle-pro" data-uid="${uid}">${isPro ? '👑 降为普通' : '👑 升为PRO'}</button>
                     </td>
                 `;
 
                 tr.querySelector('.admin-role-select').onchange = async (e) => {
+                    if (window.Sound) window.Sound.playClick();
                     const role = e.target.value;
                     const res = await API.updateAdminUser(uid, { role, isPro: role === 'pro' });
-                    if (res.success) UI.showToast(`已更新角色为 ${role}`);
+                    if (res && res.success) {
+                        UI.showToast(`已更新角色为 ${role}`);
+                        UI.loadAdminDashboard();
+                    } else {
+                        UI.showToast(res?.error || '角色更新失败');
+                    }
                 };
 
                 tr.querySelector('.add-quota').onclick = async () => {
+                    if (window.Sound) window.Sound.playClick();
+                    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
                     const newTimes = (u.times !== undefined ? u.times : 3) + 5;
                     const res = await API.updateAdminUser(uid, { times: newTimes });
-                    if (res.success) {
-                        UI.showToast('额度增加成功');
+                    if (res && res.success) {
+                        UI.showToast(`✅ 用户额度已增至 ${newTimes} 次`);
                         UI.loadAdminDashboard();
+                    } else {
+                        UI.showToast(res?.error || '额度更新失败');
                     }
                 };
 
                 tr.querySelector('.add-points').onclick = async () => {
+                    if (window.Sound) window.Sound.playClick();
+                    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
                     const newPts = (u.points || 0) + 50;
                     const res = await API.updateAdminUser(uid, { points: newPts });
-                    if (res.success) {
-                        UI.showToast('功德积分增加成功');
+                    if (res && res.success) {
+                        UI.showToast(`✅ 用户功德积分已增至 ${newPts}`);
                         UI.loadAdminDashboard();
+                    } else {
+                        UI.showToast(res?.error || '积分更新失败');
                     }
                 };
 
                 tr.querySelector('.toggle-pro').onclick = async () => {
+                    if (window.Sound) window.Sound.playClick();
+                    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('heavy');
                     const newPro = !isPro;
                     const res = await API.updateAdminUser(uid, { isPro: newPro, role: newPro ? 'pro' : 'user' });
-                    if (res.success) {
-                        UI.showToast(newPro ? '已升级为 PRO 会员' : '已取消 PRO');
+                    if (res && res.success) {
+                        UI.showToast(newPro ? '👑 已成功升级为 PRO 会员' : '已取消 PRO 会员身份');
                         UI.loadAdminDashboard();
+                    } else {
+                        UI.showToast(res?.error || '会员权限更新失败');
                     }
                 };
 
