@@ -1137,19 +1137,19 @@
                             </div>
                         </div>
 
-                        <!-- 多途径全渠道分享按钮组 -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;">
-                            <button class="action-btn" id="modal-sys-share-btn" style="font-size: 12.5px; padding: 10px 6px; background: linear-gradient(135deg, #10B981, #059669); border-color: #34D399;">
-                                📤 全途径分享
+                        <!-- 多途径全渠道分享按钮组（高清对比度） -->
+                        <div class="share-modal-btn-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;">
+                            <button class="action-btn modal-share-action-btn" id="modal-sys-share-btn" style="font-size: 13px; font-weight: 800; padding: 12px 8px; background: #059669; color: #FFFFFF; border: 2px solid #34D399; box-shadow: 0 4px 14px rgba(5, 150, 105, 0.45);">
+                                📤 全途径分享图片
                             </button>
-                            <button class="action-btn" id="modal-tg-share-btn" style="font-size: 12.5px; padding: 10px 6px; background: linear-gradient(135deg, #2AABEE, #229ED9); border-color: #38BDF8;">
-                                ✈️ Telegram选人
+                            <button class="action-btn modal-share-action-btn" id="modal-tg-share-btn" style="font-size: 13px; font-weight: 800; padding: 12px 8px; background: #0284C7; color: #FFFFFF; border: 2px solid #38BDF8; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.45);">
+                                ✈️ Telegram选人发送
                             </button>
-                            <button class="action-btn" id="modal-copy-btn" style="font-size: 12.5px; padding: 10px 6px; background: linear-gradient(135deg, #8B5CF6, #6D28D9); border-color: #A78BFA;">
-                                📋 复制图片
+                            <button class="action-btn modal-share-action-btn" id="modal-copy-btn" style="font-size: 13px; font-weight: 800; padding: 12px 8px; background: #7C3AED; color: #FFFFFF; border: 2px solid #A78BFA; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.45);">
+                                📋 复制画卷图片
                             </button>
-                            <button class="action-btn" id="modal-download-btn" style="font-size: 12.5px; padding: 10px 6px; background: linear-gradient(135deg, #F59E0B, #D97706); border-color: #FBBF24;">
-                                💾 保存画卷
+                            <button class="action-btn modal-share-action-btn" id="modal-download-btn" style="font-size: 13px; font-weight: 800; padding: 12px 8px; background: #D97706; color: #FFFFFF; border: 2px solid #FCD34D; box-shadow: 0 4px 14px rgba(217, 119, 6, 0.45);">
+                                💾 保存画卷原图
                             </button>
                         </div>
                     </div>
@@ -1164,64 +1164,67 @@
                 if (e.target === modal) closeModal();
             };
 
-            // 1. 系统全途径原生分享（支持呼起微信、朋友圈、隔空投送、系统相册、小红书等）
+            // 1. 系统全途径分享（严格分享画卷截图图片文件，杜绝纯文字）
             const handleSysShare = async () => {
                 const tg = window.Telegram?.WebApp;
-                if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+                if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
 
-                if (navigator.share) {
-                    try {
-                        const res = await fetch(imgDataUrl);
-                        const blob = await res.blob();
-                        const file = new File([blob], `福缘画卷_${titleStr}.png`, { type: 'image/png' });
-                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                            await navigator.share({
-                                title: `福缘画卷 · ${titleStr}`,
-                                text: shareText,
-                                files: [file]
-                            });
-                            this.showToast('分享成功！');
-                            return;
-                        }
-                    } catch (e) {
-                        if (e.name !== 'AbortError') {
-                            console.warn('原生图片分享失败，降级文本分享:', e);
-                        } else {
-                            return; // 用户主动取消分享
-                        }
-                    }
-                }
+                try {
+                    const res = await fetch(imgDataUrl);
+                    const blob = await res.blob();
+                    const file = new File([blob], "福缘画卷_" + titleStr + ".png", { type: "image/png" });
 
-                // 降级：如果无法分享文件，尝试分享文本
-                if (navigator.share) {
-                    try {
+                    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
                         await navigator.share({
-                            title: `福缘画卷 · ${titleStr}`,
-                            text: shareText,
-                            url: window.location.href
+                            title: "福缘画卷 · " + titleStr,
+                            files: [file]
                         });
+                        this.showToast("✅ 画卷截图已成功调起系统分享！");
                         return;
-                    } catch (e) {}
+                    }
+                } catch (e) {
+                    if (e.name === "AbortError") return;
+                    console.warn("系统直接分享图片文件失败，自动复制画卷图片:", e);
                 }
 
-                // 降级：自动复制并提示
                 await handleCopyImg();
             };
 
-            // 2. Telegram 原生选人分享
-            const handleTgShare = () => {
+            // 2. Telegram 原生选人分享（上传并携带画卷截图公开图片链接）
+            const handleTgShare = async () => {
                 const tg = window.Telegram?.WebApp;
-                if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+                if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
 
-                const encodedText = encodeURIComponent(shareText);
-                const currentUrl = window.location.href;
-                const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodedText}`;
+                let targetShareUrl = imgDataUrl;
+
+                try {
+                    this.showLoading("正在生成画卷分享图片链接...");
+                    const upRes = await fetch(API_BASE + "/api/share/upload-scroll", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ image: imgDataUrl, title: titleStr })
+                    });
+                    const upData = await upRes.json();
+                    this.hideLoading();
+
+                    if (upData && upData.success && upData.imageUrl) {
+                        targetShareUrl = upData.imageUrl;
+                    }
+                } catch (err) {
+                    this.hideLoading();
+                    console.warn("上传画卷图失败，使用降级直链:", err);
+                }
+
+                const tgShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(targetShareUrl) + "&text=" + encodeURIComponent("🧧【福缘画卷截图】" + titleStr);
 
                 if (window.Telegram?.WebApp?.openTelegramLink) {
                     window.Telegram.WebApp.openTelegramLink(tgShareUrl);
+                } else if (window.Telegram?.WebApp?.openLink) {
+                    window.Telegram.WebApp.openLink(tgShareUrl);
                 } else {
-                    window.open(tgShareUrl, '_blank');
+                    window.open(tgShareUrl, "_blank");
                 }
+                this.showToast("已唤起 Telegram 选人发送画卷截图");
             };
 
             // 3. 复制画卷图片到剪贴板

@@ -2464,3 +2464,57 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ==========================================================
+   📤 福缘画卷高清分享按钮增强样式（超高对比度，清晰醒目）
+   ========================================================== */
+.share-btn {
+    flex: 1;
+    background: linear-gradient(135deg, #10B981, #047857) !important;
+    color: #FFFFFF !important;
+    border: 2px solid #34D399 !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.45) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
+}
+
+.share-btn:hover {
+    background: linear-gradient(135deg, #34D399, #059669) !important;
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6) !important;
+    transform: translateY(-2px);
+}
+
+.modal-share-action-btn {
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+}
+
+.modal-share-action-btn:hover, .modal-share-action-btn:active {
+    transform: translateY(-2px) scale(1.02);
+    filter: brightness(1.15);
+}
+
+.action-sheet-btn {
+    background: rgba(30, 41, 59, 0.95) !important;
+    border: 1.5px solid rgba(245, 158, 11, 0.5) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.action-sheet-btn span {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.action-sheet-btn:hover {
+    background: rgba(245, 158, 11, 0.3) !important;
+    border-color: #FBBF24 !important;
+    color: #FEF08A !important;
+}

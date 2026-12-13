@@ -1086,6 +1086,40 @@ app.get('/api/fortune/:type/:index', (req, res) => {
     });
 });
 
+
+// 接收画卷截图上传并生成公开可访问的图片URL
+const SCROLLS_DIR = path.join(__dirname, "public", "scrolls");
+if (!fs.existsSync(SCROLLS_DIR)) {
+    fs.mkdirSync(SCROLLS_DIR, { recursive: true });
+}
+
+app.post("/api/share/upload-scroll", express.json({ limit: "15mb" }), (req, res) => {
+    try {
+        const { image, title } = req.body || {};
+        if (!image || !image.startsWith("data:image/")) {
+            return res.status(400).json({ success: false, error: "缺少图片数据" });
+        }
+        const matches = image.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
+        if (!matches) {
+            return res.status(400).json({ success: false, error: "图片格式解析失败" });
+        }
+        const ext = matches[1] === "jpeg" ? "jpg" : "png";
+        const buffer = Buffer.from(matches[2], "base64");
+        const filename = `scroll_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+        const filepath = path.join(SCROLLS_DIR, filename);
+        fs.writeFileSync(filepath, buffer);
+
+        const protocol = req.headers["x-forwarded-proto"] || req.protocol || "http";
+        const host = req.headers["x-forwarded-host"] || req.get("host");
+        const imageUrl = `${protocol}://${host}/scrolls/${filename}`;
+
+        res.json({ success: true, imageUrl, filename });
+    } catch (err) {
+        console.error("保存画卷图片异常:", err);
+        res.status(500).json({ success: false, error: "保存画卷失败" });
+    }
+});
+
 // Health check endpoint for Render
 app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
