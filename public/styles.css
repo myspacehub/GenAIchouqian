@@ -314,14 +314,11 @@ body {
 
 /* 每一个环绕圆周的灵签节点 */
 .orbit-node {
-    position: absolute;
-    top: 50%;
-    left: 50%;
+    position: absolute !important;
+    transform: translate(-50%, -50%);
     width: 78px;
     height: 84px;
-    margin-top: -42px;
-    margin-left: -39px;
-    transform: translate(var(--node-tx, 0px), var(--node-ty, 0px));
+    margin: 0;
     border-radius: 18px;
     background: var(--card-brown-bg);
     border: 1.5px solid var(--card-brown-border);
@@ -373,7 +370,7 @@ body {
 
 /* 🌟 酷炫鼠标悬浮动效 (Hover Effects) */
 .orbit-node:hover {
-    transform: translate(var(--node-tx), var(--node-ty)) scale(1.18) !important;
+    transform: translate(-50%, -50%) scale(1.18) !important;
     background: var(--card-brown-hover);
     border-color: #F59E0B;
     box-shadow: 0 0 30px rgba(245, 158, 11, 0.6), 0 12px 35px rgba(0, 0, 0, 0.7);
@@ -400,10 +397,10 @@ body {
     position: absolute;
     top: 50%;
     left: 50%;
+    transform: translate(-50%, -50%);
     width: 114px;
     height: 114px;
-    margin-top: -57px;
-    margin-left: -57px;
+    margin: 0;
     border-radius: 50%;
     background: radial-gradient(circle, rgba(30, 20, 15, 0.95) 0%, rgba(10, 8, 12, 0.9) 100%);
     border: 2px solid rgba(245, 158, 11, 0.4);
@@ -417,7 +414,6 @@ body {
     z-index: 5;
     pointer-events: none;
     transition: all 0.3s ease;
-}
 }
 
 .taiji-core {
@@ -933,8 +929,8 @@ body {
     .orbit-node {
         width: 66px;
         height: 72px;
-        margin-top: -36px;
-        margin-left: -33px;
+        margin: 0;
+        transform: translate(-50%, -50%);
         border-radius: 14px;
     }
     .orbit-node .node-icon {
@@ -947,8 +943,8 @@ body {
     .orbit-center {
         width: 98px;
         height: 98px;
-        margin-top: -49px;
-        margin-left: -49px;
+        margin: 0;
+        transform: translate(-50%, -50%);
     }
     .orbit-center .taiji-symbol {
         font-size: 28px;
@@ -959,7 +955,6 @@ body {
     .center-tip-sub {
         font-size: 9px;
     }
-}
 }
 
 /* ==========================================================
@@ -1125,7 +1120,7 @@ body {
 }
 
 /* 按钮点击发光微波 */
-.draw-btn, .action-btn, .fortune-card-item, .orbit-node, .toggle-pill {
+.draw-btn, .action-btn, .fortune-card-item, .toggle-pill {
     position: relative;
     overflow: hidden;
 }
@@ -1205,6 +1200,7 @@ body {
 
 /* ⚙️ 管理员悬浮球 */
 .admin-float-btn {
+    display: none;
     position: fixed;
     bottom: 20px;
     right: 20px;
@@ -1516,3 +1512,16 @@ body {
     font-size: 12px;
 }
 
+
+/* 通用隐藏样式与管理后台显隐控制 */
+.hidden {
+    display: none !important;
+}
+
+.admin-view.hidden {
+    display: none !important;
+}
+
+.admin-tab-content.hidden {
+    display: none !important;
+}

@@ -60,24 +60,32 @@
         const remainingEl = document.getElementById('user-remaining-times');
         const pointsEl = document.getElementById('user-points');
         const proBadge = document.getElementById('user-pro-badge');
+        const adminBtn = document.getElementById('admin-float-btn');
 
         if (remainingEl) remainingEl.textContent = AppState.userTimes;
         if (pointsEl) pointsEl.textContent = AppState.userPoints;
 
+        const isAdmin = AppState.userRole === 'admin' || !!AppState.adminToken;
+
         if (proBadge) {
-            if (AppState.isPro) {
-                proBadge.textContent = 'PRO 尊享';
-                proBadge.className = 'status-badge pro';
-                proBadge.style.display = 'inline-block';
-            } else if (AppState.userRole === 'admin') {
+            if (AppState.userRole === 'admin') {
                 proBadge.textContent = 'ADMIN';
                 proBadge.className = 'status-badge admin';
+                proBadge.style.display = 'inline-block';
+            } else if (AppState.isPro) {
+                proBadge.textContent = 'PRO 尊享';
+                proBadge.className = 'status-badge pro';
                 proBadge.style.display = 'inline-block';
             } else {
                 proBadge.textContent = '普通居士';
                 proBadge.className = 'status-badge free';
                 proBadge.style.display = 'inline-block';
             }
+        }
+
+        // 仅对指定管理员或持有有效 Admin Token 的用户展示后台入口
+        if (adminBtn) {
+            adminBtn.style.display = isAdmin ? 'block' : 'none';
         }
     }
 
@@ -121,6 +129,7 @@
                     AppState.userTimes = u.times !== undefined ? u.times : 3;
                     AppState.userPoints = u.points || 0;
                     AppState.userRole = u.role || 'user';
+                    if (u.isAdmin) AppState.userRole = 'admin';
                     AppState.isPro = !!u.isPro;
                     AppState.proExpireAt = u.proExpireAt;
                     updateQuotaDisplay();
@@ -343,7 +352,7 @@
             }
         },
 
-        // ⭕ 需求1彻底修复：星盘围绕成圆，并保证随机打乱顺序
+        // ⭕ 需求1彻底修复：星盘围绕成圆，计算绝对中心半径，每次顺序随机打乱
         renderCircleOrbit(types) {
             const orbitRing = document.getElementById('orbit-ring');
             if (!orbitRing) return;
@@ -354,13 +363,14 @@
 
             const total = shuffledTypes.length;
             const isSmallScreen = window.innerWidth <= 440;
-            const radius = isSmallScreen ? 140 : 170;
+            // 确保自适应半径：小屏 126px，大屏 156px，与太极核心和外环完美留白不挤压
+            const radius = isSmallScreen ? 126 : 156;
 
             const hoverName = document.getElementById('center-hover-name');
             const hoverDesc = document.getElementById('center-hover-desc');
 
             shuffledTypes.forEach((type, index) => {
-                // 360 度圆周均匀分布
+                // 360 度圆周均匀分布，正上方为 -90deg
                 const angleDeg = (index / total) * 360 - 90;
                 const angleRad = (angleDeg * Math.PI) / 180;
                 const tx = Math.round(radius * Math.cos(angleRad));
@@ -369,9 +379,9 @@
                 const node = document.createElement('div');
                 node.className = `orbit-node${type.isPro ? ' pro-node' : ''}`;
                 node.dataset.type = type.id;
-                node.style.setProperty('--node-tx', `${tx}px`);
-                node.style.setProperty('--node-ty', `${ty}px`);
-                node.style.transform = `translate(${tx}px, ${ty}px)`;
+                // 直接计算绝对像素坐标放置，彻底根除 margin 叠加或 CSS 变量计算错位
+                node.style.left = `calc(50% + ${tx}px)`;
+                node.style.top = `calc(50% + ${ty}px)`;
 
                 node.innerHTML = `
                     <div class="node-icon">${type.icon}</div>
@@ -1281,8 +1291,10 @@
                 const res = await API.adminLogin(pwd);
                 if (res.success && res.token) {
                     AppState.adminToken = res.token;
+                    AppState.userRole = 'admin';
                     localStorage.setItem('ai_chouqian_admin_token', res.token);
                     if (errText) errText.textContent = '';
+                    updateQuotaDisplay();
                     UI.showToast('管理员验证成功');
                     UI.showAdminPanel();
                 } else {

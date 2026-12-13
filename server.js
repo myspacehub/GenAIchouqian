@@ -85,54 +85,34 @@ function initUsersFile() {
 }
 
 function getConfig() {
+    let cfg = null;
     try {
         if (fs.existsSync(CONFIG_FILE)) {
-            return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+            cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
         }
     } catch (e) {
         console.error('读取配置失败:', e.message);
     }
-    return {
-        adminConfig: { adminPassword: process.env.ADMIN_PASSWORD || 'admin888', adminTelegramIds: [] },
-        siteConfig: {
-            brandTitle: 'AI好签',
-            brandBadge: '2.0',
-            brandCrystal: '🔮',
-            subtitle: 'AI 智能解签 · 乾坤运转 · 诚心感应',
-            dailyFreeTimes: 3,
-            proDailyTimes: 20,
-            pointsPerDraw: 10,
-            pointsPerInterpretation: 20,
-            initialUserPoints: 50,
-            footerText: '☯️ 易道在心，福自我求 · 签诗旨在启迪慧思，顺应天时，行善必有余庆'
-        },
-        uiTexts: {
-            drawBtn: '🙏 诚心摇签',
-            bweiBtn: '🎲 诚心掷筊求印证',
-            skipBweiBtn: '直接恭阅签文 ⏩',
-            interpretBtn: '🔮 AI国学宗师深度解签',
-            reshuffleBtn: '🔄 重新摇签',
-            shareBtn: '📤 分享福缘',
-            homeBtn: '🏠 再请一签',
-            prayerText: '凝神聚气，摇动灵签，感召神机降临',
-            bweiTip: '周易民俗：得签后掷筊，一阴一阳获「圣筊」，方印证此签确为神意指引。'
-        },
-        fortuneTypeSettings: {
-            guanyin: { name: '观音灵签', isPro: false, enabled: true },
-            guandi: { name: '关帝灵签', isPro: false, enabled: true },
-            '月老': { name: '月老灵签', isPro: false, enabled: true },
-            '土地公': { name: '土地公灵签', isPro: false, enabled: true },
-            '黄大仙': { name: '黄大仙灵签', isPro: false, enabled: true },
-            wenchang: { name: '文昌签', isPro: true, enabled: true },
-            caishen: { name: '财神签', isPro: true, enabled: true },
-            taisui: { name: '太岁签', isPro: true, enabled: true }
-        },
-        starsPackages: [
-            { id: 'pro_month', name: '30天 PRO 尊享会员', stars: 50, type: 'pro', durationDays: 30, description: '解锁全部PRO专属签种、每日20次求签、AI宗师深度精批' },
-            { id: 'points_100', name: '100 功德积分', stars: 15, type: 'points', points: 100, description: '用于求签次数用尽后抵扣，单次仅耗10积分' },
-            { id: 'points_500', name: '500 功德积分 (热推超值)', stars: 50, type: 'points', points: 500, description: '超值加赠，畅解玄机，赠送优先推演通道' }
-        ]
-    };
+    if (!cfg) {
+        cfg = {
+            adminConfig: { adminPassword: 'admin888', adminTelegramIds: [] },
+            siteConfig: {},
+            uiTexts: {},
+            fortuneTypeSettings: {},
+            starsPackages: []
+        };
+    }
+    if (!cfg.adminConfig) cfg.adminConfig = { adminPassword: 'admin888', adminTelegramIds: [] };
+    
+    // 环境变量优先级更高
+    if (process.env.ADMIN_PASSWORD) {
+        cfg.adminConfig.adminPassword = process.env.ADMIN_PASSWORD;
+    }
+    if (process.env.TELEGRAM_ADMIN_IDS) {
+        const envIds = process.env.TELEGRAM_ADMIN_IDS.split(',').map(s => s.trim()).filter(Boolean);
+        cfg.adminConfig.adminTelegramIds = Array.from(new Set([...(cfg.adminConfig.adminTelegramIds || []), ...envIds]));
+    }
+    return cfg;
 }
 
 function saveConfig(cfg) {
@@ -332,12 +312,14 @@ app.all('/api/user/:userId', (req, res) => {
         } catch (e) {}
     }
     const user = getOrCreateUser(userId, tgUser);
+    const isAdmin = user.role === 'admin' || (config.adminConfig.adminTelegramIds && user.tgId && config.adminConfig.adminTelegramIds.includes(String(user.tgId)));
     res.json({
         success: true,
         user: {
             id: user.id,
-            role: user.role || 'user',
-            isPro: user.isPro || false,
+            role: isAdmin ? 'admin' : (user.role || 'user'),
+            isAdmin: !!isAdmin,
+            isPro: isAdmin ? true : (user.isPro || false),
             proExpireAt: user.proExpireAt || null,
             times: user.times,
             points: user.points || 0,
@@ -516,7 +498,11 @@ app.post('/api/admin/login', (req, res) => {
 });
 
 function verifyAdminAuth(req, res, next) {
-    const token = req.headers['authorization'] || req.headers['x-admin-token'];
+    let rawHeader = req.headers['authorization'] || req.headers['x-admin-token'] || '';
+    let token = rawHeader;
+    if (rawHeader.startsWith('Bearer ')) {
+        token = rawHeader.slice(7).trim();
+    }
     const config = getConfig();
     const adminPassword = config.adminConfig.adminPassword || 'admin888';
     const expectedToken = 'admin_tok_' + Buffer.from(adminPassword).toString('base64');
