@@ -1,99 +1,53 @@
-# AI灵签 - MiniMax AI 解签配置指南
+# MiniMax API 配置与模型使用说明
 
-## 功能说明
+本文档详细说明本项目中 MiniMax API 的配置方法与专业解签模型说明。
 
-AI灵签项目已集成 MiniMax 大模型来实现智能解签功能。当用户点击"解签"按钮时，系统会调用 MiniMax API 生成详细的解签内容。
+---
 
-## 获取 MiniMax API Key
+## 1. 获取 MiniMax API Key
 
-1. 访问 [MiniMax 开放平台](https://www.minimax.io/)
-2. 注册并登录账号
-3. 进入控制台创建 API Key
-4. 复制 API Key 并配置到环境中
+1. 访问 [MiniMax 开放平台](https://platform.minimaxi.com/ 或 https://www.minimax.io/) 注册并登录账号。
+2. 进入控制台 **"账户管理"** → **"API 密钥"**。
+3. 点击 **"创建新的 API Key"**，并妥善复制保存。
 
-## 配置方式
+---
 
-### 本地开发
+## 2. 环境变量配置
 
-1. 复制环境变量模板：
-```bash
-cp .env.example .env
+在项目根目录创建或编辑 `.env` 文件：
+
+```env
+# 必填：用于启动 AI 深度解签功能
+MINIMAX_API_KEY=eyJhbGciOi...你的密钥
+
+# 选填：解签大语言模型（推荐 MiniMax-Text-01 或 abab6.5s）
+MINIMAX_MODEL=MiniMax-Text-01
+
+# 选填：MiniMax API 请求地址
+MINIMAX_API_URL=https://api.minimax.io/v1/text/chatcompletion_v2
+
+# 选填：管理员接口 Token
+ADMIN_TOKEN=your_secure_admin_token
+
+# 选填：端口号
+PORT=3000
 ```
 
-2. 编辑 `.env` 文件，填入你的 MiniMax API Key：
-```
-MINIMAX_API_KEY=your_minimax_api_key_here
-```
+---
 
-3. 重启服务：
-```bash
-npm start
-```
+## 3. 专业解签提示词体系 (Prompt Engineering)
 
-### 部署到 Render
+本项目后端经过系统级优化，采用了国学宗师级的易学解析规范：
 
-1. 在 Render Dashboard 中设置环境变量：
-   - 进入你的 Web Service
-   - 点击 Environment 选项卡
-   - 添加 `MINIMAX_API_KEY` 环境变量，值为你从 MiniMax 获取的 API Key
-   - 点击 Save Changes
+- **System 角色设定**：精通《易经》象数、周易六十四卦卦变，以及传统道佛灵签规制的国学大师。
+- **输出格式规范**：输出严格的 JSON 结构，包含四维递进断语：
+  1. `shiYue`（诗意总评）：50-80字，点明吉凶走势与天时。
+  2. `xianJi`（仙机总断）：80-120字，功名、财帛、姻缘、疾厄、移徙行动指引。
+  3. `dianGu`（历史典故与喻意）：80-120字，典故来源与醒世寓意。
+  4. `interpretation`（玄机详断）：300-500字，针对用户求问（如事业、感情等）进行细致剖析，并提供修德改运良方。
 
-2. 重新部署（如果需要）
+---
 
-## 工作原理
+## 4. 容错与无密钥降级
 
-1. 用户抽签后，点击"解签"按钮
-2. 前端调用 `/api/interpret` 接口
-3. 后端将签文信息发送给 MiniMax API（模型：abab6.5s）
-4. MiniMax 生成详细的解签内容（诗曰、仙机、典故、详细解读）
-5. 前端显示 AI 生成的解签结果
-
-## 降级策略
-
-- 如果未配置 `MINIMAX_API_KEY`，系统会使用签库中预存的解签内容
-- 如果 MiniMax API 调用失败，系统会自动降级到预存内容
-- 用户体验不会受到影响
-
-## API 接口
-
-### POST /api/interpret
-
-请求体：
-```json
-{
-  "fortune": {
-    "type": "guanyin",
-    "index": 1,
-    "title": "第一签",
-    "level": "上上",
-    "poem": "签诗内容..."
-  },
-  "userQuestion": "可选的用户求问内容"
-}
-```
-
-响应：
-```json
-{
-  "success": true,
-  "useAI": true,
-  "interpretation": {
-    "shiYue": "诗曰内容",
-    "xianJi": "仙机内容",
-    "dianGu": "典故内容",
-    "interpretation": "详细解签内容"
-  }
-}
-```
-
-## 模型说明
-
-- **模型**：abab6.5s（MiniMax 推荐模型）
-- **温度**：0.7（适中创造力）
-- **最大 Token**：1024
-
-## 安全提示
-
-⚠️ 请勿将 API Key 提交到 Git 仓库！
-- `.env` 文件已添加到 `.gitignore`
-- Render 环境变量应设置为 `sync: false`
+即使未配置 `MINIMAX_API_KEY` 或网络临时抖动，系统亦会自动平滑降级，返回经过清洗的内置传统古传秘典签解，保障线上用户业务永远不中断。

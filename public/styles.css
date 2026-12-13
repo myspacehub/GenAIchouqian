@@ -1,14 +1,18 @@
 /* ========================================
    东方玄学 - Telegram Mini App Styles
+   传统国风美学 (朱砂、赤金、黛蓝)
    ======================================== */
 
 :root {
     --primary-gold: #D4AF37;
+    --gold-light: #F9E79F;
     --deep-red: #8B0000;
-    --dark-bg: #1a1a2e;
-    --card-bg: rgba(255, 255, 255, 0.95);
-    --text-primary: #333;
-    --text-secondary: #666;
+    --cinnabar: #C0392B;
+    --dark-bg: #111827;
+    --card-bg: rgba(255, 255, 255, 0.96);
+    --text-primary: #1F2937;
+    --text-secondary: #4B5563;
+    --accent-jade: #2E7D32;
 }
 
 * {
@@ -18,64 +22,78 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    font-family: -apple-system, BlinkMacSystemFont, 'Noto Serif SC', 'Songti SC', 'STSong', serif, sans-serif;
+    background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 60%, #030712 100%);
     color: var(--text-primary);
     min-height: 100vh;
     overflow-x: hidden;
 }
 
-/* Telegram WebApp Theme Variables */
-.tg-theme-bg-color {
-    background: var(--dark-bg);
-}
-
-.tg-theme-text-color {
-    color: #fff;
-}
-
-/* App Container */
 .app-container {
-    max-width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
     min-height: 100vh;
-    padding: 20px;
+    padding: 16px 14px 40px;
     position: relative;
 }
 
 /* Header */
 .app-header {
     text-align: center;
-    padding: 20px 0 30px;
-    background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(139, 0, 0, 0.1));
-    border-radius: 20px;
+    padding: 20px 14px;
+    background: linear-gradient(145deg, rgba(212, 175, 55, 0.12), rgba(139, 0, 0, 0.2));
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 16px;
     margin-bottom: 20px;
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.header-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: rgba(212, 175, 55, 0.18);
+    color: var(--gold-light);
+    font-size: 13px;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
 }
 
 .app-header h1 {
-    font-size: 32px;
-    color: #E040FB;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-    margin-bottom: 10px;
+    font-size: 26px;
+    color: #F8FAFC;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    text-shadow: 0 2px 10px rgba(212, 175, 55, 0.4);
 }
 
 .app-header .subtitle {
-    font-size: 16px;
-    color: rgba(255, 255, 255, 0.8);
-    font-family: "Times New Roman", serif;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.75);
+    letter-spacing: 0.5px;
 }
 
-.app-header .description {
-    font-size: 14px;
-    color: #FFD700;
-    margin-top: 5px;
-    font-style: italic;
+.user-quota-bar {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--gold-light);
+    background: rgba(0, 0, 0, 0.25);
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 12px;
+}
+
+.user-quota-bar strong {
+    color: #FBBF24;
+    font-size: 16px;
 }
 
 /* Screens */
 .screen {
     display: none;
-    animation: fadeIn 0.5s ease-in;
+    animation: fadeIn 0.4s ease-in-out;
 }
 
 .screen.active {
@@ -85,7 +103,7 @@ body {
 @keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(12px);
     }
     to {
         opacity: 1;
@@ -93,342 +111,433 @@ body {
     }
 }
 
-/* Selection Screen */
-#selection-screen h2 {
-    color: var(--primary-gold);
+.section-heading {
     text-align: center;
-    font-size: 24px;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
+.section-heading h2 {
+    color: var(--gold-light);
+    font-size: 19px;
+    letter-spacing: 1px;
+}
+
+.section-heading .section-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-top: 4px;
+}
+
+/* Fortune Grid */
 .fortune-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 16px;
-    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .fortune-card {
     background: var(--card-bg);
-    border-radius: 16px;
-    padding: 20px;
-    text-align: center;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 14px;
+    padding: 16px;
     cursor: pointer;
-    transition: all 0.3s ease;
-    border: 2px solid transparent;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
-.fortune-card:hover {
-    transform: translateY(-5px);
-    border-color: var(--primary-gold);
-    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.3);
-}
-
-.fortune-card:active {
+.fortune-card:hover, .fortune-card:active {
     transform: translateY(-2px);
+    border-color: var(--primary-gold);
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.2);
+}
+
+.fortune-card .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
 }
 
 .fortune-card .icon {
-    font-size: 48px;
-    margin-bottom: 12px;
+    font-size: 26px;
+}
+
+.fortune-card .count-tag {
+    font-size: 12px;
+    color: var(--cinnabar);
+    background: rgba(192, 57, 43, 0.1);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 600;
 }
 
 .fortune-card .name {
     font-size: 18px;
     font-weight: bold;
-    color: var(--deep-red);
-    margin-bottom: 8px;
+    color: #7F1D1D;
+    letter-spacing: 1px;
 }
 
 .fortune-card .desc {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-secondary);
-    line-height: 1.4;
+    line-height: 1.5;
+    margin-top: 4px;
 }
 
 /* Drawing Screen */
 .drawing-container {
+    background: var(--card-bg);
+    border-radius: 18px;
+    padding: 24px 18px;
     text-align: center;
-    padding: 40px 20px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(212, 175, 55, 0.5);
+}
+
+.altar-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    background: #FEF3C7;
+    color: #92400E;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #FCD34D;
 }
 
 .shake-icon {
-    font-size: 64px;
-    animation: breathe 2s ease-in-out infinite;
-}
-
-@keyframes breathe {
-    0%, 100% {
-        transform: scale(1);
-        opacity: 0.8;
-    }
-    50% {
-        transform: scale(1.1);
-        opacity: 1;
-    }
+    font-size: 36px;
+    margin: 8px 0;
 }
 
 .fortune-tube {
-    display: inline-block;
-    margin: 30px 0;
-    animation: sway 3s ease-in-out infinite;
-}
-
-@keyframes sway {
-    0%, 100% {
-        transform: rotate(-5deg);
-    }
-    50% {
-        transform: rotate(5deg);
-    }
-}
-
-.tube-body {
-    width: 100px;
-    height: 200px;
-    background: linear-gradient(180deg, #8B4513, #654321);
-    border-radius: 10px 10px 20px 20px;
+    width: 110px;
+    height: 170px;
+    margin: 10px auto 20px;
+    background: linear-gradient(135deg, #B91C1C, #7F1D1D);
+    border-radius: 20px 20px 28px 28px;
+    border: 3px solid #F59E0B;
+    box-shadow: 0 8px 25px rgba(185, 28, 28, 0.4), inset 0 2px 8px rgba(255, 255, 255, 0.3);
     position: relative;
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
-    border: 3px solid var(--primary-gold);
-}
-
-.tube-ornament {
-    position: absolute;
-    top: -15px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .tube-stick {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 40px;
-    opacity: 0.6;
+    font-size: 42px;
+}
+
+.shaking .fortune-tube {
+    animation: tubeVibrate 0.15s infinite;
+}
+
+@keyframes tubeVibrate {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-4px, 3px) rotate(-5deg); }
+    50% { transform: translate(3px, -4px) rotate(4deg); }
+    75% { transform: translate(-3px, -2px) rotate(-3deg); }
+    100% { transform: translate(4px, 2px) rotate(3deg); }
+}
+
+.question-input-wrapper {
+    margin: 16px 0;
+    text-align: left;
+}
+
+.question-input-wrapper label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    color: #374151;
+    margin-bottom: 6px;
+}
+
+.question-input-wrapper input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #D1D5DB;
+    border-radius: 10px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.question-input-wrapper input:focus {
+    border-color: #B91C1C;
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
 }
 
 .prayer-text {
-    color: rgba(255, 255, 255, 0.9);
-    font-size: 18px;
-    margin: 20px 0;
-    font-style: italic;
+    font-size: 14px;
+    color: #4B5563;
+    margin-bottom: 18px;
 }
 
 .draw-btn {
-    background: linear-gradient(135deg, var(--primary-gold), #B8860B);
-    color: white;
+    width: 100%;
+    padding: 14px;
     border: none;
-    padding: 15px 40px;
-    font-size: 18px;
-    border-radius: 30px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #DC2626, #991B1B);
+    color: #FFF;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 2px;
     cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
-}
-
-.draw-btn:hover {
-    transform: scale(1.05);
-    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.6);
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+    transition: transform 0.15s;
 }
 
 .draw-btn:active {
     transform: scale(0.98);
 }
 
-.draw-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+.text-btn {
+    margin-top: 10px;
+    background: none;
+    border: none;
+    color: #6B7280;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: underline;
 }
 
-/* Drawing Animation */
-.shaking .fortune-tube {
-    animation: shake 0.5s ease-in-out infinite;
-}
-
-@keyframes shake {
-    0%, 100% {
-        transform: rotate(-15deg) translateX(-5px);
-    }
-    25% {
-        transform: rotate(15deg) translateX(5px);
-    }
-    50% {
-        transform: rotate(-10deg) translateX(-5px);
-    }
-    75% {
-        transform: rotate(10deg) translateX(5px);
-    }
-}
-
-/* Result Screen */
-.result-container {
-    text-align: center;
-    padding: 30px 20px;
+/* 掷筊界面 */
+.bwei-container {
     background: var(--card-bg);
-    border-radius: 20px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+    border-radius: 18px;
+    padding: 24px 18px;
+    text-align: center;
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+.bwei-header h3 {
+    color: #7F1D1D;
+    font-size: 20px;
+    margin-bottom: 6px;
+}
+
+.bwei-tip {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.bwei-display {
+    margin: 24px 0;
+    padding: 20px 10px;
+    background: #FFFBEB;
+    border-radius: 14px;
+    border: 1px dashed #D97706;
+}
+
+.bwei-blocks {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-bottom: 14px;
+}
+
+.bwei-block {
+    width: 70px;
+    height: 70px;
+    line-height: 70px;
+    border-radius: 50% 10% 50% 10%;
+    background: linear-gradient(135deg, #B45309, #78350F);
+    color: #FEF3C7;
+    font-size: 15px;
+    font-weight: bold;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    transition: transform 0.3s;
+}
+
+.bwei-right {
+    border-radius: 10% 50% 10% 50%;
+}
+
+.bwei-blocks.flipping .bwei-block {
+    animation: bweiSpin 0.6s infinite ease-in-out;
+}
+
+@keyframes bweiSpin {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.15); }
+    100% { transform: rotate(360deg) scale(1); }
+}
+
+.bwei-verdict {
+    font-size: 20px;
+    font-weight: bold;
+    color: #991B1B;
+    margin-bottom: 6px;
+}
+
+.bwei-desc {
+    font-size: 13px;
+    color: #6B7280;
+}
+
+.bwei-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bwei-btn {
+    background: linear-gradient(135deg, #D97706, #B45309);
+    color: #FFF;
+}
+
+.direct-view-btn {
+    background: #E5E7EB;
+    color: #374151;
+}
+
+/* Result & Interpretation */
+.result-container, .interpretation-container {
+    background: var(--card-bg);
+    border-radius: 18px;
+    padding: 24px 18px;
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
 }
 
 .fortune-badge {
     display: inline-block;
-    padding: 8px 20px;
-    border-radius: 20px;
-    font-size: 16px;
+    padding: 4px 14px;
+    border-radius: 8px;
+    font-size: 14px;
     font-weight: bold;
-    margin-bottom: 20px;
+    color: #FFF;
+    margin-bottom: 12px;
 }
 
-.fortune-badge.level-upper {
-    background: linear-gradient(135deg, #FFD700, #FFA500);
-    color: #333;
-}
-
-.fortune-badge.level-mid {
-    background: linear-gradient(135deg, #87CEEB, #4169E1);
-    color: white;
-}
-
-.fortune-badge.level-lower {
-    background: linear-gradient(135deg, #D3D3D3, #808080);
-    color: white;
-}
+.level-upper { background: #B91C1C; }
+.level-mid { background: #D97706; }
+.level-lower { background: #4B5563; }
 
 .fortune-title {
     font-size: 24px;
-    color: var(--deep-red);
-    margin-bottom: 20px;
-    font-weight: bold;
+    color: #111827;
+    margin-bottom: 16px;
+    text-align: center;
+    letter-spacing: 1px;
 }
 
 .fortune-poem {
-    font-family: "Times New Roman", serif;
     font-size: 18px;
-    color: var(--text-primary);
-    line-height: 1.8;
+    line-height: 2;
+    text-align: center;
     white-space: pre-line;
-    padding: 20px;
-    background: rgba(212, 175, 55, 0.1);
-    border-radius: 10px;
-    border-left: 4px solid var(--primary-gold);
-    margin-bottom: 30px;
+    color: #1F2937;
+    background: #FFFBEB;
+    padding: 20px 14px;
+    border-radius: 12px;
+    border-left: 4px solid #D4AF37;
+    margin-bottom: 16px;
+    font-weight: 500;
+}
+
+.bwei-status-tag {
+    text-align: center;
+    font-size: 13px;
+    color: #047857;
+    margin-bottom: 20px;
+    font-weight: 500;
 }
 
 .fortune-actions {
     display: flex;
-    gap: 15px;
-    justify-content: center;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .action-btn {
-    padding: 12px 25px;
-    font-size: 16px;
+    padding: 13px 18px;
+    border-radius: 12px;
     border: none;
-    border-radius: 25px;
+    font-size: 16px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.3s ease;
-    flex: 1;
-    min-width: 140px;
-}
-
-.interpret-btn {
-    background: linear-gradient(135deg, var(--deep-red), #A52A2A);
-    color: white;
-    box-shadow: 0 4px 15px rgba(139, 0, 0, 0.4);
-}
-
-.reshuffle-btn {
-    background: linear-gradient(135deg, #4A90E2, #357ABD);
-    color: white;
-    box-shadow: 0 4px 15px rgba(74, 144, 226, 0.4);
-}
-
-.action-btn:hover {
-    transform: translateY(-3px);
+    transition: transform 0.15s, opacity 0.15s;
 }
 
 .action-btn:active {
-    transform: translateY(-1px);
+    transform: scale(0.98);
 }
 
-/* Interpretation Screen */
-.interpretation-container {
-    background: var(--card-bg);
-    border-radius: 20px;
-    padding: 25px 20px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+.interpret-btn {
+    background: linear-gradient(135deg, #4F46E5, #3730A3);
+    color: #FFF;
+    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+}
+
+.reshuffle-btn {
+    background: #F3F4F6;
+    color: #374151;
+}
+
+/* 解签详情卡片 */
+.inter-header {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.fortune-title-inline {
+    font-size: 20px;
+    font-weight: bold;
+    color: #111827;
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.inter-card {
+    background: #FAFAFA;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+
+.inter-card.highlight {
+    background: #FEF2F2;
+    border: 1.5px solid #F87171;
 }
 
 .section-title {
-    color: var(--deep-red);
-    font-size: 20px;
-    margin: 20px 0 10px;
-    text-align: center;
+    font-size: 15px;
+    color: #991B1B;
+    font-weight: bold;
+    margin-bottom: 8px;
 }
 
-.section-title:first-child {
-    margin-top: 0;
-}
-
-.poem-box,
-.shi-yue-box,
-.xian-ji-box,
-.dian-gu-box,
-.interpretation-box {
-    font-family: "Times New Roman", serif;
-    line-height: 1.8;
-    padding: 15px 20px;
-    background: rgba(212, 175, 55, 0.05);
-    border-radius: 12px;
-    margin-bottom: 15px;
-    border-left: 4px solid var(--primary-gold);
-}
-
-.poem-box {
-    font-size: 18px;
+.poem-box, .shi-yue-box, .xian-ji-box, .dian-gu-box, .interpretation-box {
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: #374151;
     white-space: pre-line;
-}
-
-.shi-yue-box,
-.xian-ji-box {
-    font-size: 16px;
-    color: var(--text-primary);
-}
-
-.dian-gu-box {
-    font-size: 14px;
-    color: var(--text-secondary);
-}
-
-.interpretation-box {
-    font-size: 16px;
-    color: var(--text-primary);
-    background: rgba(139, 0, 0, 0.05);
-    border-left-color: var(--deep-red);
 }
 
 .action-buttons {
     display: flex;
-    gap: 12px;
-    margin-top: 25px;
-    justify-content: center;
-    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
 }
 
 .share-btn {
-    background: linear-gradient(135deg, #25D366, #128C7E);
-    color: white;
-    box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4);
+    flex: 1;
+    background: linear-gradient(135deg, #059669, #047857);
+    color: #FFF;
 }
 
 .home-btn {
-    background: linear-gradient(135deg, var(--primary-gold), #B8860B);
-    color: white;
-    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+    flex: 1;
+    background: linear-gradient(135deg, #D97706, #B45309);
+    color: #FFF;
 }
 
 /* Loading Overlay */
@@ -436,106 +545,42 @@ body {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.8);
+    width: 100vw;
+    height: 100vh;
+    background: rgba(3, 7, 18, 0.85);
     display: none;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    flex-direction: column;
-    z-index: 1000;
-    backdrop-filter: blur(5px);
+    z-index: 9999;
+    backdrop-filter: blur(6px);
 }
 
 .loading-overlay.active {
     display: flex;
 }
 
-.loading-spinner {
-    font-size: 64px;
-    animation: spin 2s linear infinite;
+.spinner {
+    font-size: 42px;
+    animation: rotateSpin 1.2s infinite linear;
+    margin-bottom: 12px;
 }
 
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+@keyframes rotateSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
 }
 
 .loading-overlay p {
-    color: white;
-    font-size: 18px;
-    margin-top: 20px;
+    color: #F8FAFC;
+    font-size: 15px;
+    letter-spacing: 1px;
 }
 
-/* Responsive Design */
-@media (max-width: 480px) {
-    .app-container {
-        padding: 15px;
-    }
-
-    .app-header h1 {
-        font-size: 28px;
-    }
-
-    .fortune-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 12px;
-    }
-
-    .fortune-card {
-        padding: 15px;
-    }
-
-    .fortune-card .icon {
-        font-size: 40px;
-    }
-
-    .tube-body {
-        width: 80px;
-        height: 160px;
-    }
-
-    .action-btn {
-        min-width: 120px;
-        padding: 10px 20px;
-        font-size: 14px;
-    }
-}
-
-/* Animations */
-.fade-in {
-    animation: fadeIn 0.5s ease-in;
-}
-
-.slide-up {
-    animation: slideUp 0.5s ease-out;
-}
-
-@keyframes slideUp {
-    from {
-        opacity: 0;
-        transform: translateY(50px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Pulse Effect */
-.pulse {
-    animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-    0%, 100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.5;
-    }
+.app-footer {
+    text-align: center;
+    margin-top: 30px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    line-height: 1.6;
 }

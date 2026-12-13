@@ -4,23 +4,21 @@ const fs = require('fs');
 
 // MiniMax API 配置
 const MINIMAX_API_KEY = process.env.MINIMAX_API_KEY || '';
-const MINIMAX_API_URL = 'https://api.minimax.io/v1/text/chatcompletion_v2';
-
-// 缓存管理 - 确保每次解签都是新鲜的
-const interpretationCache = new Map();
-
-function getCacheKey(fortune) {
-    return `${fortune.type}-${fortune.index}`;
-}
+const MINIMAX_API_URL = process.env.MINIMAX_API_URL || 'https://api.minimax.io/v1/text/chatcompletion_v2';
+const MINIMAX_MODEL = process.env.MINIMAX_MODEL || 'MiniMax-Text-01';
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 
 const app = express();
-// Use PORT from environment (Render sets this automatically)
 const PORT = process.env.PORT || 3000;
 
-// Enable CORS for Telegram
+// Enable CORS for Telegram and general WebApp access
 app.use((req, res, next) => {
     res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') {
+        return res.sendStatus(200);
+    }
     next();
 });
 
@@ -36,44 +34,47 @@ app.get('/', (req, res) => {
 });
 
 // ========================================
-// 用户数据管理
+// 用户数据管理与安全写入
 // ========================================
 
 const USERS_FILE = path.join(__dirname, 'data', 'users.json');
 
-// 确保 data 目录存在
 if (!fs.existsSync(path.dirname(USERS_FILE))) {
     fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
 }
 
-// 初始化用户数据文件
 function initUsersFile() {
     if (!fs.existsSync(USERS_FILE)) {
-        fs.writeFileSync(USERS_FILE, JSON.stringify({ users: {}, defaultTimes: 3 }, null, 2));
+        fs.writeFileSync(USERS_FILE, JSON.stringify({ users: {}, defaultTimes: 3 }, null, 2), 'utf8');
     }
 }
 
-// 读取用户数据
 function getUsersData() {
     initUsersFile();
     try {
-        return JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+        const content = fs.readFileSync(USERS_FILE, 'utf8');
+        return JSON.parse(content);
     } catch (e) {
+        console.error('读取用户数据异常，使用兜底结构:', e.message);
         return { users: {}, defaultTimes: 3 };
     }
 }
 
-// 保存用户数据
 function saveUsersData(data) {
-    fs.writeFileSync(USERS_FILE, JSON.stringify(data, null, 2));
+    try {
+        const tmpFile = `${USERS_FILE}.tmp.${Date.now()}`;
+        fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf8');
+        fs.renameSync(tmpFile, USERS_FILE);
+    } catch (e) {
+        console.error('保存用户数据失败:', e.message);
+    }
 }
 
-// 获取或创建用户
 function getOrCreateUser(userId) {
     const data = getUsersData();
     if (!data.users[userId]) {
         data.users[userId] = {
-            times: data.defaultTimes,
+            times: typeof data.defaultTimes === 'number' ? data.defaultTimes : 3,
             createdAt: new Date().toISOString(),
             lastDrawAt: null
         };
@@ -82,26 +83,53 @@ function getOrCreateUser(userId) {
     return data.users[userId];
 }
 
-// 更新用户次数
-function updateUserTimes(userId, times) {
-    const data = getUsersData();
-    if (data.users[userId]) {
-        data.users[userId].times = times;
-        saveUsersData(data);
-        return true;
-    }
-    return false;
+// 签种类型规范与中文别名双向映射表
+const FORTUNE_KEY_MAP = {
+    'guanyin': 'guanyin',
+    '观音': 'guanyin',
+    '观音灵签': 'guanyin',
+    'guandi': 'guandi',
+    '关帝': 'guandi',
+    '关公': 'guandi',
+    '关帝灵签': 'guandi',
+    'yuelao': '月老',
+    '月老': '月老',
+    '月老灵签': '月老',
+    'tudigong': '土地公',
+    '土地公': '土地公',
+    '土地公灵签': '土地公',
+    'huangdaxian': '黄大仙',
+    '黄大仙': '黄大仙',
+    '黄大仙灵签': '黄大仙'
+};
+
+const FORTUNE_NAME_MAP = {
+    'guanyin': '观音灵签',
+    'guandi': '关帝灵签',
+    '月老': '月老灵签',
+    'yuelao': '月老灵签',
+    '土地公': '土地公灵签',
+    'tudigong': '土地公灵签',
+    '黄大仙': '黄大仙灵签',
+    'huangdaxian': '黄大仙灵签'
+};
+
+function resolveFortuneKey(fortunes, requestedType) {
+    if (!requestedType) return null;
+    const decoded = decodeURIComponent(requestedType);
+    if (fortunes[decoded]) return decoded;
+    const mapped = FORTUNE_KEY_MAP[decoded] || FORTUNE_KEY_MAP[decoded.toLowerCase()];
+    if (mapped && fortunes[mapped]) return mapped;
+    return null;
 }
 
 // ========================================
-// 用户次数 API
+// 用户抽签次数 API
 // ========================================
 
-// API: 获取用户抽签次数
 app.get('/api/user/:userId/times', (req, res) => {
     const userId = req.params.userId;
     const user = getOrCreateUser(userId);
-    
     res.json({
         success: true,
         times: user.times,
@@ -109,34 +137,31 @@ app.get('/api/user/:userId/times', (req, res) => {
     });
 });
 
-// API: 使用抽签次数
 app.post('/api/user/:userId/draw', (req, res) => {
     const userId = req.params.userId;
     const data = getUsersData();
-    
     let user = data.users[userId];
     if (!user) {
         user = {
-            times: data.defaultTimes,
+            times: typeof data.defaultTimes === 'number' ? data.defaultTimes : 3,
             createdAt: new Date().toISOString(),
             lastDrawAt: null
         };
         data.users[userId] = user;
     }
-    
+
     if (user.times <= 0) {
         return res.json({
             success: false,
-            error: '抽签次数已用完',
+            error: '今日诚心求签次数已满，欲再占需等心静神定',
             times: 0
         });
     }
-    
-    // 扣除次数
+
     user.times -= 1;
     user.lastDrawAt = new Date().toISOString();
     saveUsersData(data);
-    
+
     res.json({
         success: true,
         times: user.times,
@@ -145,20 +170,66 @@ app.post('/api/user/:userId/draw', (req, res) => {
 });
 
 // ========================================
-// Admin 管理面板 API
+// 掷筊验签 API（传统民俗仪轨求圣筊）
+// ========================================
+// 传统掷筊：两面为阴（凸），两面为阳（平）
+// 圣筊（一阴一阳）：神明允准、所求吉兆（约50%概率）
+// 笑筊（两阳面）：神明微笑不语、吉凶未明或求问不清（约25%概率）
+// 阴筊/哭筊（两阴面）：神明不允、时机未至、宜守旧谨慎（约25%概率）
+app.post('/api/bwa-bwei', (req, res) => {
+    const r1 = Math.random() < 0.5 ? 'yang' : 'yin';
+    const r2 = Math.random() < 0.5 ? 'yang' : 'yin';
+    let result = '';
+    let description = '';
+    let isGranted = false;
+
+    if (r1 !== r2) {
+        result = '圣筊';
+        description = '一阴一阳，神灵感应，允纳所求。此签真确！';
+        isGranted = true;
+    } else if (r1 === 'yang' && r2 === 'yang') {
+        result = '笑筊';
+        description = '双阳朝天，神明笑而不答，所求尚在两可之间，或心思未定。';
+        isGranted = false;
+    } else {
+        result = '阴筊';
+        description = '双阴朝地，神明示警不允，当前不可妄动，宜守正修德。';
+        isGranted = false;
+    }
+
+    res.json({
+        success: true,
+        result,
+        description,
+        isGranted,
+        details: [r1, r2]
+    });
+});
+
+// ========================================
+// Admin 管理面板 API（附带简易鉴权保护）
 // ========================================
 
-// API: 获取所有用户
-app.get('/api/admin/users', (req, res) => {
+function checkAdminAuth(req, res, next) {
+    if (!ADMIN_TOKEN) {
+        return next(); // 未设 ADMIN_TOKEN 时保持向后兼容
+    }
+    const token = req.headers['authorization'] || req.query.token;
+    if (token === ADMIN_TOKEN || token === `Bearer ${ADMIN_TOKEN}`) {
+        return next();
+    }
+    return res.status(401).json({ success: false, error: '未授权：请提供有效的管理令牌' });
+}
+
+app.get('/api/admin/users', checkAdminAuth, (req, res) => {
     const data = getUsersData();
-    
     const usersList = Object.entries(data.users).map(([id, info]) => ({
         userId: id,
         times: info.times,
         createdAt: info.createdAt,
         lastDrawAt: info.lastDrawAt
     }));
-    
+
     res.json({
         success: true,
         users: usersList,
@@ -167,54 +238,48 @@ app.get('/api/admin/users', (req, res) => {
     });
 });
 
-// API: 设置用户抽签次数
-app.post('/api/admin/user/:userId/times', (req, res) => {
+app.post('/api/admin/user/:userId/times', checkAdminAuth, (req, res) => {
     const userId = req.params.userId;
     const { times } = req.body;
-    
+
     if (typeof times !== 'number' || times < 0) {
         return res.status(400).json({
             success: false,
             error: '次数必须是大于等于0的数字'
         });
     }
-    
+
     const data = getUsersData();
-    
     if (!data.users[userId]) {
         data.users[userId] = {
-            times: times,
+            times,
             createdAt: new Date().toISOString(),
             lastDrawAt: null
         };
     } else {
         data.users[userId].times = times;
     }
-    
+
     saveUsersData(data);
-    
     res.json({
         success: true,
-        userId: userId,
+        userId,
         times: data.users[userId].times
     });
 });
 
-// API: 设置默认抽签次数
-app.post('/api/admin/default-times', (req, res) => {
+app.post('/api/admin/default-times', checkAdminAuth, (req, res) => {
     const { times } = req.body;
-    
     if (typeof times !== 'number' || times < 0) {
         return res.status(400).json({
             success: false,
             error: '次数必须是大于等于0的数字'
         });
     }
-    
+
     const data = getUsersData();
     data.defaultTimes = times;
     saveUsersData(data);
-    
     res.json({
         success: true,
         defaultTimes: times
@@ -222,7 +287,7 @@ app.post('/api/admin/default-times', (req, res) => {
 });
 
 // ========================================
-// MiniMax AI 解签功能
+// MiniMax AI 专业易学解签系统
 // ========================================
 
 async function generateInterpretation(fortune, userQuestion = '') {
@@ -230,30 +295,30 @@ async function generateInterpretation(fortune, userQuestion = '') {
         return null;
     }
 
-    const fortuneTypeNames = {
-        'guanyin': '观音灵签',
-        'guandi': '关帝灵签',
-        '月老': '月老灵签',
-        '土地公': '土地公灵签',
-        '黄大仙': '黄大仙灵签'
-    };
+    const typeName = FORTUNE_NAME_MAP[fortune.type] || fortune.type;
 
-    const typeName = fortuneTypeNames[fortune.type] || fortune.type;
+    const systemPrompt = `你是一位精通易经象数、周易六十四卦、传统道佛灵签规制（观音灵签、关帝灵签、月老灵签、土地公灵签、黄大仙灵签）的国学宗师与资深解签大师。
+解签风格要求：
+1. 语言典雅庄重、蕴含传统智慧与禅机哲理，既符合古法灵签断案规范，又能结合现代人生处境给出中肯、积极、温和的化解指引。
+2. 严禁敷衍和生硬占位词，对所问事项进行深入的易理推演（顺应天时、地理、人和）。
+3. 严格按照指定的 JSON 结构输出，不可包含任何外部多余说明或 markdown 代码块标签。`;
 
-    const prompt = `你是东方玄学大师，擅长解签。请为以下${typeName}进行详细解读：
+    const userPrompt = `请为求签缘主解签：
+【签种】：${typeName}
+【签位】：${fortune.title || `第${fortune.index}签`}
+【吉凶】：${fortune.level || '中吉'}
+【签诗原文】：${fortune.poem || '签诗流转，天机自现'}
+${fortune.shiYue && fortune.shiYue !== '（无）' ? `【原诗曰】：${fortune.shiYue}` : ''}
+${fortune.xianJi && fortune.xianJi !== '（无）' ? `【原仙机】：${fortune.xianJi}` : ''}
+${fortune.dianGu && fortune.dianGu !== '（无）' ? `【原典故】：${fortune.dianGu}` : ''}
+${userQuestion ? `【缘主心诚所求】：${userQuestion}` : '【缘主心诚所求】：未指定具体事项，求问整体近况运势与吉凶福祸'}
 
-签号：第${fortune.index}签
-签名：${fortune.title}
-签级：${fortune.level}
-签诗：${fortune.poem}
-${userQuestion ? `用户求问：${userQuestion}` : ''}
-
-请从以下几个方面进行解读（输出JSON格式）：
+请严格输出以下 JSON 格式：
 {
-  "shiYue": "诗曰内容（简洁的运势描述）",
-  "xianJi": "仙机内容（行动指引）",
-  "dianGu": "典故内容（历史典故或故事背景）",
-  "interpretation": "详细解签（300-500字，涵盖事业、感情、财运、健康等方面）"
+  "shiYue": "诗意总评（概括签意所含天机与吉凶走势，50-80字）",
+  "xianJi": "仙机总断（行动进退指引，如：求财利市、姻缘审慎、谋事待时等，80-120字）",
+  "dianGu": "历史典故与喻意（讲述本签蕴含的古贤历史故事及启示，80-120字）",
+  "interpretation": "玄机详断（300-500字，针对事业升迁、财运商机、姻缘情感、健康平安等关键维度进行剖析，并提供修德改运与行动建议）"
 }`;
 
     try {
@@ -264,40 +329,48 @@ ${userQuestion ? `用户求问：${userQuestion}` : ''}
                 'Authorization': `Bearer ${MINIMAX_API_KEY}`
             },
             body: JSON.stringify({
-                model: 'MiniMax-M2.7',
-                tokens_to_generate: 1024,
-                temperature: 0.7,
+                model: MINIMAX_MODEL,
+                tokens_to_generate: 1500,
+                temperature: 0.65,
                 messages: [
                     {
+                        role: 'system',
+                        content: systemPrompt
+                    },
+                    {
                         role: 'user',
-                        content: prompt
+                        content: userPrompt
                     }
                 ]
             })
         });
 
         if (!response.ok) {
-            console.error('MiniMax API error:', response.status);
+            console.error('MiniMax API response not ok:', response.status, response.statusText);
             return null;
         }
 
         const responseData = await response.json();
         
-        // 新的 API 响应格式
-        const content = responseData.choices?.[0]?.messages?.[0]?.text || 
+        // 兼容 choices[0].message.content 和 choices[0].messages[0].text
+        const content = responseData.choices?.[0]?.message?.content || 
+                        responseData.choices?.[0]?.messages?.[0]?.text || 
                         responseData.choices?.[0]?.messages?.[0]?.content;
 
         if (content) {
-            // 尝试解析 JSON
-            const jsonMatch = content.match(/\{[\s\S]*\}/);
+            const cleanContent = content.replace(/```json/gi, '').replace(/```/g, '').trim();
+            const jsonMatch = cleanContent.match(/\{[\s\S]*\}/);
             if (jsonMatch) {
-                return JSON.parse(jsonMatch[0]);
+                const parsed = JSON.parse(jsonMatch[0]);
+                if (parsed.interpretation || parsed.shiYue) {
+                    return parsed;
+                }
             }
         }
 
         return null;
     } catch (error) {
-        console.error('MiniMax API error:', error);
+        console.error('MiniMax API 请求异常:', error.message);
         return null;
     }
 }
@@ -310,28 +383,19 @@ app.post('/api/interpret', async (req, res) => {
         return res.status(400).json({ error: '缺少签文信息' });
     }
 
-    // 每次解签都强制调用 AI，不使用缓存
-    // 这确保了每次解签都是新鲜的、基于最新的签文
-
-    // 如果没有配置 MiniMax API，返回原有数据
     if (!MINIMAX_API_KEY) {
         return res.json({
             success: true,
             useAI: false,
             interpretation: {
-                shiYue: fortune.shiYue || '（无）',
-                xianJi: fortune.xianJi || '（无）',
-                dianGu: fortune.dianGu || '（无）',
-                interpretation: fortune.interpretation
+                shiYue: fortune.shiYue || '签诗蕴含吉凶玄机，行善积德天必佑之。',
+                xianJi: fortune.xianJi || '谋事顺天应时，待人宽厚自得安康。',
+                dianGu: fortune.dianGu || '自古诚意通神明，心正何愁运不通。',
+                interpretation: fortune.interpretation || '此签示人修身养性，持重待机。若遇困惑，宜沉着应对，莫争一时之长短，福慧自增。'
             }
         });
     }
 
-    // 清除该签的缓存（确保每次都是新的 AI 调用）
-    const cacheKey = getCacheKey(fortune);
-    interpretationCache.delete(cacheKey);
-
-    // 调用 MiniMax API 生成解签
     const aiResult = await generateInterpretation(fortune, userQuestion);
 
     if (aiResult) {
@@ -339,22 +403,22 @@ app.post('/api/interpret', async (req, res) => {
             success: true,
             useAI: true,
             interpretation: {
-                shiYue: aiResult.shiYue,
-                xianJi: aiResult.xianJi,
-                dianGu: aiResult.dianGu,
-                interpretation: aiResult.interpretation
+                shiYue: aiResult.shiYue || fortune.shiYue,
+                xianJi: aiResult.xianJi || fortune.xianJi,
+                dianGu: aiResult.dianGu || fortune.dianGu,
+                interpretation: aiResult.interpretation || fortune.interpretation
             }
         });
     } else {
-        // AI 生成失败，返回原有数据
         res.json({
             success: true,
             useAI: false,
+            fallbackNotice: 'AI大师正在闭关神会，已为您展现传统古传秘典解签：',
             interpretation: {
-                shiYue: fortune.shiYue || '（无）',
-                xianJi: fortune.xianJi || '（无）',
-                dianGu: fortune.dianGu || '（无）',
-                interpretation: fortune.interpretation
+                shiYue: fortune.shiYue || '签诗蕴含吉凶玄机，行善积德天必佑之。',
+                xianJi: fortune.xianJi || '谋事顺天应时，待人宽厚自得安康。',
+                dianGu: fortune.dianGu || '自古诚意通神明，心正何愁运不通。',
+                interpretation: fortune.interpretation || '此签示人修身养性，持重待机。若遇困惑，宜沉着应对，莫争一时之长短，福慧自增。'
             }
         });
     }
@@ -366,35 +430,35 @@ app.get('/api/fortune-types', (req, res) => {
         {
             id: 'guanyin',
             name: '观音灵签',
-            description: 'AI解读观音菩萨智慧，指点迷津',
+            description: '大慈大悲观世音菩萨智慧灵签，指引迷津，护佑吉祥',
             icon: '🙏',
             totalCount: 100
         },
         {
             id: 'guandi',
             name: '关帝灵签',
-            description: 'AI解读关圣帝君，百求百应',
+            description: '忠义武圣关圣帝君灵签，断案明晰，百求百应',
             icon: '⚔️',
             totalCount: 100
         },
         {
             id: '月老',
             name: '月老灵签',
-            description: 'AI解读姻缘红线，觅得良缘',
+            description: '柴道煌月下老人姻缘红线签，千里姻缘一线牵',
             icon: '💕',
             totalCount: 60
         },
         {
             id: '土地公',
             name: '土地公灵签',
-            description: 'AI解读五谷丰登，平安吉祥',
+            description: '福德正神土地公灵签，保境安民，庇佑家宅与财帛',
             icon: '🏠',
             totalCount: 32
         },
         {
             id: '黄大仙',
             name: '黄大仙灵签',
-            description: 'AI解读趋吉避凶，指点迷津',
+            description: '赤松黄大仙有求必应灵签，趋吉避凶，指点前程',
             icon: '✨',
             totalCount: 61
         }
@@ -402,48 +466,50 @@ app.get('/api/fortune-types', (req, res) => {
     res.json(fortuneTypes);
 });
 
-// API: Get random fortune
+// API: 随机抽签
 app.get('/api/draw/:type', (req, res) => {
-    const fortuneType = req.params.type;
+    const rawType = req.params.type;
     const fortunes = require('./data/fortunes.json');
-    
-    if (!fortunes[fortuneType]) {
-        return res.status(404).json({ error: '签种不存在' });
+    const matchedKey = resolveFortuneKey(fortunes, rawType);
+
+    if (!matchedKey || !fortunes[matchedKey] || fortunes[matchedKey].length === 0) {
+        return res.status(404).json({ error: '签种不存在或暂无签文' });
     }
-    
-    const typeFortunes = fortunes[fortuneType];
+
+    const typeFortunes = fortunes[matchedKey];
     const randomIndex = Math.floor(Math.random() * typeFortunes.length);
     const fortune = typeFortunes[randomIndex];
-    
+
     res.json({
         success: true,
         fortune: {
             ...fortune,
-            type: fortuneType
+            type: matchedKey
         }
     });
 });
 
-// API: Get specific fortune by index
+// API: 获取指定签号
 app.get('/api/fortune/:type/:index', (req, res) => {
-    const fortuneType = req.params.type;
-    const index = parseInt(req.params.index);
+    const rawType = req.params.type;
+    const index = parseInt(req.params.index, 10);
     const fortunes = require('./data/fortunes.json');
-    
-    if (!fortunes[fortuneType]) {
+    const matchedKey = resolveFortuneKey(fortunes, rawType);
+
+    if (!matchedKey || !fortunes[matchedKey]) {
         return res.status(404).json({ error: '签种不存在' });
     }
-    
-    const typeFortunes = fortunes[fortuneType];
-    if (index < 1 || index > typeFortunes.length) {
-        return res.status(404).json({ error: '签号不存在' });
+
+    const typeFortunes = fortunes[matchedKey];
+    if (isNaN(index) || index < 1 || index > typeFortunes.length) {
+        return res.status(404).json({ error: `签号不存在，该签种范围为第1签至第${typeFortunes.length}签` });
     }
-    
+
     res.json({
         success: true,
         fortune: {
             ...typeFortunes[index - 1],
-            type: fortuneType
+            type: matchedKey
         }
     });
 });
@@ -455,5 +521,5 @@ app.get('/health', (req, res) => {
 
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🔮 AI灵签 Mini App 运行中: http://localhost:${PORT}`);
-    console.log(`🚀 已部署到 Render`);
+    console.log(`🚀 服务就绪 (端口: ${PORT})`);
 });
