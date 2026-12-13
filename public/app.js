@@ -379,7 +379,7 @@
             }
         },
 
-        // ⭕ 核心需求彻底根治：八方灵签围绕成正八边形完美圆周，绝对居中无偏移，随机打乱排序
+        // ⭕ 核心需求彻底根治：八方灵签围绕成正八边形完美圆周，绝对像素坐标定位，零CSS解析兼容隐患，每次随机打乱
         renderCircleOrbit(types) {
             const orbitRing = document.getElementById('orbit-ring');
             if (!orbitRing) return;
@@ -387,19 +387,34 @@
 
             // 每次进入或刷新时顺序随机打乱
             const shuffledTypes = [...types].sort(() => Math.random() - 0.5);
+            AppState.cachedShuffledTypes = shuffledTypes;
             const total = shuffledTypes.length;
 
-            // 获取容器实际尺寸计算绝对适配半径，确保任何设备完美契合圆轨
             const stage = document.getElementById('circle-orbit-stage');
-            const stageW = stage ? stage.clientWidth : window.innerWidth;
+            const stageW = stage ? stage.clientWidth : 390;
+            const stageH = stage ? stage.clientHeight : stageW;
+
+            // 根据容器尺寸精准自适应半径与卡片尺寸
             let radius = 152;
+            let nodeW = 76;
+            let nodeH = 82;
+
             if (stageW <= 360) {
                 radius = 118;
+                nodeW = 64;
+                nodeH = 70;
             } else if (stageW <= 420) {
-                radius = 128;
+                radius = 132;
+                nodeW = 68;
+                nodeH = 76;
             } else if (stageW <= 480) {
-                radius = 142;
+                radius = 146;
+                nodeW = 72;
+                nodeH = 80;
             }
+
+            const cx = stageW / 2;
+            const cy = stageH / 2;
 
             const hoverName = document.getElementById('center-hover-name');
             const hoverDesc = document.getElementById('center-hover-desc');
@@ -408,18 +423,23 @@
                 // 360 度圆周等分正八边形分布，正上方为 -90deg，等角间隔 45deg
                 const angleDeg = (index / total) * 360 - 90;
                 const angleRad = (angleDeg * Math.PI) / 180;
-                const tx = Math.round(radius * Math.cos(angleRad));
-                const ty = Math.round(radius * Math.sin(angleRad));
+
+                // 核心突破：直接计算绝对left/top像素坐标，彻底杜绝calc()与CSS变量在移动端的解析bug！
+                const left = Math.round(cx + radius * Math.cos(angleRad) - nodeW / 2);
+                const top = Math.round(cy + radius * Math.sin(angleRad) - nodeH / 2);
 
                 const node = document.createElement('div');
                 node.className = `orbit-node${type.isPro ? ' pro-node' : ''}`;
                 node.dataset.type = type.id;
-                
-                // 使用绝对坐标：left=50%, top=50%, transform平移tx,ty，再自身居中
-                node.style.setProperty('--node-x', `${tx}px`);
-                node.style.setProperty('--node-y', `${ty}px`);
-                node.style.left = '50%';
-                node.style.top = '50%';
+                node.dataset.index = index;
+                node.dataset.total = total;
+
+                node.style.position = 'absolute';
+                node.style.left = `${left}px`;
+                node.style.top = `${top}px`;
+                node.style.width = `${nodeW}px`;
+                node.style.height = `${nodeH}px`;
+                node.style.transform = 'none';
 
                 node.innerHTML = `
                     <div class="node-icon">${type.icon}</div>
@@ -454,6 +474,55 @@
                 });
 
                 orbitRing.appendChild(node);
+            });
+        },
+
+        // 动态适配屏幕尺寸改变，仅调整位置不打乱已有顺序
+        updateOrbitPositions() {
+            const orbitRing = document.getElementById('orbit-ring');
+            const stage = document.getElementById('circle-orbit-stage');
+            if (!orbitRing || !stage) return;
+
+            const nodes = orbitRing.querySelectorAll('.orbit-node');
+            if (!nodes.length) return;
+
+            const stageW = stage.clientWidth || 390;
+            const stageH = stage.clientHeight || stageW;
+
+            let radius = 152;
+            let nodeW = 76;
+            let nodeH = 82;
+
+            if (stageW <= 360) {
+                radius = 118;
+                nodeW = 64;
+                nodeH = 70;
+            } else if (stageW <= 420) {
+                radius = 132;
+                nodeW = 68;
+                nodeH = 76;
+            } else if (stageW <= 480) {
+                radius = 146;
+                nodeW = 72;
+                nodeH = 80;
+            }
+
+            const cx = stageW / 2;
+            const cy = stageH / 2;
+
+            nodes.forEach(node => {
+                const index = parseInt(node.dataset.index, 10);
+                const total = parseInt(node.dataset.total, 10) || 8;
+                const angleDeg = (index / total) * 360 - 90;
+                const angleRad = (angleDeg * Math.PI) / 180;
+
+                const left = Math.round(cx + radius * Math.cos(angleRad) - nodeW / 2);
+                const top = Math.round(cy + radius * Math.sin(angleRad) - nodeH / 2);
+
+                node.style.left = `${left}px`;
+                node.style.top = `${top}px`;
+                node.style.width = `${nodeW}px`;
+                node.style.height = `${nodeH}px`;
             });
         },
 
@@ -809,7 +878,110 @@
             this.showScreen('selection-screen');
         },
 
-        // 需求3修复：生成画卷与 Telegram 原生分享选人
+        // 📜 需求1&2重构：生成中国古代书法宣纸画卷 DOM
+        buildAncientScrollDOM(fortune) {
+            const poemLines = (fortune.poem || '').split('\n').filter(l => l.trim());
+            const poemHtml = poemLines.map(line => `<div class="scroll-poem-line">${line}</div>`).join('');
+            const deityName = AppState.currentFortuneType?.name || '神明指引';
+            const yearStr = '岁次丙午 · 天赐吉兆';
+
+            const scrollEl = document.createElement('div');
+            scrollEl.className = 'ancient-scroll-container';
+            scrollEl.id = 'offscreen-ancient-scroll';
+            scrollEl.style.position = 'fixed';
+            scrollEl.style.left = '-9999px';
+            scrollEl.style.top = '0';
+            scrollEl.style.zIndex = '-9999';
+
+            scrollEl.innerHTML = `
+                <!-- 顶部紫檀木卷轴装裱与青玉轴头 -->
+                <div class="scroll-rod top-rod">
+                    <div class="scroll-rod-knob"></div>
+                    <div class="scroll-rod-knob"></div>
+                </div>
+
+                <!-- 宣纸底芯与水墨宋锦绫绢回纹边框 -->
+                <div class="scroll-inner-paper">
+                    <div class="scroll-brocade-border">
+                        <!-- 朱砂法印引首与题额 -->
+                        <div class="scroll-seal-header">
+                            <div class="vermilion-seal">福緣寶鑒</div>
+                            <div class="scroll-header-title">福 緣 靈 簽</div>
+                            <div class="vermilion-seal">道法自然</div>
+                        </div>
+
+                        <!-- 灵签殿堂与签号签级 -->
+                        <div class="scroll-fortune-heading">
+                            <div class="scroll-fortune-deity">✦ ${deityName} ✦</div>
+                            <div class="scroll-fortune-rank-row">
+                                <span class="scroll-fortune-title-large">【${fortune.title || '灵签'}】</span>
+                                <span class="scroll-fortune-badge-red">${fortune.level || '吉'}</span>
+                            </div>
+                        </div>
+
+                        <!-- 核心诗文古法排版 -->
+                        <div class="scroll-poem-card">
+                            ${poemHtml}
+                        </div>
+
+                        <!-- 诗曰 -->
+                        ${fortune.shiYue ? `
+                        <div class="scroll-section-box">
+                            <div class="scroll-section-label">📜 诗曰</div>
+                            <div class="scroll-section-content">${fortune.shiYue}</div>
+                        </div>` : ''}
+
+                        <!-- 仙机断语 -->
+                        ${fortune.xianJi ? `
+                        <div class="scroll-section-box">
+                            <div class="scroll-section-label">✨ 仙机</div>
+                            <div class="scroll-section-content">${fortune.xianJi}</div>
+                        </div>` : ''}
+
+                        <!-- 古典典故 -->
+                        ${fortune.dianGu ? `
+                        <div class="scroll-section-box">
+                            <div class="scroll-section-label">📖 典故</div>
+                            <div class="scroll-section-content">${fortune.dianGu}</div>
+                        </div>` : ''}
+
+                        <!-- 大师批注与解签 -->
+                        ${fortune.interpretation ? `
+                        <div class="scroll-section-box">
+                            <div class="scroll-section-label">✦ 圣意批解</div>
+                            <div class="scroll-section-content" style="font-size: 11.5px; line-height: 1.55;">${fortune.interpretation.replace(/\n/g, '<br/>')}</div>
+                        </div>` : ''}
+
+                        <!-- 底部落款题跋与私印 -->
+                        <div class="scroll-footer-colophon">
+                            <div class="colophon-meta">
+                                <div>${yearStr}</div>
+                                <div style="font-size: 10px; color: #78350F; margin-top: 2px;">心存至诚 · 万事吉昌</div>
+                            </div>
+                            <div class="colophon-seals">
+                                <div class="square-seal-red">
+                                    <span>大吉</span>
+                                    <span>大利</span>
+                                </div>
+                                <div class="square-seal-red">
+                                    <span>有求</span>
+                                    <span>必应</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部紫檀木卷轴装裱与青玉轴头 -->
+                <div class="scroll-rod bottom-rod">
+                    <div class="scroll-rod-knob"></div>
+                    <div class="scroll-rod-knob"></div>
+                </div>
+            `;
+            return scrollEl;
+        },
+
+        // 需求2核心：生成古代书法画卷截图并呼起全途径分享
         async shareResult() {
             const fortune = AppState.currentFortune;
             if (!fortune) return;
@@ -817,49 +989,49 @@
             const tg = window.Telegram?.WebApp;
             if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
 
-            this.showLoading('正在绘制福缘灵签画卷...');
+            this.showLoading('正在绘制中国古代书法福缘画卷...');
 
             try {
-                const targetEl = document.querySelector('.interpretation-container') || document.querySelector('.result-container');
-                if (!targetEl) throw new Error('未找到解签画卷容器');
-
                 if (typeof html2canvas === 'undefined') {
                     throw new Error('截屏组件未加载，使用文字分享');
                 }
 
-                // 临时隐藏按钮以保证截图美观
-                const actionsEl = targetEl.querySelector('.action-buttons') || targetEl.querySelector('.fortune-actions');
-                if (actionsEl) actionsEl.style.display = 'none';
+                // 挂载离屏古代书法宣纸卷轴 DOM
+                const scrollDOM = this.buildAncientScrollDOM(fortune);
+                document.body.appendChild(scrollDOM);
 
-                const canvas = await html2canvas(targetEl, {
-                    backgroundColor: '#0a0d18',
-                    scale: 2,
+                // 2倍超清抗锯齿宣纸渲染
+                const canvas = await html2canvas(scrollDOM, {
+                    backgroundColor: null,
+                    scale: 2.5,
                     useCORS: true,
                     logging: false,
                     allowTaint: true
                 });
 
-                if (actionsEl) actionsEl.style.display = '';
+                // 渲染后移除离屏节点
+                document.body.removeChild(scrollDOM);
                 this.hideLoading();
 
                 const dataUrl = canvas.toDataURL('image/png');
                 const titleStr = fortune.title || '灵签';
-                const shareText = `🎋【AI好签 2.0】我求得了【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
+                const shareText = `🎋【AI好签 2.0 · 古法灵签】\n我在【${AppState.currentFortuneType?.name || '神明殿堂'}】求得：【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
 
                 this.showShareModal(dataUrl, shareText, titleStr);
 
             } catch (err) {
-                console.error('一键生成截图分享异常:', err);
+                console.error('一键生成书法画卷分享异常:', err);
                 this.hideLoading();
                 
                 const text = `🎋【${fortune.title}】(${fortune.level})\n\n📜 签诗：\n${fortune.poem}\n\n心怀善念，所愿皆安！`;
                 if (navigator.clipboard) {
                     await navigator.clipboard.writeText(text).catch(() => {});
                 }
-                this.showToast('签诗已复制，可直接发送好友');
+                this.showToast('签诗文字已复制，可直接发送好友');
             }
         },
 
+        // 需求3核心：真机长按手势识别、多途径分享矩阵与真实保存相册
         showShareModal(imgDataUrl, shareText, titleStr) {
             let modal = document.getElementById('share-preview-modal');
             if (!modal) {
@@ -870,19 +1042,61 @@
             }
 
             modal.innerHTML = `
-                <div class="custom-modal-dialog">
-                    <div class="custom-modal-header">
-                        <h3>✨ 福缘画卷已生成</h3>
+                <div class="custom-modal-dialog" style="max-width: 440px; padding: 18px 16px;">
+                    <div class="custom-modal-header" style="margin-bottom: 12px;">
+                        <h3 style="font-size: 16px; color: #FDE68A; display: flex; align-items: center; gap: 6px;">
+                            <span>📜</span> 福缘画卷已成 · 古法墨宝
+                        </h3>
                         <button class="modal-close-btn" id="share-modal-close-btn">✕</button>
                     </div>
                     <div class="custom-modal-body" style="text-align: center;">
-                        <p class="modal-desc" style="margin-bottom: 12px;">长按图片可直接保存到相册或发送给好友：</p>
-                        <div style="max-height: 52vh; overflow-y: auto; border-radius: 12px; border: 1px solid rgba(245,158,11,0.3); background: #000;">
-                            <img src="${imgDataUrl}" alt="${titleStr}" style="width: 100%; display: block;" />
+                        <p class="modal-desc" style="margin-bottom: 10px; font-size: 12px; color: #CBD5E1;">
+                            💡 <strong>长按图片</strong> 可直接保存到相册或发送给好友
+                        </p>
+                        
+                        <!-- 画卷预览与长按识别外壳 -->
+                        <div class="scroll-preview-wrapper" id="scroll-img-wrapper" title="长按画卷可快速保存或分享">
+                            <img src="${imgDataUrl}" alt="${titleStr}" class="scroll-preview-img" id="scroll-preview-img" />
+                            <div class="long-press-indicator" id="long-press-indicator"></div>
                         </div>
-                        <div style="display: flex; gap: 10px; margin-top: 16px;">
-                            <button class="action-btn" id="modal-download-btn" style="flex: 1; font-size: 13px;">💾 保存画卷</button>
-                            <button class="action-btn" id="modal-tg-share-btn" style="flex: 1.3; font-size: 13px; background: linear-gradient(135deg, #2AABEE, #229ED9);">✈️ Telegram选人分享</button>
+
+                        <!-- 长按触发或快捷唤出的操作菜单 -->
+                        <div id="long-press-action-sheet" class="long-press-action-sheet hidden">
+                            <div class="action-sheet-title">✦ 快捷福缘操作 ✦</div>
+                            <div class="action-sheet-grid">
+                                <button class="action-sheet-btn" id="sheet-sys-share-btn">
+                                    <span style="font-size: 18px;">📤</span>
+                                    <span>系统全途径分享</span>
+                                </button>
+                                <button class="action-sheet-btn" id="sheet-copy-img-btn">
+                                    <span style="font-size: 18px;">📋</span>
+                                    <span>复制画卷图片</span>
+                                </button>
+                                <button class="action-sheet-btn" id="sheet-tg-share-btn">
+                                    <span style="font-size: 18px;">✈️</span>
+                                    <span>发送 Telegram</span>
+                                </button>
+                                <button class="action-sheet-btn" id="sheet-save-album-btn">
+                                    <span style="font-size: 18px;">💾</span>
+                                    <span>保存高清画卷</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 多途径全渠道分享按钮组 -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;">
+                            <button class="action-btn" id="modal-sys-share-btn" style="font-size: 12.5px; padding: 10px 6px; background: linear-gradient(135deg, #10B981, #059669); border-color: #34D399;">
+                                📤 全途径分享
+                            </button>
+                            <button class="action-btn" id="modal-tg-share-btn" style="font-size: 12.5px; padding: 10px 6px; background: linear-gradient(135deg, #2AABEE, #229ED9); border-color: #38BDF8;">
+                                ✈️ Telegram选人
+                            </button>
+                            <button class="action-btn" id="modal-copy-btn" style="font-size: 12.5px; padding: 10px 6px; background: linear-gradient(135deg, #8B5CF6, #6D28D9); border-color: #A78BFA;">
+                                📋 复制图片
+                            </button>
+                            <button class="action-btn" id="modal-download-btn" style="font-size: 12.5px; padding: 10px 6px; background: linear-gradient(135deg, #F59E0B, #D97706); border-color: #FBBF24;">
+                                💾 保存画卷
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -890,54 +1104,182 @@
 
             modal.classList.remove('hidden');
 
-            modal.querySelector('#share-modal-close-btn').onclick = () => {
-                modal.classList.add('hidden');
-            };
+            const closeModal = () => modal.classList.add('hidden');
+            modal.querySelector('#share-modal-close-btn').onclick = closeModal;
             modal.onclick = (e) => {
-                if (e.target === modal) modal.classList.add('hidden');
+                if (e.target === modal) closeModal();
             };
 
-            // 保存图片
-            modal.querySelector('#modal-download-btn').onclick = () => {
-                const a = document.createElement('a');
-                a.download = `AI好签_${titleStr}_${Date.now()}.png`;
-                a.href = imgDataUrl;
-                a.click();
-                this.showToast('已开始保存画卷图片');
-            };
+            // 1. 系统全途径原生分享（支持呼起微信、朋友圈、隔空投送、系统相册、小红书等）
+            const handleSysShare = async () => {
+                const tg = window.Telegram?.WebApp;
+                if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
 
-            // 分享到 Telegram (关键需求3修复：优先调用 Telegram 原生选人分享)
-            modal.querySelector('#modal-tg-share-btn').onclick = async () => {
-                const encodedText = encodeURIComponent(shareText);
-                const currentUrl = window.location.href;
-                const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodedText}`;
-
-                // 1. 如果在 Telegram WebApp 内部，调用官方原生 openTelegramLink 打开 t.me/share/url，直达原生联系人/群聊选择器
-                if (window.Telegram?.WebApp?.openTelegramLink) {
-                    window.Telegram.WebApp.openTelegramLink(tgShareUrl);
-                    return;
-                }
-
-                // 2. 如果在常规手机浏览器，且支持包含文件的 Web Share API
                 if (navigator.share) {
                     try {
                         const res = await fetch(imgDataUrl);
                         const blob = await res.blob();
-                        const file = new File([blob], `AI好签_${titleStr}.png`, { type: 'image/png' });
-                        await navigator.share({
-                            title: `AI好签 · ${titleStr}`,
-                            text: shareText,
-                            files: [file]
-                        });
-                        return;
+                        const file = new File([blob], `福缘画卷_${titleStr}.png`, { type: 'image/png' });
+                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                            await navigator.share({
+                                title: `福缘画卷 · ${titleStr}`,
+                                text: shareText,
+                                files: [file]
+                            });
+                            this.showToast('分享成功！');
+                            return;
+                        }
                     } catch (e) {
-                        // 降级继续
+                        if (e.name !== 'AbortError') {
+                            console.warn('原生图片分享失败，降级文本分享:', e);
+                        } else {
+                            return; // 用户主动取消分享
+                        }
                     }
                 }
 
-                // 3. 通用浏览器打开 Telegram Web 分享链接
-                window.open(tgShareUrl, '_blank');
+                // 降级：如果无法分享文件，尝试分享文本
+                if (navigator.share) {
+                    try {
+                        await navigator.share({
+                            title: `福缘画卷 · ${titleStr}`,
+                            text: shareText,
+                            url: window.location.href
+                        });
+                        return;
+                    } catch (e) {}
+                }
+
+                // 降级：自动复制并提示
+                await handleCopyImg();
             };
+
+            // 2. Telegram 原生选人分享
+            const handleTgShare = () => {
+                const tg = window.Telegram?.WebApp;
+                if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+
+                const encodedText = encodeURIComponent(shareText);
+                const currentUrl = window.location.href;
+                const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodedText}`;
+
+                if (window.Telegram?.WebApp?.openTelegramLink) {
+                    window.Telegram.WebApp.openTelegramLink(tgShareUrl);
+                } else {
+                    window.open(tgShareUrl, '_blank');
+                }
+            };
+
+            // 3. 复制画卷图片到剪贴板
+            const handleCopyImg = async () => {
+                const tg = window.Telegram?.WebApp;
+                if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+                try {
+                    const res = await fetch(imgDataUrl);
+                    const blob = await res.blob();
+                    if (navigator.clipboard && window.ClipboardItem) {
+                        const item = new ClipboardItem({ 'image/png': blob });
+                        await navigator.clipboard.write([item]);
+                        this.showToast('✅ 画卷图片已复制到剪贴板！可直接粘贴发送给好友');
+                        return;
+                    }
+                } catch (err) {
+                    console.warn('复制图片Blob失败，降级复制文本:', err);
+                }
+
+                // 降级复制签文
+                if (navigator.clipboard) {
+                    await navigator.clipboard.writeText(shareText).catch(() => {});
+                    this.showToast('✅ 签诗文案已复制，图片请长按或点击保存');
+                } else {
+                    this.showToast('请直接长按图片进行保存或转发');
+                }
+            };
+
+            // 4. 保存高清原图
+            const handleSaveImg = () => {
+                const tg = window.Telegram?.WebApp;
+                if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+
+                const a = document.createElement('a');
+                a.download = `福缘画卷_${titleStr}_${Date.now()}.png`;
+                a.href = imgDataUrl;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                this.showToast('💾 已保存画卷，可在相册或下载中查看');
+            };
+
+            // 绑定主按钮点击事件
+            modal.querySelector('#modal-sys-share-btn').onclick = handleSysShare;
+            modal.querySelector('#modal-tg-share-btn').onclick = handleTgShare;
+            modal.querySelector('#modal-copy-btn').onclick = handleCopyImg;
+            modal.querySelector('#modal-download-btn').onclick = handleSaveImg;
+
+            // 绑定快捷菜单点击事件
+            const sheet = modal.querySelector('#long-press-action-sheet');
+            modal.querySelector('#sheet-sys-share-btn').onclick = () => { sheet.classList.add('hidden'); handleSysShare(); };
+            modal.querySelector('#sheet-copy-img-btn').onclick = () => { sheet.classList.add('hidden'); handleCopyImg(); };
+            modal.querySelector('#sheet-tg-share-btn').onclick = () => { sheet.classList.add('hidden'); handleTgShare(); };
+            modal.querySelector('#sheet-save-album-btn').onclick = () => { sheet.classList.add('hidden'); handleSaveImg(); };
+
+            // 5. 真正的长按手势识别（触摸 & 鼠标统一，计时 500ms 判定长按）
+            const imgWrapper = modal.querySelector('#scroll-img-wrapper');
+            let pressTimer = null;
+            let startX = 0;
+            let startY = 0;
+            let isLongPressed = false;
+
+            const onTouchStart = (e) => {
+                isLongPressed = false;
+                imgWrapper.classList.add('pressing');
+                const touch = e.touches ? e.touches[0] : e;
+                startX = touch.clientX;
+                startY = touch.clientY;
+
+                pressTimer = setTimeout(() => {
+                    isLongPressed = true;
+                    imgWrapper.classList.remove('pressing');
+                    
+                    const tg = window.Telegram?.WebApp;
+                    if (tg?.HapticFeedback) {
+                        tg.HapticFeedback.impactOccurred('heavy');
+                        tg.HapticFeedback.notificationOccurred('success');
+                    }
+                    if (window.Sound) window.Sound.playBell();
+                    if (window.FX) {
+                        const rect = imgWrapper.getBoundingClientRect();
+                        window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 30);
+                    }
+
+                    // 弹出长按快捷操作面板
+                    sheet.classList.remove('hidden');
+                    this.showToast('✨ 已触发长按！可在此快捷保存或全途径分享');
+                }, 520);
+            };
+
+            const onTouchMove = (e) => {
+                const touch = e.touches ? e.touches[0] : e;
+                if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 12) {
+                    clearTimeout(pressTimer);
+                    imgWrapper.classList.remove('pressing');
+                }
+            };
+
+            const onTouchEnd = () => {
+                clearTimeout(pressTimer);
+                imgWrapper.classList.remove('pressing');
+            };
+
+            imgWrapper.addEventListener('touchstart', onTouchStart, { passive: true });
+            imgWrapper.addEventListener('touchmove', onTouchMove, { passive: true });
+            imgWrapper.addEventListener('touchend', onTouchEnd);
+            imgWrapper.addEventListener('touchcancel', onTouchEnd);
+
+            imgWrapper.addEventListener('mousedown', onTouchStart);
+            window.addEventListener('mousemove', onTouchMove);
+            window.addEventListener('mouseup', onTouchEnd);
         },
 
         // Telegram Stars 弹窗
@@ -1306,6 +1648,17 @@
     };
 
     function bindEvents() {
+        // 窗口尺寸自适应监听
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (AppState.currentView === 'ring') {
+                    UI.updateOrbitPositions();
+                }
+            }, 100);
+        });
+
         // 视图切换
         const ringBtn = document.getElementById('view-ring-btn');
         const gridBtn = document.getElementById('view-grid-btn');

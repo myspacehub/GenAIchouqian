@@ -367,7 +367,8 @@ app.all('/api/user/:userId', (req, res) => {
         } catch (e) {}
     }
     const user = getOrCreateUser(userId, tgUser);
-    const isAdmin = user.role === 'admin' || (config.adminConfig.adminTelegramIds && user.tgId && config.adminConfig.adminTelegramIds.includes(String(user.tgId)));
+    const cfg = getConfig();
+    const isAdmin = user.role === 'admin' || (cfg?.adminConfig?.adminTelegramIds && user.tgId && cfg.adminConfig.adminTelegramIds.includes(String(user.tgId)));
     res.json({
         success: true,
         user: {

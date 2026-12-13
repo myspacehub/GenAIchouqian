@@ -232,13 +232,14 @@ body {
 .circle-orbit-stage {
     position: relative;
     width: 100%;
-    max-width: 480px;
-    height: 480px;
+    max-width: 420px;
+    height: 420px;
     margin: 10px auto 25px;
     display: flex;
     justify-content: center;
     align-items: center;
     perspective: 1000px;
+    box-sizing: border-box;
     transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
@@ -313,16 +314,11 @@ body {
     pointer-events: none;
 }
 
-/* 每一个环绕圆周的灵签节点 */
+/* 每一个环绕圆周的灵签节点（采用纯绝对像素精确定位，零CSS解析兼容隐患） */
 .orbit-node {
-    position: absolute !important;
-    top: 50% !important;
-    left: 50% !important;
-    margin: 0 !important;
-    transform: translate(calc(-50% + var(--node-x, 0px)), calc(-50% + var(--node-y, 0px))) !important;
-    width: 78px;
-    height: 84px;
-    border-radius: 18px;
+    position: absolute;
+    box-sizing: border-box;
+    border-radius: 16px;
     background: var(--card-brown-bg);
     border: 1.5px solid var(--card-brown-border);
     backdrop-filter: blur(12px);
@@ -333,7 +329,7 @@ body {
     justify-content: center;
     align-items: center;
     cursor: pointer;
-    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
     user-select: none;
     z-index: 10;
     pointer-events: auto;
@@ -372,26 +368,26 @@ body {
     box-shadow: 0 0 8px rgba(79, 70, 229, 0.6);
 }
 
-/* 🌟 酷炫鼠标悬浮动效 (Hover Effects) */
-.orbit-node:hover {
-    transform: translate(calc(-50% + var(--node-x, 0px)), calc(-50% + var(--node-y, 0px))) scale(1.18) !important;
+/* 🌟 酷炫鼠标悬浮动效 (Hover Effects) - 原地缩放无需复杂位移计算 */
+.orbit-node:hover, .orbit-node:active {
+    transform: scale(1.15) !important;
     background: var(--card-brown-hover);
     border-color: #F59E0B;
     box-shadow: 0 0 30px rgba(245, 158, 11, 0.6), 0 12px 35px rgba(0, 0, 0, 0.7);
     z-index: 50;
 }
 
-.orbit-node.pro-node:hover {
+.orbit-node.pro-node:hover, .orbit-node.pro-node:active {
     border-color: #818CF8;
     box-shadow: 0 0 30px rgba(129, 140, 248, 0.6), 0 12px 35px rgba(0, 0, 0, 0.7);
 }
 
-.orbit-node:hover .node-icon {
-    transform: scale(1.25) translateY(-2px);
+.orbit-node:hover .node-icon, .orbit-node:active .node-icon {
+    transform: scale(1.2) translateY(-2px);
     filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.8));
 }
 
-.orbit-node:hover .node-name {
+.orbit-node:hover .node-name, .orbit-node:active .node-name {
     color: #FFF;
     text-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
 }
@@ -1146,20 +1142,18 @@ body {
 /* 适配超小屏手机 */
 @media (max-width: 440px) {
     .circle-orbit-stage {
-        height: 400px;
+        max-width: 360px;
+        height: 360px;
     }
     .ring-outer {
-        width: 300px;
-        height: 300px;
+        width: 280px;
+        height: 280px;
     }
     .compass-laser-sweep {
-        width: 300px;
-        height: 300px;
+        width: 280px;
+        height: 280px;
     }
     .orbit-node {
-        width: 66px;
-        height: 72px;
-        margin: 0 !important;
         border-radius: 14px;
     }
     .orbit-node .node-icon {
@@ -1170,8 +1164,8 @@ body {
         font-size: 9.5px;
     }
     .orbit-center {
-        width: 98px;
-        height: 98px;
+        width: 92px;
+        height: 92px;
         margin: 0;
         transform: translate(-50%, -50%);
     }
@@ -1852,4 +1846,316 @@ body {
 
 .admin-tab-content.hidden {
     display: none !important;
+}
+
+/* ==========================================================
+   📜 中国古典书法画卷样式 (Ancient Chinese Calligraphy Scroll)
+   ========================================================== */
+.ancient-scroll-container {
+    width: 380px;
+    margin: 0 auto;
+    background: #F4EED8;
+    color: #1A1108;
+    font-family: "Kaiti", "STKaiti", "KaiTi", "Songti SC", "SimSun", serif;
+    position: relative;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    border-radius: 4px;
+    overflow: hidden;
+    padding: 0;
+}
+
+/* 宣纸底色与水墨古韵 */
+.scroll-inner-paper {
+    background: radial-gradient(circle at 50% 30%, #FDFBF2 0%, #F2E8CB 70%, #E6D8B5 100%);
+    padding: 24px 22px 28px;
+    position: relative;
+    border-left: 10px solid #78350F;
+    border-right: 10px solid #78350F;
+}
+
+/* 仿古宣纸细微墨点与纤维肌理伪元素 */
+.scroll-inner-paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(#854D0E 0.5px, transparent 0.5px);
+    background-size: 16px 16px;
+    opacity: 0.07;
+    pointer-events: none;
+}
+
+/* 上下紫檀轴木与青玉轴头装裱 */
+.scroll-rod {
+    height: 18px;
+    background: linear-gradient(90deg, #1C0A02 0%, #451A03 15%, #78350F 50%, #451A03 85%, #1C0A02 100%);
+    position: relative;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+}
+.scroll-rod.top-rod {
+    border-bottom: 2px solid #D97706;
+}
+.scroll-rod.bottom-rod {
+    border-top: 2px solid #D97706;
+}
+.scroll-rod-knob {
+    width: 14px;
+    height: 24px;
+    background: linear-gradient(180deg, #E2E8F0 0%, #94A3B8 50%, #CBD5E1 100%);
+    border-radius: 4px;
+    border: 1px solid #64748B;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+}
+
+/* 画卷双线宋锦绫绢回纹边框 */
+.scroll-brocade-border {
+    border: 2px solid #854D0E;
+    padding: 16px 14px;
+    position: relative;
+    outline: 1px dashed rgba(133, 77, 14, 0.4);
+    outline-offset: -6px;
+}
+
+/* 顶部朱砂四方法印与隶书引首 */
+.scroll-seal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(133, 77, 14, 0.25);
+    padding-bottom: 8px;
+}
+.vermilion-seal {
+    border: 2px solid #B91C1C;
+    color: #B91C1C;
+    font-weight: 900;
+    font-size: 11px;
+    padding: 2px 5px;
+    border-radius: 2px;
+    letter-spacing: 1.5px;
+    transform: rotate(-3deg);
+    background: rgba(185, 28, 28, 0.04);
+}
+.scroll-header-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: #2D1804;
+    letter-spacing: 6px;
+    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+/* 灵签殿堂与签号签级 */
+.scroll-fortune-heading {
+    text-align: center;
+    margin-bottom: 16px;
+}
+.scroll-fortune-deity {
+    font-size: 13px;
+    color: #78350F;
+    letter-spacing: 2px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.scroll-fortune-rank-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+}
+.scroll-fortune-title-large {
+    font-size: 21px;
+    font-weight: 900;
+    color: #1A0D03;
+    letter-spacing: 2px;
+}
+.scroll-fortune-badge-red {
+    background: #B91C1C;
+    color: #FFFBEB;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    box-shadow: 0 1px 4px rgba(185, 28, 28, 0.3);
+}
+
+/* 核心签诗古典书法大字排版（墨色饱满、楷行古风） */
+.scroll-poem-card {
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(133, 77, 14, 0.2);
+    border-radius: 6px;
+    padding: 14px 10px;
+    margin-bottom: 14px;
+    text-align: center;
+    box-shadow: inset 0 0 12px rgba(133, 77, 14, 0.05);
+}
+.scroll-poem-line {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #1A0D03;
+    line-height: 1.9;
+    letter-spacing: 2.5px;
+}
+
+/* 仙机与典故两列排版 */
+.scroll-section-box {
+    margin-bottom: 10px;
+    border-bottom: 1px dashed rgba(133, 77, 14, 0.2);
+    padding-bottom: 8px;
+}
+.scroll-section-box:last-child {
+    border-bottom: none;
+}
+.scroll-section-label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #78350F;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.scroll-section-content {
+    font-size: 12.5px;
+    color: #261304;
+    line-height: 1.6;
+    letter-spacing: 0.5px;
+}
+
+/* 底部落款与祈愿斋戒私印 */
+.scroll-footer-colophon {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(133, 77, 14, 0.3);
+}
+.colophon-meta {
+    font-size: 11px;
+    color: #57310B;
+    line-height: 1.5;
+}
+.colophon-seals {
+    display: flex;
+    gap: 6px;
+}
+.square-seal-red {
+    width: 32px;
+    height: 32px;
+    border: 2px solid #B91C1C;
+    color: #B91C1C;
+    font-size: 10px;
+    font-weight: 900;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    line-height: 1.1;
+    background: rgba(185, 28, 28, 0.05);
+    transform: rotate(1deg);
+}
+
+/* 弹窗中的画卷展示与长按高光 */
+.scroll-preview-wrapper {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    cursor: pointer;
+    user-select: auto !important;
+    -webkit-user-select: auto !important;
+    -webkit-touch-callout: default !important;
+}
+
+.scroll-preview-img {
+    width: 100%;
+    display: block;
+    user-select: auto !important;
+    -webkit-user-select: auto !important;
+    -webkit-touch-callout: default !important;
+    pointer-events: auto !important;
+    transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.scroll-preview-wrapper.pressing .scroll-preview-img {
+    transform: scale(0.98);
+    filter: brightness(1.08);
+}
+
+/* 长按光圈与震颤波纹 */
+.long-press-indicator {
+    position: absolute;
+    inset: 0;
+    border: 3px solid #F59E0B;
+    border-radius: 12px;
+    box-shadow: 0 0 25px rgba(245, 158, 11, 0.8), inset 0 0 25px rgba(245, 158, 11, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+.scroll-preview-wrapper.pressing .long-press-indicator {
+    opacity: 1;
+    animation: pulseRing 0.6s infinite alternate;
+}
+
+@keyframes pulseRing {
+    from { transform: scale(0.98); opacity: 0.7; }
+    to { transform: scale(1.01); opacity: 1; }
+}
+
+/* 长按弹出的快捷功能面板 */
+.long-press-action-sheet {
+    background: rgba(22, 16, 32, 0.95);
+    border: 1.5px solid rgba(245, 158, 11, 0.4);
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 14px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8);
+    animation: sheetPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sheetPop {
+    from { transform: translateY(10px) scale(0.96); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.action-sheet-title {
+    font-size: 12.5px;
+    color: #FDE68A;
+    font-weight: 700;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.action-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.action-sheet-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #FFF;
+    border-radius: 12px;
+    padding: 10px 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.2s;
+}
+
+.action-sheet-btn:hover, .action-sheet-btn:active {
+    background: rgba(245, 158, 11, 0.25);
+    border-color: #F59E0B;
+    color: #FEF08A;
+    transform: translateY(-2px);
 }
