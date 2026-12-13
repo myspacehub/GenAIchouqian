@@ -321,6 +321,7 @@ body {
     height: 84px;
     margin-top: -42px;
     margin-left: -39px;
+    transform: translate(var(--node-tx, 0px), var(--node-ty, 0px));
     border-radius: 18px;
     background: var(--card-brown-bg);
     border: 1.5px solid var(--card-brown-border);

@@ -26,8 +26,8 @@
         currentView: 'ring', // 'ring' | 'grid'
         config: null,
         adminToken: localStorage.getItem('ai_chouqian_admin_token') || '',
-        adminData: null,
-        pendingProType: null
+        pendingProType: null,
+        usePointsForCurrentDraw: false
     };
 
     const API_BASE = '';
@@ -58,12 +58,10 @@
 
     function updateQuotaDisplay() {
         const remainingEl = document.getElementById('user-remaining-times');
-        const maxTimesEl = document.getElementById('user-max-times');
-        const pointsEl = document.getElementById('user-points-val');
+        const pointsEl = document.getElementById('user-points');
         const proBadge = document.getElementById('user-pro-badge');
 
         if (remainingEl) remainingEl.textContent = AppState.userTimes;
-        if (maxTimesEl) maxTimesEl.textContent = AppState.userMaxTimes;
         if (pointsEl) pointsEl.textContent = AppState.userPoints;
 
         if (proBadge) {
@@ -89,8 +87,8 @@
                 const res = await fetch(`${API_BASE}/api/config`);
                 const data = await res.json();
                 if (data.success) {
-                    AppState.config = data.config;
-                    return data.config;
+                    AppState.config = data;
+                    return data;
                 }
             } catch (e) {
                 console.warn('获取配置失败:', e);
@@ -120,10 +118,9 @@
                 const data = await res.json();
                 if (data.success && data.user) {
                     const u = data.user;
-                    AppState.userTimes = u.dailyDrawCount;
-                    AppState.userMaxTimes = u.maxDailyCount;
-                    AppState.userPoints = u.points;
-                    AppState.userRole = u.role;
+                    AppState.userTimes = u.times !== undefined ? u.times : 3;
+                    AppState.userPoints = u.points || 0;
+                    AppState.userRole = u.role || 'user';
                     AppState.isPro = !!u.isPro;
                     AppState.proExpireAt = u.proExpireAt;
                     updateQuotaDisplay();
@@ -145,7 +142,17 @@
                 });
                 return await response.json();
             } catch (error) {
-                console.error('抽签请求失败:', error);
+                console.error('抽签扣费请求失败:', error);
+                return null;
+            }
+        },
+
+        async fetchFortuneStick(type) {
+            try {
+                const response = await fetch(`${API_BASE}/api/draw/${encodeURIComponent(type)}`);
+                return await response.json();
+            } catch (error) {
+                console.error('抽取签文失败:', error);
                 return null;
             }
         },
@@ -181,11 +188,10 @@
         async createStarsInvoice(packageId) {
             try {
                 const userId = getUserId();
-                const tgUser = getTelegramUser();
                 const res = await fetch(`${API_BASE}/api/stars/create-invoice`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ packageId, userId, tgUser })
+                    body: JSON.stringify({ packageId, userId })
                 });
                 return await res.json();
             } catch (e) {
@@ -337,7 +343,7 @@
             }
         },
 
-        // ⭕ 需求1修复：围绕成一个圆圈核心渲染函数（每次随机顺序 + 绝对居中定位）
+        // ⭕ 需求1彻底修复：星盘围绕成圆，并保证随机打乱顺序
         renderCircleOrbit(types) {
             const orbitRing = document.getElementById('orbit-ring');
             if (!orbitRing) return;
@@ -347,15 +353,14 @@
             const shuffledTypes = [...types].sort(() => Math.random() - 0.5);
 
             const total = shuffledTypes.length;
-            // 自适应圆盘半径：大屏 172px，手机屏 142px
             const isSmallScreen = window.innerWidth <= 440;
-            const radius = isSmallScreen ? 142 : 172;
+            const radius = isSmallScreen ? 140 : 170;
 
             const hoverName = document.getElementById('center-hover-name');
             const hoverDesc = document.getElementById('center-hover-desc');
 
             shuffledTypes.forEach((type, index) => {
-                // 将每个项目均分在 360 度圆周上，从正上方 -90度 开始
+                // 360 度圆周均匀分布
                 const angleDeg = (index / total) * 360 - 90;
                 const angleRad = (angleDeg * Math.PI) / 180;
                 const tx = Math.round(radius * Math.cos(angleRad));
@@ -364,9 +369,9 @@
                 const node = document.createElement('div');
                 node.className = `orbit-node${type.isPro ? ' pro-node' : ''}`;
                 node.dataset.type = type.id;
-                // 设置 CSS 变量，CSS 中通过 translate(calc(-50% + var(--node-tx)), calc(-50% + var(--node-ty))) 绝对居中定位
                 node.style.setProperty('--node-tx', `${tx}px`);
                 node.style.setProperty('--node-ty', `${ty}px`);
+                node.style.transform = `translate(${tx}px, ${ty}px)`;
 
                 node.innerHTML = `
                     <div class="node-icon">${type.icon}</div>
@@ -374,7 +379,7 @@
                     ${type.isPro ? '<span class="node-pro-badge">PRO</span>' : ''}
                 `;
 
-                // 鼠标悬停滑过交互效果
+                // 悬停动效
                 node.addEventListener('mouseenter', (e) => {
                     if (hoverName) hoverName.textContent = type.name;
                     if (hoverDesc) hoverDesc.textContent = type.description;
@@ -404,7 +409,6 @@
             });
         },
 
-        // 备选经典网格渲染函数
         renderGrid(types) {
             const grid = document.getElementById('fortune-grid');
             if (!grid) return;
@@ -451,75 +455,61 @@
 
             const ringBtn = document.getElementById('view-ring-btn');
             const gridBtn = document.getElementById('view-grid-btn');
-            const ringStage = document.getElementById('ring-stage');
-            const gridStage = document.getElementById('grid-stage');
+            const circleStage = document.getElementById('circle-orbit-stage');
+            const gridStage = document.getElementById('fortune-grid');
 
             if (mode === 'ring') {
-                ringBtn.classList.add('active');
-                gridBtn.classList.remove('active');
-                ringStage.classList.remove('hidden');
-                gridStage.classList.add('hidden');
-                if (window.FX) {
-                    const rect = ringBtn.getBoundingClientRect();
-                    window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 12);
-                }
+                if (ringBtn) ringBtn.classList.add('active');
+                if (gridBtn) gridBtn.classList.remove('active');
+                if (circleStage) circleStage.classList.remove('hidden');
+                if (gridStage) gridStage.classList.add('hidden');
             } else {
-                gridBtn.classList.add('active');
-                ringBtn.classList.remove('active');
-                gridStage.classList.remove('hidden');
-                ringStage.classList.add('hidden');
-                if (window.FX) {
-                    const rect = gridBtn.getBoundingClientRect();
-                    window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 12);
-                }
+                if (gridBtn) gridBtn.classList.add('active');
+                if (ringBtn) ringBtn.classList.remove('active');
+                if (gridStage) gridStage.classList.remove('hidden');
+                if (circleStage) circleStage.classList.add('hidden');
             }
         },
 
-        // 点击签种：处理普通 vs PRO 拦截
         handleTypeClick(type) {
-            // 如果是 PRO 签种，且当前用户不是 PRO 会员，也不是管理员
             if (type.isPro && !AppState.isPro && AppState.userRole !== 'admin') {
                 AppState.pendingProType = type;
                 this.showProInterceptModal(type);
                 return;
             }
-
-            this.selectFortuneType(type.id, type.name);
+            this.selectFortuneType(type.id, type.name, false);
         },
 
-        // PRO 拦截弹窗
         showProInterceptModal(type) {
             const modal = document.getElementById('pro-intercept-modal');
-            const nameEl = document.getElementById('pro-modal-type-name');
-            const descEl = document.getElementById('pro-modal-desc');
-            const pointsCostEl = document.getElementById('pro-points-cost');
-            const userPointsEl = document.getElementById('pro-user-points');
-            const usePointsBtn = document.getElementById('pro-use-points-btn');
+            const titleEl = document.getElementById('pro-modal-title');
+            const msgEl = document.getElementById('pro-modal-msg');
+            const pointsBtn = document.getElementById('use-points-draw-btn');
 
             const pointsCost = (AppState.config?.siteConfig?.pointsPerDraw) || 10;
-            if (nameEl) nameEl.textContent = type.name;
-            if (descEl) descEl.textContent = `【${type.name}】为专属进阶法门，需消耗功德积分或升级 PRO 尊享会员方可请示。`;
-            if (pointsCostEl) pointsCostEl.textContent = pointsCost;
-            if (userPointsEl) userPointsEl.textContent = AppState.userPoints;
+            if (titleEl) titleEl.textContent = `🔒【${type.name}】PRO 专属灵签`;
+            if (msgEl) {
+                msgEl.textContent = `【${type.name}】为专属进阶法门。您可以消耗 ${pointsCost} 功德积分请示，或升级为 PRO 尊享会员每日畅解！当前积分：${AppState.userPoints}`;
+            }
 
-            if (usePointsBtn) {
+            if (pointsBtn) {
                 if (AppState.userPoints < pointsCost) {
-                    usePointsBtn.textContent = `功德积分不足 (${AppState.userPoints}/${pointsCost})`;
-                    usePointsBtn.disabled = true;
-                    usePointsBtn.style.opacity = '0.5';
+                    pointsBtn.textContent = `功德积分不足 (${AppState.userPoints}/${pointsCost})`;
+                    pointsBtn.disabled = true;
+                    pointsBtn.style.opacity = '0.5';
                 } else {
-                    usePointsBtn.textContent = `消耗 ${pointsCost} 功德积分请示`;
-                    usePointsBtn.disabled = false;
-                    usePointsBtn.style.opacity = '1';
+                    pointsBtn.textContent = `消耗 ${pointsCost} 功德积分请示`;
+                    pointsBtn.disabled = false;
+                    pointsBtn.style.opacity = '1';
                 }
             }
 
-            if (modal) modal.classList.add('active');
+            if (modal) modal.classList.remove('hidden');
         },
 
         hideProInterceptModal() {
             const modal = document.getElementById('pro-intercept-modal');
-            if (modal) modal.classList.remove('active');
+            if (modal) modal.classList.add('hidden');
         },
 
         selectFortuneType(typeId, typeName, usePoints = false) {
@@ -535,6 +525,7 @@
             if (questionInput) questionInput.value = '';
         },
 
+        // 需求2修复：抽签流程
         async performDraw() {
             if (AppState.isDrawing) return;
 
@@ -542,28 +533,29 @@
             const questionInput = document.getElementById('user-question');
             AppState.userQuestion = questionInput ? questionInput.value.trim() : '';
 
-            // 检查次数
+            // 额度判断
             if (AppState.userTimes <= 0 && !AppState.usePointsForCurrentDraw && AppState.userRole !== 'admin') {
-                if (window.Sound) window.Sound.playClick();
-                this.showToast('今日免费求签福报次数已满，可升级 PRO 或充值积分继续');
-                this.showStarsModal();
-                return;
+                const pointsCost = AppState.config?.siteConfig?.pointsPerDraw || 10;
+                if (AppState.userPoints < pointsCost) {
+                    if (window.Sound) window.Sound.playClick();
+                    this.showToast('今日求签次数已满且积分不足，请使用 Stars 充值');
+                    this.showStarsModal();
+                    return;
+                }
             }
 
             AppState.isDrawing = true;
             if (drawBtn) drawBtn.disabled = true;
 
-            // 播放点击音效与金色爆破光影
             if (window.Sound) window.Sound.playClick();
             if (window.FX && drawBtn) {
                 const rect = drawBtn.getBoundingClientRect();
                 window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 25);
             }
 
-            const drawingContainer = document.querySelector('.drawing-container');
-            if (drawingContainer) drawingContainer.classList.add('shaking');
+            const tubeEl = document.getElementById('fortune-tube');
+            if (tubeEl) tubeEl.classList.add('shaking');
 
-            // 启动摇签筒真实竹木碰撞音效（循环连晃）
             let shakeInterval = null;
             if (window.Sound) {
                 window.Sound.playShake();
@@ -574,30 +566,31 @@
 
             if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 
-            // 真实扣除与抽签请求
+            // 1. 发起后端扣费与鉴权
             const drawPromise = API.drawFortune(AppState.currentFortuneType, AppState.usePointsForCurrentDraw);
+            // 2. 发起获取签文
+            const stickPromise = API.fetchFortuneStick(AppState.currentFortuneType);
 
             await new Promise(resolve => setTimeout(resolve, 1800));
             if (shakeInterval) clearInterval(shakeInterval);
-            if (drawingContainer) drawingContainer.classList.remove('shaking');
+            if (tubeEl) tubeEl.classList.remove('shaking');
 
             this.showLoading('神明感通，灵签出筒...');
-            const result = await drawPromise;
+            const [drawRes, stickRes] = await Promise.all([drawPromise, stickPromise]);
             this.hideLoading();
 
-            if (result && result.success && result.fortune) {
-                if (result.user) {
-                    AppState.userTimes = result.user.dailyDrawCount;
-                    AppState.userPoints = result.user.points;
-                    updateQuotaDisplay();
-                }
-                AppState.currentFortune = result.fortune;
-                // 灵签出筒鸣响宏伟古钟与全屏圣光
+            if (drawRes && drawRes.success && stickRes && stickRes.success && stickRes.fortune) {
+                AppState.userTimes = drawRes.times !== undefined ? drawRes.times : AppState.userTimes;
+                AppState.userPoints = drawRes.points !== undefined ? drawRes.points : AppState.userPoints;
+                updateQuotaDisplay();
+
+                AppState.currentFortune = stickRes.fortune;
+
                 if (window.Sound) window.Sound.playBell();
                 if (window.FX) window.FX.flashHolyLight();
                 this.prepareBweiScreen();
             } else {
-                const errMsg = result?.error || '神意未明，请重整心念后重试';
+                const errMsg = drawRes?.msg || stickRes?.error || '神意未明，请重整心念后重试';
                 this.showToast(errMsg);
                 if (drawBtn) drawBtn.disabled = false;
                 AppState.isDrawing = false;
@@ -621,7 +614,7 @@
             if (drawBtn) drawBtn.disabled = false;
         },
 
-        // 需求2修复：掷筊核心函数
+        // 需求2核心：掷筊事件与动效
         async performBwei() {
             const btn = document.getElementById('throw-bwei-btn');
             if (btn) btn.disabled = true;
@@ -643,7 +636,6 @@
             const res = await API.bwaBwei();
             AppState.bweiResult = res;
 
-            // 落地真实撞击弹跳音效
             if (window.Sound) window.Sound.playBweiDrop(res.isGranted);
 
             const verdictEl = document.getElementById('bwei-verdict');
@@ -677,19 +669,17 @@
         },
 
         showFortuneResult(fortune, bweiConfirmed) {
-            document.getElementById('result-badge').textContent = fortune.type || '灵签';
-            document.getElementById('result-level').textContent = fortune.level;
-            document.getElementById('result-title').textContent = fortune.title;
-            document.getElementById('result-poem').textContent = fortune.poem;
-            document.getElementById('result-quote').textContent = fortune.shiYue || '签诗流转，吉凶由心';
+            const levelEl = document.getElementById('fortune-level');
+            const titleEl = document.getElementById('fortune-title');
+            const poemEl = document.getElementById('fortune-poem');
+            const statusTag = document.getElementById('bwei-status-tag');
 
-            const bweiStatus = document.getElementById('bwei-status');
-            if (bweiStatus) {
-                if (bweiConfirmed) {
-                    bweiStatus.innerHTML = '<span class="status-confirmed">✦ 圣筊印证 · 天机感应</span>';
-                } else {
-                    bweiStatus.innerHTML = '<span class="status-skipped">✦ 诚心直视 · 意笃心明</span>';
-                }
+            if (levelEl) levelEl.textContent = fortune.level || '吉';
+            if (titleEl) titleEl.textContent = fortune.title || '灵签';
+            if (poemEl) poemEl.textContent = fortune.poem || '';
+
+            if (statusTag) {
+                statusTag.textContent = bweiConfirmed ? '✦ 圣筊印证 · 天机感应' : '✦ 诚心直视 · 意笃心明';
             }
 
             this.showScreen('result-screen');
@@ -751,7 +741,7 @@
             this.showScreen('selection-screen');
         },
 
-        // 需求3修复：原生截图与Telegram原生选人分享
+        // 需求3修复：生成画卷与 Telegram 原生分享选人
         async shareResult() {
             const fortune = AppState.currentFortune;
             if (!fortune) return;
@@ -769,7 +759,7 @@
                     throw new Error('截屏组件未加载，使用文字分享');
                 }
 
-                // 隐藏动作按钮以避免截进图片
+                // 临时隐藏按钮以保证截图美观
                 const actionsEl = targetEl.querySelector('.action-buttons') || targetEl.querySelector('.fortune-actions');
                 if (actionsEl) actionsEl.style.display = 'none';
 
@@ -807,39 +797,39 @@
             if (!modal) {
                 modal = document.createElement('div');
                 modal.id = 'share-preview-modal';
-                modal.className = 'share-modal-overlay';
+                modal.className = 'custom-modal-overlay';
                 document.body.appendChild(modal);
             }
 
             modal.innerHTML = `
-                <div class="share-modal-content">
-                    <div class="share-modal-header">
+                <div class="custom-modal-dialog">
+                    <div class="custom-modal-header">
                         <h3>✨ 福缘画卷已生成</h3>
-                        <span class="share-modal-close" id="share-modal-close">✕</span>
+                        <button class="modal-close-btn" id="share-modal-close-btn">✕</button>
                     </div>
-                    <div class="share-modal-body">
-                        <p class="share-tip">长按图片可直接保存到相册或发送给好友</p>
-                        <div class="share-img-wrap">
-                            <img src="${imgDataUrl}" alt="${titleStr}" class="share-rendered-img" />
+                    <div class="custom-modal-body" style="text-align: center;">
+                        <p class="modal-desc" style="margin-bottom: 12px;">长按图片可直接保存到相册或发送给好友：</p>
+                        <div style="max-height: 52vh; overflow-y: auto; border-radius: 12px; border: 1px solid rgba(245,158,11,0.3); background: #000;">
+                            <img src="${imgDataUrl}" alt="${titleStr}" style="width: 100%; display: block;" />
                         </div>
-                    </div>
-                    <div class="share-modal-actions">
-                        <button class="action-btn download-img-btn" id="modal-download-btn">💾 保存画卷图片</button>
-                        <button class="action-btn tg-share-btn" id="modal-tg-share-btn">✈️ 发送到 Telegram (选择好友/群)</button>
+                        <div style="display: flex; gap: 10px; margin-top: 16px;">
+                            <button class="action-btn" id="modal-download-btn" style="flex: 1; font-size: 13px;">💾 保存画卷</button>
+                            <button class="action-btn" id="modal-tg-share-btn" style="flex: 1.3; font-size: 13px; background: linear-gradient(135deg, #2AABEE, #229ED9);">✈️ Telegram选人分享</button>
+                        </div>
                     </div>
                 </div>
             `;
 
-            modal.classList.add('active');
+            modal.classList.remove('hidden');
 
-            modal.querySelector('#share-modal-close').onclick = () => {
-                modal.classList.remove('active');
+            modal.querySelector('#share-modal-close-btn').onclick = () => {
+                modal.classList.add('hidden');
             };
             modal.onclick = (e) => {
-                if (e.target === modal) modal.classList.remove('active');
+                if (e.target === modal) modal.classList.add('hidden');
             };
 
-            // 下载图片
+            // 保存图片
             modal.querySelector('#modal-download-btn').onclick = () => {
                 const a = document.createElement('a');
                 a.download = `AI好签_${titleStr}_${Date.now()}.png`;
@@ -889,8 +879,8 @@
             if (!modal || !listEl) return;
 
             const packages = AppState.config?.starsPackages || [
-                { id: "pro_monthly", name: "PRO 尊享月度会员", stars: 150, type: "pro", days: 30, description: "全签种解锁 + 每日20次求签额度" },
-                { id: "points_100", name: "100 功德积分包", stars: 50, type: "points", points: 100, description: "可用于多次请示进阶法门" }
+                { id: "pro_month", name: "30天 PRO 尊享会员", stars: 50, type: "pro", description: "全签种解锁 + 每日20次求签额度" },
+                { id: "points_100", name: "100 功德积分", stars: 15, type: "points", points: 100, description: "可用于多次请示进阶法门" }
             ];
 
             listEl.innerHTML = packages.map(pkg => `
@@ -902,7 +892,6 @@
                 </div>
             `).join('');
 
-            // 绑定购买事件
             listEl.querySelectorAll('.stars-buy-btn').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     const pkgId = btn.dataset.id;
@@ -910,12 +899,12 @@
                 });
             });
 
-            modal.classList.add('active');
+            modal.classList.remove('hidden');
         },
 
         hideStarsModal() {
             const modal = document.getElementById('stars-modal');
-            if (modal) modal.classList.remove('active');
+            if (modal) modal.classList.add('hidden');
         },
 
         async handleBuyStars(packageId) {
@@ -924,7 +913,6 @@
             UI.hideLoading();
 
             if (invRes.success && invRes.invoiceLink) {
-                // 如果在 Telegram WebApp 内部，直接唤起原生 Stars 支付面板
                 if (window.Telegram?.WebApp?.openInvoice) {
                     window.Telegram.WebApp.openInvoice(invRes.invoiceLink, async (status) => {
                         if (status === 'paid') {
@@ -940,32 +928,30 @@
                     });
                     return;
                 }
-                
-                // 若在外部浏览器或新标签页
                 window.open(invRes.invoiceLink, '_blank');
-                UI.showToast('已跳转 Telegram Stars 支付，若未绑定 Bot 将自动模拟体验');
+                UI.showToast('已跳转 Telegram Stars 支付');
                 return;
             }
 
-            // 模拟支付模式（本地或未配置 Bot Token 时无缝自愈）
+            // 模拟支付模式
             const simRes = await API.simulateStarsPay(packageId);
             if (simRes.success) {
-                UI.showToast(`🎉 支付成功！${simRes.message}`, 3000);
+                UI.showToast(`🎉 支付成功！${simRes.message || '权益已生效'}`, 3000);
                 await API.getUserProfile();
                 UI.hideStarsModal();
                 UI.hideProInterceptModal();
                 if (window.Sound) window.Sound.playBell();
                 if (window.FX) window.FX.flashHolyLight();
             } else {
-                UI.showToast('支付通道响应异常，请联系管理员');
+                UI.showToast('支付通道响应异常');
             }
         },
 
-        // 管理员控制台
+        // 管理员控制台与事件
         showAdminModal() {
             const modal = document.getElementById('admin-modal');
             if (!modal) return;
-            modal.classList.add('active');
+            modal.classList.remove('hidden');
 
             if (AppState.adminToken) {
                 this.showAdminPanel();
@@ -976,17 +962,21 @@
 
         hideAdminModal() {
             const modal = document.getElementById('admin-modal');
-            if (modal) modal.classList.remove('active');
+            if (modal) modal.classList.add('hidden');
         },
 
         showAdminAuth() {
-            document.getElementById('admin-auth-view').style.display = 'block';
-            document.getElementById('admin-panel-view').style.display = 'none';
+            const loginView = document.getElementById('admin-login-view');
+            const panelView = document.getElementById('admin-panel-view');
+            if (loginView) loginView.classList.remove('hidden');
+            if (panelView) panelView.classList.add('hidden');
         },
 
         async showAdminPanel() {
-            document.getElementById('admin-auth-view').style.display = 'none';
-            document.getElementById('admin-panel-view').style.display = 'block';
+            const loginView = document.getElementById('admin-login-view');
+            const panelView = document.getElementById('admin-panel-view');
+            if (loginView) loginView.classList.add('hidden');
+            if (panelView) panelView.classList.remove('hidden');
             await this.loadAdminDashboard();
         },
 
@@ -995,7 +985,7 @@
             const data = await API.getAdminData();
             UI.hideLoading();
 
-            if (!data.success) {
+            if (!data || !data.success) {
                 UI.showToast('管理口令失效，请重新登录');
                 AppState.adminToken = '';
                 localStorage.removeItem('ai_chouqian_admin_token');
@@ -1003,24 +993,29 @@
                 return;
             }
 
-            AppState.adminData = data;
-            const stats = data.stats;
-            document.getElementById('admin-stat-users').textContent = stats.totalUsers || 0;
-            document.getElementById('admin-stat-pro').textContent = stats.proUsers || 0;
-            document.getElementById('admin-stat-points').textContent = stats.totalPoints || 0;
+            // 统计栏
+            const stats = data.stats || {};
+            const statsBar = document.getElementById('admin-stats-bar');
+            if (statsBar) {
+                statsBar.innerHTML = `
+                    <div class="stat-item"><span class="stat-num">${stats.totalUsers || 0}</span><span class="stat-label">总缘主</span></div>
+                    <div class="stat-item"><span class="stat-num">${stats.proUsers || 0}</span><span class="stat-label">PRO会员</span></div>
+                    <div class="stat-item"><span class="stat-num">${stats.totalPoints || 0}</span><span class="stat-label">总功德池</span></div>
+                `;
+            }
 
-            this.renderAdminUserTable(data.users);
+            this.renderAdminUserTable(data.users || {});
             this.populateAdminConfigForms(data.config);
         },
 
         renderAdminUserTable(users) {
-            const tbody = document.getElementById('admin-user-table-body');
+            const tbody = document.getElementById('admin-users-tbody');
             if (!tbody) return;
             tbody.innerHTML = '';
 
             const list = Object.entries(users);
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:18px;">暂无用户数据</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:18px;">暂无用户数据</td></tr>';
                 return;
             }
 
@@ -1028,18 +1023,17 @@
                 const tr = document.createElement('tr');
                 const isPro = !!u.isPro;
                 tr.innerHTML = `
-                    <td><code>${uid}</code></td>
-                    <td>${u.tgUsername ? '@' + u.tgUsername : (u.name || '-')}</td>
+                    <td><strong>${u.username ? '@' + u.username : (u.nickname || uid)}</strong><br><small style="color:#64748b">${uid}</small></td>
                     <td>
                         <select class="admin-role-select" data-uid="${uid}">
-                            <option value="user" ${u.role === 'user' ? 'selected' : ''}>普通用户</option>
-                            <option value="pro" ${u.role === 'pro' ? 'selected' : ''}>PRO 会员</option>
-                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>管理员</option>
+                            <option value="user" ${u.role === 'user' ? 'selected' : ''}>普通</option>
+                            <option value="pro" ${u.role === 'pro' ? 'selected' : ''}>PRO</option>
+                            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>管理</option>
                         </select>
                     </td>
-                    <td>${u.dailyDrawCount || 0} / ${u.maxDailyCount || 3}</td>
-                    <td>${u.points || 0}</td>
                     <td>${isPro ? '<span class="status-badge pro">PRO</span>' : '<span class="status-badge free">普通</span>'}</td>
+                    <td>${u.times !== undefined ? u.times : 3}</td>
+                    <td>${u.points || 0}</td>
                     <td>
                         <button class="admin-action-btn add-quota" data-uid="${uid}" title="加5次额度">+5次</button>
                         <button class="admin-action-btn add-points" data-uid="${uid}" title="加50功德">+50分</button>
@@ -1047,16 +1041,15 @@
                     </td>
                 `;
 
-                // 快捷操作
                 tr.querySelector('.admin-role-select').onchange = async (e) => {
                     const role = e.target.value;
                     const res = await API.updateAdminUser(uid, { role, isPro: role === 'pro' });
-                    if (res.success) UI.showToast(`已更新用户角色为 ${role}`);
+                    if (res.success) UI.showToast(`已更新角色为 ${role}`);
                 };
 
                 tr.querySelector('.add-quota').onclick = async () => {
-                    const newCount = (u.dailyDrawCount || 0) + 5;
-                    const res = await API.updateAdminUser(uid, { dailyDrawCount: newCount });
+                    const newTimes = (u.times !== undefined ? u.times : 3) + 5;
+                    const res = await API.updateAdminUser(uid, { times: newTimes });
                     if (res.success) {
                         UI.showToast('额度增加成功');
                         UI.loadAdminDashboard();
@@ -1088,76 +1081,77 @@
         populateAdminConfigForms(config) {
             if (!config) return;
 
-            // CMS 文案表单
+            // CMS 文案
             const t = config.uiTexts || {};
+            const s = config.siteConfig || {};
+
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
                 if (el && val !== undefined) el.value = val;
             };
 
-            setVal('cfg-app-title', t.appTitle);
-            setVal('cfg-app-subtitle', t.appSubtitle);
-            setVal('cfg-draw-btn-text', t.drawButtonText);
-            setVal('cfg-bwei-btn-text', t.bweiButtonText);
-            setVal('cfg-interpret-btn-text', t.interpretButtonText);
-            setVal('cfg-footer-text', t.footerNotice);
+            setVal('cfg-brand-title', s.brandTitle);
+            setVal('cfg-subtitle', s.subtitle);
+            setVal('cfg-btn-draw', t.drawBtn);
+            setVal('cfg-btn-bwei', t.bweiBtn);
+            setVal('cfg-btn-interpret', t.interpretBtn);
+            setVal('cfg-footer-text', s.footerText);
 
-            // 规则参数表单
-            const s = config.siteConfig || {};
-            setVal('cfg-free-daily', s.freeDailyLimit);
-            setVal('cfg-pro-daily', s.proDailyLimit);
-            setVal('cfg-draw-points', s.pointsPerDraw);
-            setVal('cfg-inter-points', s.pointsPerInterpretation);
+            // 规则参数
+            setVal('cfg-daily-free-times', s.dailyFreeTimes);
+            setVal('cfg-pro-daily-times', s.proDailyTimes);
+            setVal('cfg-points-per-draw', s.pointsPerDraw);
+            setVal('cfg-initial-points', s.initialUserPoints);
 
-            // PRO 签种开关
-            const f = config.fortuneTypeSettings || {};
-            const wc = document.getElementById('cfg-pro-wenchang');
-            const cs = document.getElementById('cfg-pro-caishen');
-            const ts = document.getElementById('cfg-pro-taisui');
-            if (wc) wc.checked = f.wenchang?.isPro ?? true;
-            if (cs) cs.checked = f.caishen?.isPro ?? true;
-            if (ts) ts.checked = f.taisui?.isPro ?? true;
-
-            // Stars 套餐配置
-            const p = config.starsPackages || [];
-            const pMonthly = p.find(item => item.id === 'pro_monthly');
-            const pPoints = p.find(item => item.id === 'points_100');
-            if (pMonthly) {
-                setVal('cfg-stars-pro-price', pMonthly.stars);
-                setVal('cfg-stars-pro-name', pMonthly.name);
+            // 签种 PRO 开关
+            const togglesWrap = document.getElementById('admin-fortune-types-toggles');
+            if (togglesWrap && config.fortuneTypeSettings) {
+                togglesWrap.innerHTML = Object.entries(config.fortuneTypeSettings).map(([key, item]) => `
+                    <div style="margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                        <span>${item.name || key}：</span>
+                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <input type="checkbox" class="cfg-fortune-pro-chk" data-key="${key}" ${item.isPro ? 'checked' : ''} />
+                            <span>设为 PRO 专属</span>
+                        </label>
+                    </div>
+                `).join('');
             }
-            if (pPoints) {
-                setVal('cfg-stars-points-price', pPoints.stars);
-                setVal('cfg-stars-points-num', pPoints.points);
+
+            // Stars 套餐编辑器
+            const starsWrap = document.getElementById('admin-stars-packages-editor');
+            if (starsWrap && config.starsPackages) {
+                starsWrap.innerHTML = config.starsPackages.map((pkg, idx) => `
+                    <div style="margin-bottom: 12px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 8px;">
+                        <input type="text" class="cfg-pkg-name" data-id="${pkg.id}" value="${pkg.name}" style="margin-bottom: 6px; width: 100%;" />
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <span>定价 Stars：</span>
+                            <input type="number" class="cfg-pkg-stars" data-id="${pkg.id}" value="${pkg.stars}" style="width: 80px;" />
+                        </div>
+                    </div>
+                `).join('');
             }
         },
 
         applyConfigToDOM(config) {
-            if (!config || !config.uiTexts) return;
-            const t = config.uiTexts;
-            if (t.appTitle) {
-                const titleEl = document.querySelector('.app-title');
-                if (titleEl) titleEl.innerHTML = `<span class="orb-icon">🔮</span> ${t.appTitle} <span class="version-tag">2.0</span>`;
-            }
-            if (t.appSubtitle) {
-                const subEl = document.querySelector('.app-subtitle');
-                if (subEl) subEl.textContent = t.appSubtitle;
-            }
-            if (t.drawButtonText) {
+            if (!config) return;
+            const s = config.siteConfig || {};
+            const t = config.uiTexts || {};
+
+            if (t.drawBtn) {
                 const btn = document.getElementById('draw-btn');
-                if (btn) btn.textContent = t.drawButtonText;
+                if (btn) btn.textContent = t.drawBtn;
             }
-            if (t.bweiButtonText) {
+            if (t.bweiBtn) {
                 const btn = document.getElementById('throw-bwei-btn');
-                if (btn) btn.textContent = t.bweiButtonText;
+                if (btn) btn.textContent = t.bweiBtn;
             }
-            if (t.interpretButtonText) {
+            if (t.interpretBtn) {
                 const btn = document.getElementById('interpret-btn');
-                if (btn) btn.textContent = t.interpretButtonText;
+                if (btn) btn.textContent = t.interpretBtn;
             }
-            if (t.footerNotice) {
-                const f = document.querySelector('.disclaimer');
-                if (f) f.textContent = t.footerNotice;
+            if (s.footerText) {
+                const f = document.getElementById('app-footer-text');
+                if (f) f.textContent = s.footerText;
             }
         }
     };
@@ -1169,16 +1163,13 @@
         if (ringBtn) ringBtn.addEventListener('click', () => UI.switchView('ring'));
         if (gridBtn) gridBtn.addEventListener('click', () => UI.switchView('grid'));
 
-        // 摇签筒抽签
+        // 抽签与掷筊
         const drawBtn = document.getElementById('draw-btn');
         if (drawBtn) drawBtn.addEventListener('click', () => UI.performDraw());
 
-        // 需求2修复：诚心掷筊求印证 绑定事件！
         const throwBweiBtn = document.getElementById('throw-bwei-btn');
         if (throwBweiBtn) {
-            throwBweiBtn.addEventListener('click', () => {
-                UI.performBwei();
-            });
+            throwBweiBtn.addEventListener('click', () => UI.performBwei());
         }
 
         const skipBweiBtn = document.getElementById('skip-bwei-btn');
@@ -1188,14 +1179,14 @@
             UI.showFortuneResult(AppState.currentFortune, false);
         });
 
-        // 大师解签
+        // 解签
         const interpretBtn = document.getElementById('interpret-btn');
         if (interpretBtn) interpretBtn.addEventListener('click', (e) => {
             if (window.FX) window.FX.createRipple(e);
             UI.showInterpretation();
         });
 
-        // 重选/再求一签
+        // 重新求签
         const reshuffleBtn = document.getElementById('reshuffle-btn');
         if (reshuffleBtn) reshuffleBtn.addEventListener('click', (e) => {
             if (window.Sound) window.Sound.playClick();
@@ -1203,7 +1194,7 @@
             UI.reshuffle();
         });
 
-        // 一键生成画卷并分享
+        // 分享福缘
         const shareBtn = document.getElementById('share-btn');
         if (shareBtn) shareBtn.addEventListener('click', (e) => {
             if (window.Sound) window.Sound.playClick();
@@ -1228,7 +1219,7 @@
             UI.goHome();
         });
 
-        // 灵音音效开关按钮
+        // 音效开关
         const soundToggleBtn = document.getElementById('sound-toggle-btn');
         if (soundToggleBtn) {
             soundToggleBtn.addEventListener('click', (e) => {
@@ -1242,7 +1233,7 @@
             });
         }
 
-        // 充值 Stars 按钮
+        // Stars 充值弹窗
         const rechargeBtn = document.getElementById('recharge-stars-btn');
         if (rechargeBtn) rechargeBtn.addEventListener('click', () => UI.showStarsModal());
         const closeStarsBtn = document.getElementById('stars-modal-close');
@@ -1252,9 +1243,9 @@
         const proCloseBtn = document.getElementById('pro-modal-close');
         if (proCloseBtn) proCloseBtn.addEventListener('click', () => UI.hideProInterceptModal());
 
-        const proUsePointsBtn = document.getElementById('pro-use-points-btn');
-        if (proUsePointsBtn) {
-            proUsePointsBtn.addEventListener('click', () => {
+        const usePointsDrawBtn = document.getElementById('use-points-draw-btn');
+        if (usePointsDrawBtn) {
+            usePointsDrawBtn.addEventListener('click', () => {
                 UI.hideProInterceptModal();
                 if (AppState.pendingProType) {
                     UI.selectFortuneType(AppState.pendingProType.id, AppState.pendingProType.name, true);
@@ -1262,70 +1253,62 @@
             });
         }
 
-        const proUpgradeBtn = document.getElementById('pro-upgrade-btn');
-        if (proUpgradeBtn) {
-            proUpgradeBtn.addEventListener('click', () => {
+        const openStarsFromProBtn = document.getElementById('open-stars-from-pro-btn');
+        if (openStarsFromProBtn) {
+            openStarsFromProBtn.addEventListener('click', () => {
                 UI.hideProInterceptModal();
                 UI.showStarsModal();
             });
         }
 
-        // 管理员悬浮球与后台事件
+        // 管理员悬浮球
         const adminFloatBtn = document.getElementById('admin-float-btn');
         if (adminFloatBtn) adminFloatBtn.addEventListener('click', () => UI.showAdminModal());
         const adminCloseBtn = document.getElementById('admin-modal-close');
         if (adminCloseBtn) adminCloseBtn.addEventListener('click', () => UI.hideAdminModal());
 
         // 管理员登录
-        const adminLoginBtn = document.getElementById('admin-login-btn');
-        if (adminLoginBtn) {
-            adminLoginBtn.addEventListener('click', async () => {
-                const pwdInput = document.getElementById('admin-password-input');
+        const adminLoginSubmit = document.getElementById('admin-login-submit');
+        if (adminLoginSubmit) {
+            adminLoginSubmit.addEventListener('click', async () => {
+                const pwdInput = document.getElementById('admin-pwd-input');
+                const errText = document.getElementById('admin-login-err');
                 const pwd = pwdInput ? pwdInput.value.trim() : '';
                 if (!pwd) {
-                    UI.showToast('请输入管理密码');
+                    if (errText) errText.textContent = '请输入管理密码';
                     return;
                 }
                 const res = await API.adminLogin(pwd);
                 if (res.success && res.token) {
                     AppState.adminToken = res.token;
                     localStorage.setItem('ai_chouqian_admin_token', res.token);
+                    if (errText) errText.textContent = '';
                     UI.showToast('管理员验证成功');
                     UI.showAdminPanel();
                 } else {
-                    UI.showToast('管理密码错误');
+                    if (errText) errText.textContent = '管理密码错误，请重试';
                 }
             });
         }
 
-        const adminLogoutBtn = document.getElementById('admin-logout-btn');
-        if (adminLogoutBtn) {
-            adminLogoutBtn.addEventListener('click', () => {
-                AppState.adminToken = '';
-                localStorage.removeItem('ai_chouqian_admin_token');
-                UI.showToast('已安全登出');
-                UI.showAdminAuth();
-            });
-        }
-
         // 后台 Tabs 切换
-        document.querySelectorAll('.admin-tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
-                document.querySelectorAll('.admin-tab-pane').forEach(p => p.classList.remove('active'));
-                btn.classList.add('active');
-                const targetId = `tab-${btn.dataset.tab}`;
-                const pane = document.getElementById(targetId);
-                if (pane) pane.classList.add('active');
+        document.querySelectorAll('.admin-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
+                tab.classList.add('active');
+                const targetId = tab.dataset.tab;
+                const content = document.getElementById(targetId);
+                if (content) content.classList.remove('hidden');
             });
         });
 
-        // 后台用户搜索过滤
-        const userSearchInput = document.getElementById('admin-user-search');
+        // 后台搜索
+        const userSearchInput = document.getElementById('user-search-input');
         if (userSearchInput) {
             userSearchInput.addEventListener('input', (e) => {
                 const keyword = e.target.value.toLowerCase();
-                const rows = document.querySelectorAll('#admin-user-table-body tr');
+                const rows = document.querySelectorAll('#admin-users-tbody tr');
                 rows.forEach(r => {
                     const text = r.textContent.toLowerCase();
                     r.style.display = text.includes(keyword) ? '' : 'none';
@@ -1334,18 +1317,20 @@
         }
 
         // 保存 CMS 文案
-        const saveTextsBtn = document.getElementById('admin-save-texts-btn');
-        if (saveTextsBtn) {
-            saveTextsBtn.addEventListener('click', async () => {
+        const saveCmsBtn = document.getElementById('save-cms-btn');
+        if (saveCmsBtn) {
+            saveCmsBtn.addEventListener('click', async () => {
                 const newTexts = {
-                    appTitle: document.getElementById('cfg-app-title')?.value || '',
-                    appSubtitle: document.getElementById('cfg-app-subtitle')?.value || '',
-                    drawButtonText: document.getElementById('cfg-draw-btn-text')?.value || '',
-                    bweiButtonText: document.getElementById('cfg-bwei-btn-text')?.value || '',
-                    interpretButtonText: document.getElementById('cfg-interpret-btn-text')?.value || '',
-                    footerNotice: document.getElementById('cfg-footer-text')?.value || ''
+                    drawBtn: document.getElementById('cfg-btn-draw')?.value || '',
+                    bweiBtn: document.getElementById('cfg-btn-bwei')?.value || '',
+                    interpretBtn: document.getElementById('cfg-btn-interpret')?.value || ''
                 };
-                const res = await API.updateAdminConfig({ uiTexts: newTexts });
+                const newSiteConfig = {
+                    brandTitle: document.getElementById('cfg-brand-title')?.value || '',
+                    subtitle: document.getElementById('cfg-subtitle')?.value || '',
+                    footerText: document.getElementById('cfg-footer-text')?.value || ''
+                };
+                const res = await API.updateAdminConfig({ uiTexts: newTexts, siteConfig: newSiteConfig });
                 if (res.success) {
                     UI.showToast('✅ CMS 文案已更新生效');
                     AppState.config = res.config;
@@ -1357,25 +1342,25 @@
         }
 
         // 保存规则与 PRO 签种
-        const saveRulesBtn = document.getElementById('admin-save-rules-btn');
-        if (saveRulesBtn) {
-            saveRulesBtn.addEventListener('click', async () => {
+        const saveParamsBtn = document.getElementById('save-params-btn');
+        if (saveParamsBtn) {
+            saveParamsBtn.addEventListener('click', async () => {
                 const newSiteConfig = {
-                    freeDailyLimit: parseInt(document.getElementById('cfg-free-daily')?.value) || 3,
-                    proDailyLimit: parseInt(document.getElementById('cfg-pro-daily')?.value) || 20,
-                    pointsPerDraw: parseInt(document.getElementById('cfg-draw-points')?.value) || 10,
-                    pointsPerInterpretation: parseInt(document.getElementById('cfg-inter-points')?.value) || 10
+                    dailyFreeTimes: parseInt(document.getElementById('cfg-daily-free-times')?.value) || 3,
+                    proDailyTimes: parseInt(document.getElementById('cfg-pro-daily-times')?.value) || 20,
+                    pointsPerDraw: parseInt(document.getElementById('cfg-points-per-draw')?.value) || 10,
+                    initialUserPoints: parseInt(document.getElementById('cfg-initial-points')?.value) || 50
                 };
-                const newSettings = {
-                    wenchang: { isPro: document.getElementById('cfg-pro-wenchang')?.checked ?? true },
-                    caishen: { isPro: document.getElementById('cfg-pro-caishen')?.checked ?? true },
-                    taisui: { isPro: document.getElementById('cfg-pro-taisui')?.checked ?? true }
-                };
+                const newSettings = {};
+                document.querySelectorAll('.cfg-fortune-pro-chk').forEach(chk => {
+                    const key = chk.dataset.key;
+                    newSettings[key] = { isPro: chk.checked };
+                });
+
                 const res = await API.updateAdminConfig({ siteConfig: newSiteConfig, fortuneTypeSettings: newSettings });
                 if (res.success) {
                     UI.showToast('✅ 规则与签种权限已更新');
                     AppState.config = res.config;
-                    // 刷新签种展示
                     const freshTypes = await API.getFortuneTypes();
                     AppState.fortuneTypes = freshTypes;
                     UI.renderCircleOrbit(freshTypes);
@@ -1387,27 +1372,23 @@
         }
 
         // 保存 Stars 套餐
-        const saveStarsBtn = document.getElementById('admin-save-stars-btn');
-        if (saveStarsBtn) {
-            saveStarsBtn.addEventListener('click', async () => {
-                const newPackages = [
-                    {
-                        id: "pro_monthly",
-                        name: document.getElementById('cfg-stars-pro-name')?.value || "PRO 尊享月度会员",
-                        stars: parseInt(document.getElementById('cfg-stars-pro-price')?.value) || 150,
-                        type: "pro",
-                        days: 30,
-                        description: "全签种解锁 + 每日20次求签额度"
-                    },
-                    {
-                        id: "points_100",
-                        name: `${document.getElementById('cfg-stars-points-num')?.value || 100} 功德积分包`,
-                        stars: parseInt(document.getElementById('cfg-stars-points-price')?.value) || 50,
-                        type: "points",
-                        points: parseInt(document.getElementById('cfg-stars-points-num')?.value) || 100,
-                        description: "可用于多次请示进阶法门"
-                    }
-                ];
+        const saveStarsCfgBtn = document.getElementById('save-stars-cfg-btn');
+        if (saveStarsCfgBtn) {
+            saveStarsCfgBtn.addEventListener('click', async () => {
+                const newPackages = [];
+                document.querySelectorAll('.cfg-pkg-name').forEach(nameInput => {
+                    const id = nameInput.dataset.id;
+                    const name = nameInput.value;
+                    const starsInput = document.querySelector(`.cfg-pkg-stars[data-id="${id}"]`);
+                    const stars = parseInt(starsInput?.value) || 50;
+                    newPackages.push({
+                        id,
+                        name,
+                        stars,
+                        type: id.includes('pro') ? 'pro' : 'points',
+                        description: id.includes('pro') ? '全签种解锁 + 每日20次求签额度' : '用于多次请示进阶法门'
+                    });
+                });
                 const res = await API.updateAdminConfig({ starsPackages: newPackages });
                 if (res.success) {
                     UI.showToast('✅ Stars 套餐配置已更新生效');
@@ -1444,7 +1425,7 @@
         initTelegram();
         bindEvents();
 
-        // 1. 加载系统配置
+        // 1. 加载系统配置并应用
         const config = await API.getConfig();
         if (config) {
             UI.applyConfigToDOM(config);
