@@ -267,6 +267,35 @@ async function saveUsersDataToDb(data) {
 }
 
 /**
+ * 删除用户数据（单用户 & 批量）
+ */
+async function deleteUserFromDb(userId) {
+    if (dbConnected && pool && userId) {
+        try {
+            await pool.query(`DELETE FROM app_users WHERE id = $1`, [String(userId)]);
+            return true;
+        } catch (e) {
+            console.error(`[DB] 从数据库删除用户 ${userId} 失败:`, e.message);
+            return false;
+        }
+    }
+    return true;
+}
+
+async function deleteUsersFromDb(userIds) {
+    if (dbConnected && pool && Array.isArray(userIds) && userIds.length > 0) {
+        try {
+            await pool.query(`DELETE FROM app_users WHERE id = ANY($1::text[])`, [userIds.map(String)]);
+            return true;
+        } catch (e) {
+            console.error('[DB] 数据库批量删除用户失败:', e.message);
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
  * 读写订单流水
  */
 async function loadOrdersFromDb() {
@@ -339,6 +368,8 @@ module.exports = {
     loadUsersFromDb,
     saveUserToDb,
     saveUsersDataToDb,
+    deleteUserFromDb,
+    deleteUsersFromDb,
     loadOrdersFromDb,
     saveOrderToDb,
     saveOrdersDataToDb,

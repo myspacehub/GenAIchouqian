@@ -26,7 +26,7 @@
             visibility: visible !important;
         }
     </style>
-    <link rel="stylesheet" href="styles.css?v=3.0.0">
+    <link rel="stylesheet" href="styles.css?v=3.2.0">
 </head>
 <body>
     <!-- 背景流光氛围光球 -->
@@ -311,10 +311,12 @@
     <!-- ⚙️ 全功能管理员控制台模态框 -->
     <div id="admin-modal" class="custom-modal-overlay hidden">
         <div class="custom-modal-dialog admin-dialog">
-            <div class="custom-modal-header">
-                <h3>⚙️ AI好签 · 全功能管理控制台</h3>
-                <a href="/admin" target="_blank" style="margin-left: auto; margin-right: 12px; font-size: 12px; color: #FDE68A; text-decoration: none; padding: 4px 10px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">🌐 独立网页后台</a>
-                <button class="modal-close-btn" id="admin-modal-close">✕</button>
+            <div class="custom-modal-header admin-modal-header">
+                <div class="admin-header-title-wrap">
+                    <h3>⚙️ AI好签 · 全功能管理控制台</h3>
+                    <a href="/admin" target="_blank" class="admin-web-portal-link" title="在浏览器打开独立网页端后台">🌐 独立网页后台</a>
+                </div>
+                <button class="modal-close-btn" id="admin-modal-close" aria-label="关闭">✕</button>
             </div>
             <!-- 管理员密码认证 -->
             <div id="admin-login-view" class="admin-view">
@@ -339,19 +341,49 @@
                     <div class="admin-search-row">
                         <input type="text" id="user-search-input" placeholder="按用户ID/昵称快速搜索..." />
                     </div>
+
+                    <!-- 移动端批量操作与分页工具栏 -->
+                    <div class="admin-batch-bar" style="display: flex; justify-content: space-between; align-items: center; margin: 8px 0; flex-wrap: wrap; gap: 6px;">
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <button type="button" id="app-user-select-all-btn" class="action-btn" style="width: auto; padding: 4px 8px; font-size: 11px; margin: 0; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2);">全选当页</button>
+                            <button type="button" id="app-user-deselect-btn" class="action-btn secondary-btn" style="width: auto; padding: 4px 8px; font-size: 11px; margin: 0;">取消</button>
+                            <button type="button" id="app-user-batch-del-btn" class="action-btn" style="width: auto; padding: 4px 10px; font-size: 11px; margin: 0; background: linear-gradient(135deg, #EF4444, #B91C1C); border-color: #F87171; display: none;">🗑️ 批量删除 (<span id="app-user-sel-count">0</span>)</button>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #94A3B8;">
+                            <span>每页:</span>
+                            <select id="app-user-pagesize" style="background: #1E293B; color: #F1F5F9; border: 1px solid #334155; border-radius: 4px; padding: 2px 4px; font-size: 11px;">
+                                <option value="10">10条</option>
+                                <option value="20" selected>20条</option>
+                                <option value="50">50条</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div class="admin-table-wrapper">
                         <table class="admin-table" id="admin-users-table">
                             <thead>
                                 <tr>
+                                    <th style="width: 32px; text-align: center;">
+                                        <input type="checkbox" id="admin-users-select-all" style="width: 15px; height: 15px; accent-color: #F59E0B; cursor: pointer;" />
+                                    </th>
                                     <th>用户ID / 昵称</th>
                                     <th>等级权限</th>
                                     <th>求签剩余次数</th>
                                     <th>功德积分</th>
-                                    <th>操作保存</th>
+                                    <th>操作</th>
                                 </tr>
                             </thead>
                             <tbody id="admin-users-tbody"></tbody>
                         </table>
+                    </div>
+
+                    <!-- 移动端分页导航 -->
+                    <div id="app-user-pagination" style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 11.5px; color: #94A3B8;">
+                        <span id="app-user-page-info">第 1/1 页 (共 0 人)</span>
+                        <div style="display: flex; gap: 4px;">
+                            <button type="button" id="app-user-prev-page" class="action-btn secondary-btn" style="width: auto; padding: 3px 8px; font-size: 11px; margin: 0;">上一页</button>
+                            <button type="button" id="app-user-next-page" class="action-btn secondary-btn" style="width: auto; padding: 3px 8px; font-size: 11px; margin: 0;">下一页</button>
+                        </div>
                     </div>
                 </div>
                 <div class="admin-tab-content hidden" id="tab-cms">
@@ -454,6 +486,6 @@
     <script src="html2canvas.min.js"></script>
     <script src="sound.js?v=2.6.0"></script>
     <script src="fx.js?v=2.6.0"></script>
-    <script src="app.js?v=3.1.0"></script>
+    <script src="app.js?v=3.2.0"></script>
 </body>
 </html>

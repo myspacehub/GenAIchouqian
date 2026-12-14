@@ -338,6 +338,38 @@
             }
         },
 
+        async deleteAdminUser(targetUserId) {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/user/delete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${AppState.adminToken}`
+                    },
+                    body: JSON.stringify({ userId: targetUserId, targetUserId })
+                });
+                return await res.json();
+            } catch (e) {
+                return { success: false, error: e.message };
+            }
+        },
+
+        async batchDeleteAdminUsers(userIds) {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/users/batch-delete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${AppState.adminToken}`
+                    },
+                    body: JSON.stringify({ userIds })
+                });
+                return await res.json();
+            } catch (e) {
+                return { success: false, error: e.message };
+            }
+        },
+
         async updateAdminConfig(newConfig) {
             try {
                 const res = await fetch(`${API_BASE}/api/admin/config/update`, {
@@ -1641,22 +1673,66 @@
         renderAdminUserTable(users) {
             const tbody = document.getElementById("admin-users-tbody");
             if (!tbody) return;
-            tbody.innerHTML = "";
 
-            const list = Object.entries(users);
-            if (list.length === 0) {
-                tbody.innerHTML = "<tr><td colspan=\"5\" style=\"text-align:center; color:#94a3b8; padding:18px;\">暂无用户数据</td></tr>";
+            if (users && typeof users === 'object') {
+                AppState.adminUsersMap = users;
+            } else if (!AppState.adminUsersMap) {
+                AppState.adminUsersMap = {};
+            }
+
+            if (!AppState.adminUserSelectedIds) AppState.adminUserSelectedIds = new Set();
+            if (!AppState.adminUserPageSize) AppState.adminUserPageSize = 20;
+            if (!AppState.adminUserCurrentPage) AppState.adminUserCurrentPage = 1;
+
+            const searchInput = document.getElementById('user-search-input');
+            const kw = (searchInput?.value || '').toLowerCase().trim();
+
+            const allEntries = Object.entries(AppState.adminUsersMap);
+            const filtered = !kw ? allEntries : allEntries.filter(([uid, u]) => {
+                return (uid && uid.toLowerCase().includes(kw)) ||
+                       (u.nickname && String(u.nickname).toLowerCase().includes(kw)) ||
+                       (u.username && String(u.username).toLowerCase().includes(kw));
+            });
+
+            const totalCount = filtered.length;
+            const pageSize = AppState.adminUserPageSize;
+            const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+            if (AppState.adminUserCurrentPage > totalPages) AppState.adminUserCurrentPage = totalPages;
+            if (AppState.adminUserCurrentPage < 1) AppState.adminUserCurrentPage = 1;
+
+            // 更新分页信息
+            const pageInfo = document.getElementById('app-user-page-info');
+            if (pageInfo) {
+                pageInfo.textContent = `第 ${AppState.adminUserCurrentPage}/${totalPages} 页 (共 ${totalCount} 人)`;
+            }
+
+            const prevBtn = document.getElementById('app-user-prev-page');
+            const nextBtn = document.getElementById('app-user-next-page');
+            if (prevBtn) prevBtn.disabled = (AppState.adminUserCurrentPage <= 1);
+            if (nextBtn) nextBtn.disabled = (AppState.adminUserCurrentPage >= totalPages);
+
+            tbody.innerHTML = "";
+            if (totalCount === 0) {
+                tbody.innerHTML = "<tr><td colspan=\"6\" style=\"text-align:center; color:#94a3b8; padding:18px;\">暂无匹配的缘主数据</td></tr>";
+                this.updateAdminUserSelectionUI();
                 return;
             }
 
-            list.forEach(([uid, u]) => {
+            const start = (AppState.adminUserCurrentPage - 1) * pageSize;
+            const pageItems = filtered.slice(start, start + pageSize);
+
+            pageItems.forEach(([uid, u]) => {
                 const tr = document.createElement("tr");
                 const isPro = !!u.isPro;
                 const timesVal = u.times !== undefined ? u.times : 3;
                 const pointsVal = u.points !== undefined ? u.points : 0;
                 const userRole = u.role || (isPro ? "pro" : "user");
+                const isChecked = AppState.adminUserSelectedIds.has(uid);
 
                 tr.innerHTML = `
+                    <td style="text-align: center; width: 32px;">
+                        <input type="checkbox" class="app-user-row-chk" data-uid="${uid}" ${isChecked ? 'checked' : ''} style="width: 15px; height: 15px; accent-color: #F59E0B; cursor: pointer;" />
+                    </td>
                     <td data-label="用户/ID">
                         <strong>${u.username ? "@" + u.username : (u.nickname || uid)}</strong>
                         <br><small style="color:#94a3b8;word-break:break-all;">${uid}</small>
@@ -1680,11 +1756,13 @@
                             <span class="admin-input-unit">分</span>
                         </div>
                     </td>
-                    <td data-label="操作保存" class="admin-actions-cell">
+                    <td data-label="操作" class="admin-actions-cell" style="white-space: nowrap;">
                         <button class="admin-save-user-btn" data-uid="${uid}">💾 保存</button>
+                        <button class="admin-del-user-btn" data-uid="${uid}" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #FCA5A5; border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; margin-left: 4px;">🗑️ 删除</button>
                     </td>
                 `;
 
+                // 绑定单体保存
                 const saveBtn = tr.querySelector(".admin-save-user-btn");
                 saveBtn.onclick = async () => {
                     if (window.Sound) window.Sound.playClick();
@@ -1714,7 +1792,7 @@
                     saveBtn.innerHTML = origText;
 
                     if (res && res.success) {
-                        UI.showToast(`✅ 缘主 [${u.nickname || uid}] 档案已保存成功！`, 2500);
+                        UI.showToast(`✅ 缘主 [${u.nickname || uid}] 档案已保存！`, 2200);
                         if (window.Sound) window.Sound.playBell();
                         UI.loadAdminDashboard();
                     } else {
@@ -1722,8 +1800,58 @@
                     }
                 };
 
+                // 绑定单体删除
+                const delBtn = tr.querySelector(".admin-del-user-btn");
+                delBtn.onclick = async () => {
+                    if (!confirm(`⚠️ 确定要删除缘主【${u.nickname || uid}】吗？此操作不可逆！`)) return;
+                    delBtn.disabled = true;
+                    delBtn.innerHTML = "⏳...";
+                    const res = await API.deleteAdminUser(uid);
+                    if (res && res.success) {
+                        delete AppState.adminUsersMap[uid];
+                        AppState.adminUserSelectedIds.delete(uid);
+                        UI.showToast(`已删除缘主 [${u.nickname || uid}]`, 2200);
+                        UI.renderAdminUserTable();
+                    } else {
+                        delBtn.disabled = false;
+                        delBtn.innerHTML = "🗑️ 删除";
+                        UI.showToast(res?.error || "删除失败");
+                    }
+                };
+
+                // 绑定复选框勾选
+                const chk = tr.querySelector(".app-user-row-chk");
+                chk.onchange = (e) => {
+                    if (e.target.checked) AppState.adminUserSelectedIds.add(uid);
+                    else AppState.adminUserSelectedIds.delete(uid);
+                    UI.updateAdminUserSelectionUI();
+                };
+
                 tbody.appendChild(tr);
             });
+
+            this.updateAdminUserSelectionUI();
+        },
+
+        updateAdminUserSelectionUI() {
+            const count = AppState.adminUserSelectedIds ? AppState.adminUserSelectedIds.size : 0;
+            const countEl = document.getElementById('app-user-sel-count');
+            if (countEl) countEl.textContent = count;
+
+            const batchBtn = document.getElementById('app-user-batch-del-btn');
+            if (batchBtn) {
+                batchBtn.style.display = count > 0 ? 'inline-flex' : 'none';
+            }
+
+            const selectAllChk = document.getElementById('admin-users-select-all');
+            if (selectAllChk) {
+                const currentChks = document.querySelectorAll('.app-user-row-chk');
+                if (currentChks.length > 0 && Array.from(currentChks).every(c => c.checked)) {
+                    selectAllChk.checked = true;
+                } else {
+                    selectAllChk.checked = false;
+                }
+            }
         },
 
         populateAdminConfigForms(config) {
@@ -1778,14 +1906,14 @@
                         else if (typeof raw.proOnly === 'boolean') isPro = raw.proOnly;
                     }
                     return `
-                        <div class="toggle-card" style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px;">
-                            <span style="font-size: 13px; font-weight: 600; color: #F1F5F9; display: flex; align-items: center; gap: 5px;">
+                        <div class="toggle-card">
+                            <span class="toggle-name">
                                 <span>${item.icon}</span>
                                 <span>${item.name}</span>
                             </span>
-                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                                <input type="checkbox" class="cfg-fortune-pro-chk" data-id="${item.id}" ${isPro ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: #F59E0B;" />
-                                <span style="font-size: 11px; color: #FBBF24; font-weight: 600;">PRO专属</span>
+                            <label class="toggle-label">
+                                <input type="checkbox" class="cfg-fortune-pro-chk" data-id="${item.id}" ${isPro ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: #F59E0B; cursor: pointer;" />
+                                <span style="font-size: 11px; color: #FBBF24; font-weight: 700;">PRO专属</span>
                             </label>
                         </div>
                     `;
@@ -1910,6 +2038,16 @@
             const s = config.siteConfig || {};
             const t = config.uiTexts || {};
 
+            // 1. 品牌主副标题同步
+            if (s.brandTitle) {
+                document.querySelectorAll('.brand-title').forEach(el => el.textContent = s.brandTitle);
+                document.title = s.brandTitle;
+            }
+            if (s.subtitle) {
+                document.querySelectorAll('.brand-subtitle').forEach(el => el.textContent = s.subtitle);
+            }
+
+            // 2. 交互按键文案同步
             if (t.drawBtn) {
                 const btn = document.getElementById('draw-btn');
                 if (btn) btn.textContent = t.drawBtn;
@@ -1922,9 +2060,26 @@
                 const btn = document.getElementById('interpret-btn');
                 if (btn) btn.textContent = t.interpretBtn;
             }
+            if (t.reshuffleBtn) {
+                const btn = document.getElementById('reshuffle-btn');
+                if (btn) btn.textContent = t.reshuffleBtn;
+            }
+            if (t.shareBtn) {
+                const btn = document.getElementById('share-btn');
+                if (btn) btn.textContent = t.shareBtn;
+            }
+
+            // 3. 底部文案同步
             if (s.footerText) {
                 const f = document.getElementById('app-footer-text');
                 if (f) f.textContent = s.footerText;
+            }
+
+            // 4. PRO 专属弹窗求签积分消耗文案同步
+            const pointsCost = s.pointsPerDraw !== undefined ? s.pointsPerDraw : 10;
+            const usePointsBtn = document.getElementById('use-points-draw-btn');
+            if (usePointsBtn) {
+                usePointsBtn.textContent = `🪙 消耗 ${pointsCost} 积分请示`;
             }
         }
     };
@@ -2094,16 +2249,110 @@
             });
         });
 
-        // 后台搜索
+        // 移动端后台缘主搜索与批量操作绑定
         const userSearchInput = document.getElementById('user-search-input');
         if (userSearchInput) {
-            userSearchInput.addEventListener('input', (e) => {
-                const keyword = e.target.value.toLowerCase();
-                const rows = document.querySelectorAll('#admin-users-tbody tr');
-                rows.forEach(r => {
-                    const text = r.textContent.toLowerCase();
-                    r.style.display = text.includes(keyword) ? '' : 'none';
+            userSearchInput.addEventListener('input', () => {
+                AppState.adminUserCurrentPage = 1;
+                UI.renderAdminUserTable();
+            });
+        }
+
+        // 全选当页
+        const appUserSelectAllBtn = document.getElementById('app-user-select-all-btn');
+        if (appUserSelectAllBtn) {
+            appUserSelectAllBtn.addEventListener('click', () => {
+                document.querySelectorAll('.app-user-row-chk').forEach(c => {
+                    const uid = c.dataset.uid;
+                    if (uid) AppState.adminUserSelectedIds.add(uid);
                 });
+                UI.renderAdminUserTable();
+                UI.showToast(`已选中当页缘主`);
+            });
+        }
+
+        // 取消全选
+        const appUserDeselectBtn = document.getElementById('app-user-deselect-btn');
+        if (appUserDeselectBtn) {
+            appUserDeselectBtn.addEventListener('click', () => {
+                AppState.adminUserSelectedIds.clear();
+                UI.renderAdminUserTable();
+                UI.showToast('已取消勾选');
+            });
+        }
+
+        // 批量删除
+        const appUserBatchDelBtn = document.getElementById('app-user-batch-del-btn');
+        if (appUserBatchDelBtn) {
+            appUserBatchDelBtn.addEventListener('click', async () => {
+                const count = AppState.adminUserSelectedIds ? AppState.adminUserSelectedIds.size : 0;
+                if (count === 0) return;
+                if (!confirm(`⚠️ 确定要批量删除已勾选的 ${count} 位缘主吗？此操作不可逆！`)) return;
+
+                appUserBatchDelBtn.disabled = true;
+                appUserBatchDelBtn.innerHTML = '⏳ 正在删除...';
+
+                const ids = Array.from(AppState.adminUserSelectedIds);
+                const res = await API.batchDeleteAdminUsers(ids);
+
+                appUserBatchDelBtn.disabled = false;
+                appUserBatchDelBtn.innerHTML = `🗑️ 批量删除 (<span id="app-user-sel-count">0</span>)`;
+
+                if (res && res.success) {
+                    if (Array.isArray(res.deletedIds)) {
+                        res.deletedIds.forEach(id => {
+                            delete AppState.adminUsersMap[id];
+                            AppState.adminUserSelectedIds.delete(id);
+                        });
+                    }
+                    UI.showToast(res.message || `成功删除 ${res.deletedCount} 位缘主！`, 2500);
+                    UI.renderAdminUserTable();
+                } else {
+                    UI.showToast(res?.error || '批量删除失败');
+                }
+            });
+        }
+
+        // 每页条数
+        const appUserPageSizeSelect = document.getElementById('app-user-pagesize');
+        if (appUserPageSizeSelect) {
+            appUserPageSizeSelect.addEventListener('change', (e) => {
+                AppState.adminUserPageSize = parseInt(e.target.value, 10) || 20;
+                AppState.adminUserCurrentPage = 1;
+                UI.renderAdminUserTable();
+            });
+        }
+
+        // 上一页 / 下一页
+        const appUserPrevPage = document.getElementById('app-user-prev-page');
+        if (appUserPrevPage) {
+            appUserPrevPage.addEventListener('click', () => {
+                if (AppState.adminUserCurrentPage > 1) {
+                    AppState.adminUserCurrentPage--;
+                    UI.renderAdminUserTable();
+                }
+            });
+        }
+        const appUserNextPage = document.getElementById('app-user-next-page');
+        if (appUserNextPage) {
+            appUserNextPage.addEventListener('click', () => {
+                AppState.adminUserCurrentPage++;
+                UI.renderAdminUserTable();
+            });
+        }
+
+        // 表头全选
+        const adminUsersSelectAll = document.getElementById('admin-users-select-all');
+        if (adminUsersSelectAll) {
+            adminUsersSelectAll.addEventListener('change', (e) => {
+                const checked = e.target.checked;
+                document.querySelectorAll('.app-user-row-chk').forEach(c => {
+                    const uid = c.dataset.uid;
+                    if (!uid) return;
+                    if (checked) AppState.adminUserSelectedIds.add(uid);
+                    else AppState.adminUserSelectedIds.delete(uid);
+                });
+                UI.renderAdminUserTable();
             });
         }
 

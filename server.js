@@ -818,6 +818,83 @@ app.post('/api/admin/user/update', verifyAdminAuth, (req, res) => {
     res.json({ success: true, user });
 });
 
+// 单个删除缘主档案
+app.post(['/api/admin/user/delete', '/api/admin/user/:userId/delete'], verifyAdminAuth, async (req, res) => {
+    const targetUserId = req.params?.userId || req.body?.userId || req.body?.targetUserId;
+    if (!targetUserId) {
+        return res.status(400).json({ success: false, error: '缺少目标缘主ID' });
+    }
+
+    const data = getUsersData();
+    const user = data.users[targetUserId];
+    if (!user) {
+        return res.status(404).json({ success: false, error: '缘主不存在或已被删除' });
+    }
+
+    // 安全防护：禁止删除系统管理员或白名单管理员账号
+    const cfg = getConfig();
+    const adminIds = (cfg?.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
+    const userTgId = user.tgId ? String(user.tgId) : (String(targetUserId).startsWith('tg_') ? String(targetUserId).replace('tg_', '') : null);
+
+    if (user.role === 'admin' || (userTgId && adminIds.includes(userTgId))) {
+        return res.status(403).json({ success: false, error: '安全拦截：该账号为系统管理员，禁止直接删除！如需删除请先降级为其权限' });
+    }
+
+    delete data.users[targetUserId];
+    saveUsersData(data);
+    await db.deleteUserFromDb(targetUserId);
+
+    res.json({
+        success: true,
+        message: `缘主 [${targetUserId}] 已成功删除`,
+        deletedUserId: targetUserId,
+        remainingCount: Object.keys(data.users).length
+    });
+});
+
+// 批量删除缘主档案（支持多选批量删除）
+app.post('/api/admin/users/batch-delete', verifyAdminAuth, async (req, res) => {
+    const userIds = req.body?.userIds || [];
+    if (!Array.isArray(userIds) || userIds.length === 0) {
+        return res.status(400).json({ success: false, error: '请提供待删除的缘主ID数组 (userIds)' });
+    }
+
+    const data = getUsersData();
+    const cfg = getConfig();
+    const adminIds = (cfg?.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
+
+    const deletedIds = [];
+    const skippedAdmins = [];
+
+    for (const uid of userIds) {
+        const u = data.users[uid];
+        if (!u) continue;
+
+        const userTgId = u.tgId ? String(u.tgId) : (String(uid).startsWith('tg_') ? String(uid).replace('tg_', '') : null);
+        if (u.role === 'admin' || (userTgId && adminIds.includes(userTgId))) {
+            skippedAdmins.push(uid);
+            continue; // 跳过管理员，防止意外删库误伤自身
+        }
+
+        delete data.users[uid];
+        deletedIds.push(uid);
+    }
+
+    if (deletedIds.length > 0) {
+        saveUsersData(data);
+        await db.deleteUsersFromDb(deletedIds);
+    }
+
+    res.json({
+        success: true,
+        message: `批量删除完成：成功删除 ${deletedIds.length} 位缘主${skippedAdmins.length > 0 ? `，已自动安全跳过 ${skippedAdmins.length} 位管理员账号` : ''}`,
+        deletedCount: deletedIds.length,
+        deletedIds,
+        skippedAdmins,
+        remainingCount: Object.keys(data.users).length
+    });
+});
+
 app.post('/api/admin/config/update', verifyAdminAuth, (req, res) => {
     // 兼容 { siteConfig, ... } 以及 { newConfig: { siteConfig, ... } }
     const payload = req.body?.newConfig || req.body || {};

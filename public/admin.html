@@ -888,13 +888,45 @@
                     <div class="panel-header">
                         <div>
                             <div class="panel-title">👥 缘主档案与权限管理</div>
-                            <div class="panel-desc">查看全平台缘主档案，手动调整等级角色、求签次数与功德积分，并直接点击保存。</div>
+                            <div class="panel-desc">查看全平台缘主档案，支持多选、全选、取消全选、批量删除、单体保存/删除与自定义数量分页。</div>
                         </div>
-                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                            <input type="text" id="user-search-keyword" class="input-text" style="width: 240px; padding: 7px 12px; font-size: 13px;" placeholder="按用户ID/昵称快速搜索..." oninput="filterUsersList()" />
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <input type="text" id="user-search-keyword" class="input-text" style="width: 240px; padding: 7px 12px; font-size: 13px;" placeholder="按用户ID/昵称快速搜索..." oninput="onUserSearchInput()" />
                             <button class="btn-action btn-secondary" style="width: auto; padding: 7px 14px; font-size: 13px;" onclick="loadUsersData()">
                                 <span>🔄</span> 刷新列表
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- 批量操作与分页设置工具栏 -->
+                    <div class="batch-toolbar" style="display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn-action btn-secondary" style="width: auto; padding: 5px 12px; font-size: 12px;" onclick="selectAllUsersOnPage()">
+                                <span>☑️</span> 全选当页
+                            </button>
+                            <button class="btn-action btn-secondary" style="width: auto; padding: 5px 12px; font-size: 12px;" onclick="selectAllFilteredUsers()">
+                                <span>📑</span> 全选全部 (<span id="btn-total-filter-count">0</span>)
+                            </button>
+                            <button class="btn-action btn-secondary" style="width: auto; padding: 5px 12px; font-size: 12px;" onclick="deselectAllUsers()">
+                                <span>◻️</span> 取消全选
+                            </button>
+                            <span style="font-size: 12.5px; color: var(--text-muted); margin-left: 6px;">
+                                已选中 <strong id="selected-users-count" style="color: #FBBF24;">0</strong> 位缘主
+                            </span>
+                            <button id="batch-delete-btn" class="btn-action" style="width: auto; padding: 5px 14px; font-size: 12px; background: linear-gradient(135deg, #EF4444, #B91C1C); border-color: #F87171; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35); display: none;" onclick="batchDeleteSelectedUsers()">
+                                <span>🗑️</span> 批量删除所选缘主
+                            </button>
+                        </div>
+
+                        <!-- 自定义分页大小选择器 -->
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 12.5px; color: var(--text-muted);">每页展示:</span>
+                            <select id="user-page-size-select" class="input-select" style="padding: 4px 8px; font-size: 12px; width: auto;" onchange="changeUserPageSize(this.value)">
+                                <option value="10">10 条/页</option>
+                                <option value="20" selected>20 条/页</option>
+                                <option value="50">50 条/页</option>
+                                <option value="100">100 条/页</option>
+                            </select>
                         </div>
                     </div>
 
@@ -902,6 +934,9 @@
                         <table class="admin-table">
                             <thead>
                                 <tr>
+                                    <th style="width: 44px; text-align: center;">
+                                        <input type="checkbox" id="user-select-all-chk" onchange="toggleSelectAllPage(this.checked)" title="全选/取消全选当页" style="width: 16px; height: 16px; accent-color: #F59E0B; cursor: pointer;" />
+                                    </th>
                                     <th>用户ID / 昵称 / Telegram</th>
                                     <th>等级角色</th>
                                     <th>求签剩余次数</th>
@@ -911,9 +946,26 @@
                                 </tr>
                             </thead>
                             <tbody id="users-table-tbody">
-                                <tr><td colspan="6" style="text-align:center; padding: 30px; color: var(--text-muted);">正在加载缘主列表...</td></tr>
+                                <tr><td colspan="7" style="text-align:center; padding: 30px; color: var(--text-muted);">正在加载缘主列表...</td></tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <!-- 分页导航指示器与跳转 -->
+                    <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 4px 4px; flex-wrap: wrap; gap: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+                        <div style="font-size: 12.5px; color: var(--text-muted);">
+                            第 <span id="user-current-page" style="color: #FDE68A; font-weight: 700;">1</span> / <span id="user-total-pages" style="color: #FDE68A; font-weight: 700;">1</span> 页 (共 <span id="user-total-count" style="color: #38bdf8; font-weight: 700;">0</span> 位缘主)
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <button id="user-pg-first" class="btn-action btn-secondary" style="width: auto; padding: 4px 10px; font-size: 11.5px;" onclick="goToUserPage(1)">⏮️ 首页</button>
+                            <button id="user-pg-prev" class="btn-action btn-secondary" style="width: auto; padding: 4px 10px; font-size: 11.5px;" onclick="prevUserPage()">◀️ 上一页</button>
+                            <button id="user-pg-next" class="btn-action btn-secondary" style="width: auto; padding: 4px 10px; font-size: 11.5px;" onclick="nextUserPage()">▶️ 下一页</button>
+                            <button id="user-pg-last" class="btn-action btn-secondary" style="width: auto; padding: 4px 10px; font-size: 11.5px;" onclick="goToUserLastPage()">⏭️ 尾页</button>
+                            <span style="font-size: 12px; color: var(--text-muted); margin-left: 8px;">跳转至第</span>
+                            <input type="number" id="user-jump-page" class="input-text" style="width: 54px; padding: 3px 6px; font-size: 12px; text-align: center;" min="1" />
+                            <span style="font-size: 12px; color: var(--text-muted);">页</span>
+                            <button class="btn-action btn-secondary" style="width: auto; padding: 4px 9px; font-size: 11.5px;" onclick="jumpToUserPage()">Go</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1484,22 +1536,212 @@
             }
         }
 
-        // 渲染缘主列表表格
-        function renderUsersTable(usersList) {
+        // 缘主档案与权限管理 (支持批量管理与自定义分页)
+        let userSelectedIds = new Set();
+        let userPageSize = 20;
+        let userCurrentPage = 1;
+        let userFilteredList = [];
+
+        async function loadUsersData() {
+            showToast('正在刷新缘主档案数据...', '🔄');
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/data`, {
+                    headers: { 'Authorization': `Bearer ${currentAdminToken}` }
+                });
+                const data = await res.json();
+                if (data.success && data.users) {
+                    globalUsers = data.users;
+                    filterUsersList();
+                    showToast('缘主档案已刷新至最新！', '✅');
+                }
+            } catch (e) {
+                showToast('刷新失败: ' + e.message, '❌');
+            }
+        }
+
+        function onUserSearchInput() {
+            userCurrentPage = 1;
+            filterUsersList();
+        }
+
+        function filterUsersList() {
+            const kw = (document.getElementById('user-search-keyword')?.value || '').toLowerCase().trim();
+            const allUsers = Object.values(globalUsers);
+            if (!kw) {
+                userFilteredList = allUsers;
+            } else {
+                userFilteredList = allUsers.filter(u => 
+                    (u.id && String(u.id).toLowerCase().includes(kw)) ||
+                    (u.nickname && String(u.nickname).toLowerCase().includes(kw)) ||
+                    (u.username && String(u.username).toLowerCase().includes(kw))
+                );
+            }
+            const countBadge = document.getElementById('btn-total-filter-count');
+            if (countBadge) countBadge.textContent = userFilteredList.length;
+            renderUsersTable();
+        }
+
+        function changeUserPageSize(val) {
+            userPageSize = parseInt(val, 10) || 20;
+            userCurrentPage = 1;
+            renderUsersTable();
+        }
+
+        function goToUserPage(p) {
+            const totalPages = Math.max(1, Math.ceil(userFilteredList.length / userPageSize));
+            userCurrentPage = Math.min(Math.max(1, p), totalPages);
+            renderUsersTable();
+        }
+
+        function prevUserPage() {
+            if (userCurrentPage > 1) {
+                userCurrentPage--;
+                renderUsersTable();
+            }
+        }
+
+        function nextUserPage() {
+            const totalPages = Math.max(1, Math.ceil(userFilteredList.length / userPageSize));
+            if (userCurrentPage < totalPages) {
+                userCurrentPage++;
+                renderUsersTable();
+            }
+        }
+
+        function goToUserLastPage() {
+            const totalPages = Math.max(1, Math.ceil(userFilteredList.length / userPageSize));
+            userCurrentPage = totalPages;
+            renderUsersTable();
+        }
+
+        function jumpToUserPage() {
+            const input = document.getElementById('user-jump-page');
+            const p = parseInt(input?.value, 10);
+            if (p) goToUserPage(p);
+        }
+
+        function selectAllUsersOnPage() {
+            const total = userFilteredList.length;
+            const start = (userCurrentPage - 1) * userPageSize;
+            const pageItems = userFilteredList.slice(start, start + userPageSize);
+            pageItems.forEach(u => userSelectedIds.add(String(u.id)));
+            updateSelectionUI();
+        }
+
+        function selectAllFilteredUsers() {
+            userFilteredList.forEach(u => userSelectedIds.add(String(u.id)));
+            updateSelectionUI();
+            showToast(`已全选当前筛选出的 ${userFilteredList.length} 位缘主`, '☑️');
+        }
+
+        function deselectAllUsers() {
+            userSelectedIds.clear();
+            updateSelectionUI();
+        }
+
+        function toggleSelectAllPage(checked) {
+            const start = (userCurrentPage - 1) * userPageSize;
+            const pageItems = userFilteredList.slice(start, start + userPageSize);
+            pageItems.forEach(u => {
+                if (checked) userSelectedIds.add(String(u.id));
+                else userSelectedIds.delete(String(u.id));
+            });
+            updateSelectionUI();
+        }
+
+        function toggleUserSelection(uid, checked) {
+            if (checked) userSelectedIds.add(String(uid));
+            else userSelectedIds.delete(String(uid));
+            updateSelectionUI();
+        }
+
+        function updateSelectionUI() {
+            const count = userSelectedIds.size;
+            const countEl = document.getElementById('selected-users-count');
+            if (countEl) countEl.textContent = count;
+
+            const batchDelBtn = document.getElementById('batch-delete-btn');
+            if (batchDelBtn) {
+                batchDelBtn.style.display = count > 0 ? 'inline-flex' : 'none';
+            }
+
+            // 更新当页全选勾选框状态
+            const start = (userCurrentPage - 1) * userPageSize;
+            const pageItems = userFilteredList.slice(start, start + userPageSize);
+            const selectAllChk = document.getElementById('user-select-all-chk');
+            if (selectAllChk) {
+                if (pageItems.length > 0 && pageItems.every(u => userSelectedIds.has(String(u.id)))) {
+                    selectAllChk.checked = true;
+                } else {
+                    selectAllChk.checked = false;
+                }
+            }
+
+            // 同步当页每一行的 checkbox
+            document.querySelectorAll('.user-row-chk').forEach(chk => {
+                const uid = chk.dataset.uid;
+                chk.checked = userSelectedIds.has(String(uid));
+            });
+        }
+
+        // 渲染缘主列表表格 (支持分页与多选)
+        function renderUsersTable(customList) {
+            if (customList && Array.isArray(customList)) {
+                userFilteredList = customList;
+            } else if (!userFilteredList || userFilteredList.length === 0) {
+                userFilteredList = Object.values(globalUsers || {});
+            }
+
+            const totalCount = userFilteredList.length;
+            const totalPages = Math.max(1, Math.ceil(totalCount / userPageSize));
+            if (userCurrentPage > totalPages) userCurrentPage = totalPages;
+            if (userCurrentPage < 1) userCurrentPage = 1;
+
+            // 更新分页信息展示
+            const curPageEl = document.getElementById('user-current-page');
+            const totPageEl = document.getElementById('user-total-pages');
+            const totCountEl = document.getElementById('user-total-count');
+            const jumpInput = document.getElementById('user-jump-page');
+            const countBadge = document.getElementById('btn-total-filter-count');
+
+            if (curPageEl) curPageEl.textContent = userCurrentPage;
+            if (totPageEl) totPageEl.textContent = totalPages;
+            if (totCountEl) totCountEl.textContent = totalCount;
+            if (jumpInput) jumpInput.placeholder = userCurrentPage;
+            if (countBadge) countBadge.textContent = totalCount;
+
+            const prevBtn = document.getElementById('user-pg-prev');
+            const nextBtn = document.getElementById('user-pg-next');
+            const firstBtn = document.getElementById('user-pg-first');
+            const lastBtn = document.getElementById('user-pg-last');
+
+            if (prevBtn) prevBtn.disabled = (userCurrentPage <= 1);
+            if (firstBtn) firstBtn.disabled = (userCurrentPage <= 1);
+            if (nextBtn) nextBtn.disabled = (userCurrentPage >= totalPages);
+            if (lastBtn) lastBtn.disabled = (userCurrentPage >= totalPages);
+
             const tbody = document.getElementById('users-table-tbody');
             tbody.innerHTML = '';
-            if (!usersList || usersList.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 30px; color: var(--text-muted);">暂无缘主数据</td></tr>';
+            if (totalCount === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 30px; color: var(--text-muted);">暂无匹配的缘主数据</td></tr>';
+                updateSelectionUI();
                 return;
             }
 
-            usersList.forEach(user => {
+            const start = (userCurrentPage - 1) * userPageSize;
+            const pageItems = userFilteredList.slice(start, start + userPageSize);
+
+            pageItems.forEach(user => {
                 const tr = document.createElement('tr');
                 const role = user.role || 'user';
                 const isPro = !!user.isPro;
-                const uid = user.id;
+                const uid = String(user.id);
+                const isChecked = userSelectedIds.has(uid);
 
                 tr.innerHTML = `
+                    <td style="text-align: center;">
+                        <input type="checkbox" class="user-row-chk" data-uid="${uid}" ${isChecked ? 'checked' : ''} onchange="toggleUserSelection('${uid}', this.checked)" style="width: 16px; height: 16px; accent-color: #F59E0B; cursor: pointer;" />
+                    </td>
                     <td>
                         <div style="font-weight:700; color:#fff;">${user.nickname || user.username || '匿名缘主'}</div>
                         <div style="font-size:11.5px; color:var(--text-muted); font-family:monospace;">ID: ${uid}</div>
@@ -1526,13 +1768,20 @@
                         ${user.proExpireAt ? `<div style="font-size:11px; color:var(--text-dim); margin-top:3px;">至: ${user.proExpireAt.slice(0, 10)}</div>` : ''}
                     </td>
                     <td>
-                        <button class="btn-action" style="width:auto; padding:6px 14px; font-size:12px;" onclick="saveSingleUser('${uid}')">
-                            💾 保存
-                        </button>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <button class="btn-action" style="width:auto; padding:5px 12px; font-size:12px;" onclick="saveSingleUser('${uid}')">
+                                💾 保存
+                            </button>
+                            <button class="btn-action btn-danger" style="width:auto; padding:5px 10px; font-size:12px; background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.4); color: #FCA5A5;" onclick="deleteSingleUser('${uid}')" title="删除该缘主档案">
+                                🗑️ 删除
+                            </button>
+                        </div>
                     </td>
                 `;
                 tbody.appendChild(tr);
             });
+
+            updateSelectionUI();
         }
 
         // 保存单个用户修改
@@ -1569,20 +1818,78 @@
             }
         }
 
-        // 搜索过滤用户
-        function filterUsersList() {
-            const kw = (document.getElementById('user-search-keyword').value || '').toLowerCase().trim();
-            const allUsers = Object.values(globalUsers);
-            if (!kw) {
-                renderUsersTable(allUsers);
+        // 单个删除缘主档案
+        async function deleteSingleUser(userId) {
+            const user = globalUsers[userId];
+            const name = user?.nickname || user?.username || userId;
+            if (!confirm(`⚠️ 确定要删除缘主【${name}】(${userId}) 吗？\n删除后该缘主所有记录将被清空，此操作不可逆！`)) {
                 return;
             }
-            const filtered = allUsers.filter(u => 
-                (u.id && u.id.toLowerCase().includes(kw)) ||
-                (u.nickname && u.nickname.toLowerCase().includes(kw)) ||
-                (u.username && u.username.toLowerCase().includes(kw))
-            );
-            renderUsersTable(filtered);
+
+            showToast(`正在删除缘主 ${userId}...`, '🗑️');
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/user/delete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentAdminToken}`
+                    },
+                    body: JSON.stringify({ userId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    delete globalUsers[userId];
+                    userSelectedIds.delete(String(userId));
+                    filterUsersList();
+                    showToast(data.message || `缘主 ${userId} 已成功删除！`, '✅');
+                } else {
+                    showToast('删除失败: ' + data.error, '❌');
+                }
+            } catch (e) {
+                showToast('删除请求异常: ' + e.message, '❌');
+            }
+        }
+
+        // 批量删除所选缘主
+        async function batchDeleteSelectedUsers() {
+            const count = userSelectedIds.size;
+            if (count === 0) {
+                showToast('请先勾选需要删除的缘主！', '⚠️');
+                return;
+            }
+
+            if (!confirm(`🚨 危险操作确认：\n确定要批量删除已选中的 ${count} 位缘主档案吗？\n\n注意：此操作不可撤销！系统管理员账号将被自动保护跳过。`)) {
+                return;
+            }
+
+            const userIds = Array.from(userSelectedIds);
+            showToast(`正在批量删除 ${count} 位缘主...`, '⏳');
+
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/users/batch-delete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentAdminToken}`
+                    },
+                    body: JSON.stringify({ userIds })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    if (Array.isArray(data.deletedIds)) {
+                        data.deletedIds.forEach(id => {
+                            delete globalUsers[id];
+                            userSelectedIds.delete(String(id));
+                        });
+                    }
+                    filterUsersList();
+                    showToast(data.message || `成功批量删除 ${data.deletedCount} 位缘主！`, '🎉');
+                } else {
+                    showToast('批量删除失败: ' + data.error, '❌');
+                }
+            } catch (e) {
+                showToast('批量删除异常: ' + e.message, '❌');
+            }
         }
 
         // 保存 CMS 文案
