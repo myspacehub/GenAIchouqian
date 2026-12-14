@@ -57,8 +57,16 @@ app.use((req, res, next) => {
 // Parse JSON bodies
 app.use(express.json());
 
-// Serve static files
-app.use(express.static(path.join(__dirname, 'public')));
+// Serve static files with no-cache headers for scripts, styles and html
+app.use(express.static(path.join(__dirname, 'public'), {
+    setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+        }
+    }
+}));
 
 // Main route - Mini App entry point
 app.get('/', (req, res) => {
@@ -629,35 +637,33 @@ app.get('/api/admin/orders', verifyAdminAuth, (req, res) => {
 app.post('/api/admin/login', (req, res) => {
     const { password, tgUserId } = req.body || {};
     const config = getConfig();
-    const adminPassword = config.adminConfig?.adminPassword || 'admin888';
+    const adminPassword = process.env.ADMIN_PASSWORD || config.adminConfig?.adminPassword || 'admin888';
     const adminIds = (config.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
 
-    // 1. 如果配置了白名单
-    if (adminIds.length > 0) {
-        // 校验 Telegram ID
-        if (tgUserId && adminIds.includes(String(tgUserId))) {
-            return res.json({ success: true, token: 'admin_tg_' + tgUserId });
-        }
-        // 如果输入了密码，也必须附带白名单内的 Telegram ID
-        if (password && password === adminPassword && tgUserId && adminIds.includes(String(tgUserId))) {
-            return res.json({ success: true, token: 'admin_tg_' + tgUserId });
-        }
-        return res.status(403).json({ success: false, error: '当前账号非指定管理员ID，拒绝访问管理后台' });
-    }
-
-    // 2. 白名单为空时：允许口令登录
+    // 1. 优先校验管理员密码（适用于独立网页控制台 /admin 及管理员口令登录）
     if (password && password === adminPassword) {
         return res.json({
             success: true,
-            token: 'admin_tok_' + Buffer.from(adminPassword).toString('base64')
+            token: 'admin_tok_' + Buffer.from(adminPassword).toString('base64'),
+            message: '管理员身份认证成功'
         });
     }
 
+    // 2. Telegram Mini App 免密白名单自动校验
     if (tgUserId && adminIds.includes(String(tgUserId))) {
-        return res.json({ success: true, token: 'admin_tg_' + tgUserId });
+        return res.json({
+            success: true,
+            token: 'admin_tg_' + tgUserId,
+            message: 'Telegram 管理员白名单验证成功'
+        });
     }
 
-    res.status(401).json({ success: false, error: '管理员身份验证失败，请核对密码与权限' });
+    // 3. 如果提供了密码但密码不匹配
+    if (password) {
+        return res.status(401).json({ success: false, error: '管理员认证口令错误，请核对后重试' });
+    }
+
+    return res.status(403).json({ success: false, error: '非指定管理员或未提供有效认证凭证' });
 });
 
 function verifyAdminAuth(req, res, next) {
@@ -782,17 +788,7 @@ app.get('/admin.html', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-// 独立网页端管理员密码登录验证
-app.post('/api/admin/login', (req, res) => {
-    const { password } = req.body || {};
-    const config = getConfig();
-    const adminPassword = config.adminConfig?.adminPassword || 'admin888';
-    if (password === adminPassword) {
-        const token = 'admin_tok_' + Buffer.from(adminPassword).toString('base64');
-        return res.json({ success: true, token, message: '管理员身份认证成功' });
-    }
-    return res.status(401).json({ success: false, error: '管理员口令错误，请核对后重试' });
-});
+
 
 // 获取外部数据库运行状态（Neon / Render PostgreSQL / Local JSON）
 app.get('/api/admin/db/status', verifyAdminAuth, (req, res) => {

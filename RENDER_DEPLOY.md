@@ -42,8 +42,10 @@
    - **Auto-Deploy**: `Yes`
 6. 环境变量（Environment Variables）：
    - `NODE_ENV` = `production`
+   - `ADMIN_PASSWORD` = 你的管理后台密码（必须在此设置，用于解锁 `/admin` 网页端控制台）
    - `MINIMAX_API_KEY` = 你的密钥（可选）
    - `MINIMAX_MODEL` = `MiniMax-Text-01`
+   - `DATABASE_URL` = 你的 Neon/Render PostgreSQL 数据库连接串（可选，用于数据永久持久化）
 7. 点击 **"Create Web Service"** 即可。
 
 ---

@@ -1560,7 +1560,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 16px;
+    padding: max(28px, env(safe-area-inset-top, 28px)) 16px max(24px, env(safe-area-inset-bottom, 24px));
     animation: fadeIn 0.25s ease;
 }
 
@@ -1574,7 +1574,7 @@ body {
     border-radius: 22px;
     width: 100%;
     max-width: 440px;
-    max-height: 90vh;
+    max-height: calc(100vh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(245, 158, 11, 0.15);
     padding: 22px;
