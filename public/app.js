@@ -317,7 +317,7 @@
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${AppState.adminToken}`
                     },
-                    body: JSON.stringify({ newConfig })
+                    body: JSON.stringify(newConfig)
                 });
                 return await res.json();
             } catch (e) {
@@ -1983,9 +1983,11 @@
             });
         }
 
-        // 管理员悬浮球
+        // 管理员悬浮球 & 底栏入口
         const adminFloatBtn = document.getElementById('admin-float-btn');
         if (adminFloatBtn) adminFloatBtn.addEventListener('click', () => UI.showAdminModal());
+        const adminLoginTrigger = document.getElementById('admin-login-trigger');
+        if (adminLoginTrigger) adminLoginTrigger.addEventListener('click', () => UI.showAdminModal());
         const adminCloseBtn = document.getElementById('admin-modal-close');
         if (adminCloseBtn) adminCloseBtn.addEventListener('click', () => UI.hideAdminModal());
 

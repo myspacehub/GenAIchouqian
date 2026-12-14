@@ -1504,6 +1504,23 @@ body {
     box-shadow: 0 0 16px rgba(245, 158, 11, 0.7);
 }
 
+/* 底栏隐蔽管理员通道入口 */
+.admin-footer-trigger {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.2);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.admin-footer-trigger:hover {
+    color: rgba(251, 191, 36, 0.8);
+    background: rgba(255, 255, 255, 0.05);
+}
+
 /* ⚙️ 管理员悬浮球 */
 .admin-float-btn {
     display: none;

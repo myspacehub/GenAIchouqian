@@ -8,7 +8,7 @@
     "brandBadge": "2.0",
     "brandCrystal": "🔮",
     "subtitle": "AI 智能解签 · 乾坤运转 · 诚心感应",
-    "dailyFreeTimes": 3,
+    "dailyFreeTimes": 8,
     "proDailyTimes": 20,
     "pointsPerDraw": 10,
     "pointsPerInterpretation": 20,
@@ -28,51 +28,35 @@
   },
   "fortuneTypeSettings": {
     "guanyin": {
-      "name": "观音灵签",
-      "isPro": false,
-      "enabled": true
+      "isPro": false
     },
     "guandi": {
-      "name": "关帝灵签",
-      "isPro": false,
-      "enabled": true
+      "isPro": false
     },
     "月老": {
-      "name": "月老灵签",
-      "isPro": false,
-      "enabled": true
+      "isPro": false
     },
     "土地公": {
-      "name": "土地公灵签",
-      "isPro": false,
-      "enabled": true
+      "isPro": false
     },
     "黄大仙": {
-      "name": "黄大仙灵签",
-      "isPro": false,
-      "enabled": true
+      "isPro": false
     },
     "wenchang": {
-      "name": "文昌签",
-      "isPro": true,
-      "enabled": true
+      "isPro": true
     },
     "caishen": {
-      "name": "财神签",
-      "isPro": true,
-      "enabled": true
+      "isPro": true
     },
     "taisui": {
-      "name": "太岁签",
-      "isPro": true,
-      "enabled": true
+      "isPro": true
     }
   },
   "starsPackages": [
     {
       "id": "pro_month",
       "name": "30天 PRO 尊享会员",
-      "stars": 50,
+      "stars": 88,
       "type": "pro",
       "durationDays": 30,
       "description": "解锁全部PRO专属签种、每日20次求签、AI宗师深度精批"

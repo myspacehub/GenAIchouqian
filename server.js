@@ -680,7 +680,9 @@ app.post('/api/admin/user/update', verifyAdminAuth, (req, res) => {
 });
 
 app.post('/api/admin/config/update', verifyAdminAuth, (req, res) => {
-    const { siteConfig, uiTexts, fortuneTypeSettings, starsPackages, adminConfig } = req.body || {};
+    // 兼容 { siteConfig, ... } 以及 { newConfig: { siteConfig, ... } }
+    const payload = req.body?.newConfig || req.body || {};
+    const { siteConfig, uiTexts, fortuneTypeSettings, starsPackages, adminConfig } = payload;
     const currentConfig = getConfig();
 
     if (siteConfig) currentConfig.siteConfig = { ...currentConfig.siteConfig, ...siteConfig };
