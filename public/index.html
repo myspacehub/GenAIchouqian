@@ -324,13 +324,13 @@
             <!-- 控制台主面板 -->
             <div id="admin-panel-view" class="admin-view hidden">
                 <div class="admin-tabs">
-                    <button class="admin-tab active" data-tab="tab-users">👥 用户权限</button>
+                    <button class="admin-tab active" data-tab="tab-params">⭐ 定价与规则</button>
+                    <button class="admin-tab" data-tab="tab-stars">📦 全部套餐</button>
+                    <button class="admin-tab" data-tab="tab-users">👥 用户权限</button>
                     <button class="admin-tab" data-tab="tab-cms">✍️ 文案按钮</button>
-                    <button class="admin-tab" data-tab="tab-params">⚙️ 规则与PRO</button>
-                    <button class="admin-tab" data-tab="tab-stars">⭐ Stars套餐</button>
-                    <button class="admin-tab" data-tab="tab-orders">📊 Stars财务流水</button>
+                    <button class="admin-tab" data-tab="tab-orders">📊 财务流水</button>
                 </div>
-                <div class="admin-tab-content" id="tab-users">
+                <div class="admin-tab-content hidden" id="tab-users">
                     <div class="admin-stats-bar" id="admin-stats-bar"></div>
                     <div class="admin-search-row">
                         <input type="text" id="user-search-input" placeholder="按用户ID/昵称快速搜索..." />
@@ -377,7 +377,20 @@
                     </div>
                     <button id="save-cms-btn" class="action-btn">💾 保存文案与按钮</button>
                 </div>
-                <div class="admin-tab-content hidden" id="tab-params">
+                <div class="admin-tab-content" id="tab-params">
+                    <!-- 置顶显眼：PRO会员与功德积分价格自定义区 -->
+                    <div class="admin-pricing-quick-box" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(16, 185, 129, 0.08)); border: 1.5px solid rgba(245, 158, 11, 0.45); border-radius: 12px; padding: 14px; margin-bottom: 18px; box-shadow: 0 4px 16px rgba(0,0,0,0.3);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #FDE68A; display: flex; align-items: center; gap: 6px;">
+                                <span>⭐ PRO会员与功德充值价格自定义</span>
+                            </h3>
+                            <span style="font-size: 11px; background: rgba(245, 158, 11, 0.25); color: #FBBF24; padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.35);">前台实时联动</span>
+                        </div>
+                        <p style="font-size: 12px; color: #CBD5E1; margin: 0 0 12px; line-height: 1.5;">在此可直接修改 PRO 会员以及各功德充值档位的 <strong>Telegram Stars (⭐) 价格</strong> 和 <strong>获得天数/点数</strong>：</p>
+                        <div id="admin-stars-quick-editor"></div>
+                    </div>
+
+                    <h4 style="margin: 16px 0 10px; color: #93C5FD; font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">⚙️ 求签频次与积分规则设置</h4>
                     <div class="admin-form-group">
                         <label>普通用户每日免费求签次数：</label>
                         <input type="number" id="cfg-daily-free-times" min="1" max="100" />
@@ -394,9 +407,9 @@
                         <label>新用户初始赠送积分：</label>
                         <input type="number" id="cfg-initial-points" min="0" max="10000" />
                     </div>
-                    <h4 style="margin: 14px 0 8px; color: #F59E0B;">八大签种 PRO 专属权限设置：</h4>
+                    <h4 style="margin: 16px 0 8px; color: #F59E0B; font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">八大签种 PRO 专属权限设置：</h4>
                     <div id="admin-fortune-types-toggles" class="admin-toggles-grid"></div>
-                    <button id="save-params-btn" class="action-btn">💾 保存参数与权限</button>
+                    <button id="save-params-btn" class="action-btn" style="margin-top: 14px; font-weight: 800; font-size: 14px; background: linear-gradient(135deg, #F59E0B, #D97706); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);">💾 保存全部价格与规则设置</button>
                 </div>
                 <div class="admin-tab-content hidden" id="tab-stars">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
