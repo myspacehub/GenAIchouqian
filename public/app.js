@@ -2279,7 +2279,57 @@
         const adminCloseBtn = document.getElementById('admin-modal-close');
         if (adminCloseBtn) adminCloseBtn.addEventListener('click', () => UI.hideAdminModal());
 
-        // 管理员登录
+        // 安全确认弹窗 Promise 工具函数 (完美兼容 Telegram WebApp & 手机端，彻底替代失效的 window.prompt)
+        function showSafeConfirmDialog({ title, desc, expected }) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('admin-safe-confirm-modal');
+                const titleEl = document.getElementById('safe-confirm-title');
+                const descEl = document.getElementById('safe-confirm-desc');
+                const expectedEl = document.getElementById('safe-confirm-expected');
+                const inputEl = document.getElementById('safe-confirm-input');
+                const cancelBtn = document.getElementById('safe-confirm-cancel');
+                const okBtn = document.getElementById('safe-confirm-ok');
+
+                if (!modal || !inputEl || !cancelBtn || !okBtn) {
+                    // 回退到普通 prompt
+                    const res = window.prompt(`${title}\n${desc}\n请输入: ${expected}`);
+                    return resolve(res === expected);
+                }
+
+                if (titleEl) titleEl.textContent = title || '高危操作确认';
+                if (descEl) descEl.textContent = desc || '';
+                if (expectedEl) expectedEl.textContent = expected;
+                inputEl.value = '';
+
+                modal.classList.remove('hidden');
+                modal.style.display = 'flex';
+                setTimeout(() => inputEl.focus(), 100);
+
+                const cleanup = () => {
+                    modal.classList.add('hidden');
+                    modal.style.display = 'none';
+                    cancelBtn.onclick = null;
+                    okBtn.onclick = null;
+                };
+
+                cancelBtn.onclick = () => {
+                    cleanup();
+                    resolve(false);
+                };
+
+                okBtn.onclick = () => {
+                    const val = inputEl.value.trim().toUpperCase();
+                    if (val !== expected) {
+                        UI.showToast(`口令输入错误！请输入【${expected}】`, 2500);
+                        inputEl.focus();
+                        return;
+                    }
+                    cleanup();
+                    resolve(true);
+                };
+            });
+        }
+
         const adminLoginSubmit = document.getElementById('admin-login-submit');
         if (adminLoginSubmit) {
             adminLoginSubmit.addEventListener('click', async () => {
@@ -2325,11 +2375,13 @@
         if (appUserClearAllBtn) {
             appUserClearAllBtn.addEventListener('click', async () => {
                 const total = Object.keys(AppState.adminUsersMap || {}).length;
-                const promptVal = prompt(`⚠️ 危险操作：您确定要清空全部缘主数据吗？\n当前系统共有 ${total} 位缘主。\n\n为防误操作，清空后将自动保留管理员账号。\n如确认清空，请在下方输入【CLEAR_USERS】：`);
-                if (promptVal !== 'CLEAR_USERS') {
-                    if (promptVal !== null) UI.showToast('口令输入不正确，已取消清0操作');
-                    return;
-                }
+                const confirmed = await showSafeConfirmDialog({
+                    title: '⚠️ 用户数据清0确认',
+                    desc: `您确定要清空全部缘主数据吗？当前系统共有 ${total} 位缘主。\n\n为防误操作，清空后将自动保护并保留管理员账号。此操作不可逆！`,
+                    expected: 'CLEAR_USERS'
+                });
+
+                if (!confirmed) return;
 
                 appUserClearAllBtn.disabled = true;
                 appUserClearAllBtn.innerHTML = '⏳ 清理中...';
@@ -2355,11 +2407,13 @@
         const appOrdersClearBtn = document.getElementById('app-orders-clear-btn');
         if (appOrdersClearBtn) {
             appOrdersClearBtn.addEventListener('click', async () => {
-                const promptVal = prompt(`⚠️ 危险操作：您确定要清空全部 Stars 财务流水与充值记录吗？\n清空后财务统计数据将归零，此操作不可逆！\n\n如确认清空，请在下方输入【CLEAR_ORDERS】：`);
-                if (promptVal !== 'CLEAR_ORDERS') {
-                    if (promptVal !== null) UI.showToast('口令输入不正确，已取消清0操作');
-                    return;
-                }
+                const confirmed = await showSafeConfirmDialog({
+                    title: '⚠️ 财务流水清0确认',
+                    desc: '您确定要清空全部 Stars 财务流水与充值记录吗？\n清空后财务统计数据、今日成交与总流水均将归零，此操作不可逆！',
+                    expected: 'CLEAR_ORDERS'
+                });
+
+                if (!confirmed) return;
 
                 appOrdersClearBtn.disabled = true;
                 appOrdersClearBtn.innerHTML = '⏳ 清理中...';
