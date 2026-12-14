@@ -399,9 +399,12 @@
                     <button id="save-params-btn" class="action-btn">💾 保存参数与权限</button>
                 </div>
                 <div class="admin-tab-content hidden" id="tab-stars">
-                    <p class="admin-tip">配置 Telegram Stars 充值与订阅套餐价格与权益：</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                        <p class="admin-tip" style="margin: 0; font-size: 12.5px;">自由配置 Telegram Stars 充值与订阅套餐：所有数值、价格、天数与积分均可任意自定义增删修改：</p>
+                        <button type="button" id="add-stars-pkg-btn" class="action-btn" style="width: auto; padding: 7px 14px; font-size: 12.5px; font-weight: 700; background: linear-gradient(135deg, #10B981, #059669); border-color: #34D399; margin: 0; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);">➕ 新增自定义套餐</button>
+                    </div>
                     <div id="admin-stars-packages-editor"></div>
-                    <button id="save-stars-cfg-btn" class="action-btn">💾 保存 Stars 套餐设置</button>
+                    <button id="save-stars-cfg-btn" class="action-btn">💾 保存 Stars 套餐与定价设置</button>
                 </div>
                 <div class="admin-tab-content hidden" id="tab-orders">
                     <div class="admin-stats-bar" id="admin-orders-stats-bar"></div>

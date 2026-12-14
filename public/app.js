@@ -33,11 +33,24 @@
     const API_BASE = '';
 
     function getTelegramUser() {
-        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
-            return tg.initDataUnsafe.user;
-        }
+        try {
+            if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                return tg.initDataUnsafe.user;
+            }
+        } catch (e) {}
         return null;
     }
+
+    // 全局防穿透兼容：避免 iOS WebKit / 旧版客户端访问 tgUser 时报 "Can't find variable: tgUser"
+    try {
+        if (typeof window.tgUser === 'undefined') {
+            Object.defineProperty(window, 'tgUser', {
+                get() { return getTelegramUser(); },
+                set(v) {},
+                configurable: true
+            });
+        }
+    } catch (e) {}
 
     function getUserId() {
         if (AppState.userId) return AppState.userId;
@@ -625,6 +638,11 @@
                     pointsBtn.disabled = false;
                     pointsBtn.style.opacity = '1';
                 }
+            }
+
+            if (starsBtn) {
+                const proPkg = (AppState.config?.starsPackages || []).find(p => p.type === 'pro') || { stars: 50, durationDays: 30 };
+                starsBtn.textContent = `⭐ 升级 PRO 尊享 (${proPkg.stars} Stars / ${proPkg.durationDays || 30}天)`;
             }
 
             if (modal) modal.classList.remove('hidden');
@@ -1340,29 +1358,47 @@
         },
 
         // Telegram Stars 弹窗
-        showStarsModal() {
+        async showStarsModal() {
             const modal = document.getElementById('stars-modal');
             const listEl = document.getElementById('stars-packages-list');
             if (!modal || !listEl) return;
 
+            // 实时确保拉取到管理员最新保存的数值与价格
+            try {
+                const freshCfg = await API.getConfig();
+                if (freshCfg && freshCfg.starsPackages) {
+                    AppState.config = freshCfg;
+                }
+            } catch (e) {}
+
             const packages = AppState.config?.starsPackages || [
-                { id: "pro_month", name: "30天 PRO 尊享会员", stars: 50, type: "pro", description: "全签种解锁 + 每日20次求签额度" },
-                { id: "points_100", name: "100 功德积分", stars: 15, type: "points", points: 100, description: "可用于多次请示进阶法门" }
+                { id: "pro_month", name: "30天 PRO 尊享会员", stars: 50, type: "pro", durationDays: 30, description: "全签种解锁 + 每日20次求签额度、AI宗师深度精批" },
+                { id: "points_100", name: "100 功德积分", stars: 15, type: "points", points: 100, description: "用于求签次数用尽后抵扣，单次仅耗10积分" },
+                { id: "points_500", name: "500 功德积分 (热推超值)", stars: 50, type: "points", points: 500, description: "超值加赠，畅解玄机，赠送优先推演通道" }
             ];
 
-            listEl.innerHTML = packages.map(pkg => `
-                <div class="stars-package-card" data-id="${pkg.id}">
-                    <div class="pkg-info-col">
-                        <div class="pkg-title">⭐ ${pkg.name}</div>
-                        <div class="pkg-desc">${pkg.description || '解锁高级灵验权益与求签额度'}</div>
+            listEl.innerHTML = packages.map(pkg => {
+                const isPro = pkg.type === 'pro';
+                const valueBadge = isPro 
+                    ? `<span class="pkg-val-badge pro-badge">👑 +${pkg.durationDays || 30} 天 PRO 尊享</span>`
+                    : `<span class="pkg-val-badge points-badge">🪙 +${pkg.points || 100} 功德积分</span>`;
+                return `
+                    <div class="stars-package-card" data-id="${pkg.id}">
+                        <div class="pkg-info-col">
+                            <div class="pkg-title">
+                                <span>⭐ ${pkg.name}</span>
+                                ${valueBadge}
+                            </div>
+                            <div class="pkg-desc">${pkg.description || (isPro ? '解锁全部高级签种与尊享权益' : '用于多次请示进阶法门')}</div>
+                        </div>
+                        <div class="pkg-action-col">
+                            <button class="pkg-buy-btn" data-id="${pkg.id}">
+                                <span>${pkg.stars} ⭐ Stars</span>
+                            </button>
+                        </div>
                     </div>
-                    <div class="pkg-action-col">
-                        <button class="pkg-buy-btn" data-id="${pkg.id}">
-                            <span>${pkg.stars} ⭐ Stars</span>
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             listEl.querySelectorAll('.pkg-buy-btn').forEach(btn => {
                 btn.addEventListener('click', async (e) => {
@@ -1695,42 +1731,80 @@
             }
 
             // Stars 套餐编辑器
+            this.renderAdminStarsEditor(config.starsPackages);
+        },
+
+        renderAdminStarsEditor(packages) {
             const starsWrap = document.getElementById("admin-stars-packages-editor");
-            if (starsWrap && config.starsPackages) {
-                starsWrap.innerHTML = config.starsPackages.map((pkg, idx) => `
+            if (!starsWrap) return;
+
+            const pkgs = packages || AppState.config?.starsPackages || [];
+            starsWrap.innerHTML = pkgs.map((pkg) => {
+                const isPro = pkg.type === "pro";
+                return `
                     <div class="admin-pkg-card" data-id="${pkg.id}">
                         <div class="admin-pkg-header">
-                            <span class="admin-pkg-badge">${pkg.type === "pro" ? "👑 PRO会员套餐" : "🪙 功德积分包"}</span>
-                            <code class="admin-pkg-id">${pkg.id}</code>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <select class="admin-select-control cfg-pkg-type" data-id="${pkg.id}" style="background: #1E1B2E; border: 1.5px solid #F59E0B; color: #FEF08A; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px;">
+                                    <option value="pro" ${isPro ? "selected" : ""}>👑 PRO 会员套餐</option>
+                                    <option value="points" ${!isPro ? "selected" : ""}>🪙 功德积分包</option>
+                                </select>
+                                <code class="admin-pkg-id">${pkg.id}</code>
+                            </div>
+                            <button type="button" class="admin-pkg-delete-btn" data-id="${pkg.id}" title="删除此套餐">
+                                🗑️ 删除此套餐
+                            </button>
                         </div>
                         <div class="admin-pkg-row">
-                            <label>套餐名称：</label>
-                            <input type="text" class="admin-input-control cfg-pkg-name" data-id="${pkg.id}" value="${pkg.name}" />
+                            <label>套餐名称（前台显眼标题）：</label>
+                            <input type="text" class="admin-input-control cfg-pkg-name" data-id="${pkg.id}" value="${pkg.name || ''}" placeholder="例如：30天 PRO 尊享会员 / 100 功德积分" />
                         </div>
                         <div class="admin-pkg-grid-2">
                             <div class="admin-pkg-field">
-                                <label>所需 Telegram Stars (⭐)：</label>
-                                <input type="number" class="admin-input-control cfg-pkg-stars" data-id="${pkg.id}" value="${pkg.stars}" min="1" max="99999" />
+                                <label>所需 Telegram Stars (⭐ 价格)：</label>
+                                <input type="number" class="admin-input-control cfg-pkg-stars" data-id="${pkg.id}" value="${pkg.stars || 50}" min="1" max="99999" placeholder="如 50" />
                             </div>
-                            ${pkg.type === "pro" ? `
-                            <div class="admin-pkg-field">
-                                <label>有效时长（天数）：</label>
-                                <input type="number" class="admin-input-control cfg-pkg-days" data-id="${pkg.id}" value="${pkg.durationDays || 30}" min="1" max="3650" />
+                            <div class="admin-pkg-field cfg-pkg-dynamic-field">
+                                <label class="cfg-pkg-val-label">${isPro ? "获得数值：有效天数（天）" : "获得数值：到账功德积分（点）"}：</label>
+                                <input type="number" class="admin-input-control cfg-pkg-dynamic-val" data-id="${pkg.id}" value="${isPro ? (pkg.durationDays || 30) : (pkg.points || 100)}" min="1" max="999999" placeholder="${isPro ? '天数如 30' : '积分点数如 100'}" />
                             </div>
-                            ` : `
-                            <div class="admin-pkg-field">
-                                <label>到账功德积分数：</label>
-                                <input type="number" class="admin-input-control cfg-pkg-points" data-id="${pkg.id}" value="${pkg.points || 100}" min="1" max="999999" />
-                            </div>
-                            `}
                         </div>
                         <div class="admin-pkg-row" style="margin-top: 8px;">
-                            <label>套餐说明文案：</label>
-                            <input type="text" class="admin-input-control cfg-pkg-desc" data-id="${pkg.id}" value="${pkg.description || ""}" />
+                            <label>套餐权益说明（副标题描述）：</label>
+                            <input type="text" class="admin-input-control cfg-pkg-desc" data-id="${pkg.id}" value="${pkg.description || ''}" placeholder="如：全签种解锁 + 每日20次求签额度" />
                         </div>
                     </div>
-                `).join("");
-            }
+                `;
+            }).join("");
+
+            // 绑定类型切换监听（动态改变“有效天数” vs “到账功德积分”标签与placeholder）
+            starsWrap.querySelectorAll(".cfg-pkg-type").forEach(select => {
+                select.addEventListener("change", (e) => {
+                    const card = select.closest(".admin-pkg-card");
+                    if (!card) return;
+                    const isProNow = select.value === "pro";
+                    const labelEl = card.querySelector(".cfg-pkg-val-label");
+                    const inputEl = card.querySelector(".cfg-pkg-dynamic-val");
+                    if (labelEl) {
+                        labelEl.textContent = isProNow ? "获得数值：有效天数（天）：" : "获得数值：到账功德积分（点）：";
+                    }
+                    if (inputEl) {
+                        inputEl.placeholder = isProNow ? "天数如 30" : "积分点数如 100";
+                    }
+                });
+            });
+
+            // 绑定删除按钮
+            starsWrap.querySelectorAll(".admin-pkg-delete-btn").forEach(delBtn => {
+                delBtn.addEventListener("click", () => {
+                    const card = delBtn.closest(".admin-pkg-card");
+                    const pkgName = card?.querySelector(".cfg-pkg-name")?.value || "此套餐";
+                    if (confirm(`确定要移除套餐【${pkgName}】吗？点击“保存 Stars 套餐与定价设置”后彻底生效。`)) {
+                        card.remove();
+                        UI.showToast(`已从列表移除【${pkgName}】，请记得点击保存生效`);
+                    }
+                });
+            });
         },
 
         applyConfigToDOM(config) {
@@ -1988,6 +2062,84 @@
             });
         }
 
+        // 新增 Stars 自定义套餐按钮
+        const addStarsPkgBtn = document.getElementById("add-stars-pkg-btn");
+        if (addStarsPkgBtn) {
+            addStarsPkgBtn.addEventListener("click", () => {
+                if (window.Sound) window.Sound.playClick();
+                const starsWrap = document.getElementById("admin-stars-packages-editor");
+                if (!starsWrap) return;
+
+                const newId = "pkg_" + Date.now().toString(36);
+                const newPkg = {
+                    id: newId,
+                    name: "新功德充值套餐",
+                    stars: 30,
+                    type: "points",
+                    points: 300,
+                    description: "畅享灵验求签，法缘深厚"
+                };
+
+                // 创建新 DOM 并插入到最下方
+                const tempDiv = document.createElement("div");
+                tempDiv.innerHTML = `
+                    <div class="admin-pkg-card" data-id="${newPkg.id}" style="border-color: #10B981; animation: slideUpFade 0.3s ease;">
+                        <div class="admin-pkg-header">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <select class="admin-select-control cfg-pkg-type" data-id="${newPkg.id}" style="background: #1E1B2E; border: 1.5px solid #10B981; color: #34D399; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px;">
+                                    <option value="points" selected>🪙 功德积分包</option>
+                                    <option value="pro">👑 PRO 会员套餐</option>
+                                </select>
+                                <code class="admin-pkg-id" style="color: #34D399;">${newPkg.id} (新)</code>
+                            </div>
+                            <button type="button" class="admin-pkg-delete-btn" data-id="${newPkg.id}" title="删除此套餐">
+                                🗑️ 删除此套餐
+                            </button>
+                        </div>
+                        <div class="admin-pkg-row">
+                            <label>套餐名称（前台显眼标题）：</label>
+                            <input type="text" class="admin-input-control cfg-pkg-name" data-id="${newPkg.id}" value="${newPkg.name}" placeholder="例如：30天 PRO 尊享会员 / 100 功德积分" />
+                        </div>
+                        <div class="admin-pkg-grid-2">
+                            <div class="admin-pkg-field">
+                                <label>所需 Telegram Stars (⭐ 价格)：</label>
+                                <input type="number" class="admin-input-control cfg-pkg-stars" data-id="${newPkg.id}" value="${newPkg.stars}" min="1" max="99999" placeholder="如 30" />
+                            </div>
+                            <div class="admin-pkg-field cfg-pkg-dynamic-field">
+                                <label class="cfg-pkg-val-label">获得数值：到账功德积分（点）：</label>
+                                <input type="number" class="admin-input-control cfg-pkg-dynamic-val" data-id="${newPkg.id}" value="${newPkg.points}" min="1" max="999999" placeholder="积分点数如 300" />
+                            </div>
+                        </div>
+                        <div class="admin-pkg-row" style="margin-top: 8px;">
+                            <label>套餐权益说明（副标题描述）：</label>
+                            <input type="text" class="admin-input-control cfg-pkg-desc" data-id="${newPkg.id}" value="${newPkg.description}" placeholder="如：全签种解锁 + 每日20次求签额度" />
+                        </div>
+                    </div>
+                `;
+
+                const newCard = tempDiv.firstElementChild;
+                starsWrap.appendChild(newCard);
+
+                // 绑定新卡片的类型变化
+                const selectEl = newCard.querySelector(".cfg-pkg-type");
+                selectEl.addEventListener("change", () => {
+                    const isProNow = selectEl.value === "pro";
+                    const labelEl = newCard.querySelector(".cfg-pkg-val-label");
+                    const inputEl = newCard.querySelector(".cfg-pkg-dynamic-val");
+                    if (labelEl) labelEl.textContent = isProNow ? "获得数值：有效天数（天）：" : "获得数值：到账功德积分（点）：";
+                    if (inputEl) inputEl.placeholder = isProNow ? "天数如 30" : "积分点数如 100";
+                });
+
+                // 绑定新卡片的删除
+                newCard.querySelector(".admin-pkg-delete-btn").addEventListener("click", () => {
+                    newCard.remove();
+                });
+
+                newCard.scrollIntoView({ behavior: "smooth", block: "center" });
+                UI.showToast("✨ 已添加新套餐卡片，请修改数值和价格后点击保存！", 2500);
+            });
+        }
+
         // 保存 Stars 套餐
         const saveStarsCfgBtn = document.getElementById("save-stars-cfg-btn");
         if (saveStarsCfgBtn) {
@@ -1997,31 +2149,28 @@
                 const origText = saveStarsCfgBtn.innerHTML;
                 saveStarsCfgBtn.innerHTML = "⏳ 保存 Stars 套餐中...";
 
-                const currentPkgs = AppState.config?.starsPackages || [];
                 const newPackages = [];
 
                 document.querySelectorAll(".admin-pkg-card").forEach(card => {
                     const id = card.dataset.id;
-                    const origPkg = currentPkgs.find(p => p.id === id) || {};
-                    const name = card.querySelector(`.cfg-pkg-name[data-id="${id}"]`)?.value?.trim() || origPkg.name;
-                    const stars = parseInt(card.querySelector(`.cfg-pkg-stars[data-id="${id}"]`)?.value, 10) || origPkg.stars || 50;
-                    const desc = card.querySelector(`.cfg-pkg-desc[data-id="${id}"]`)?.value?.trim() || origPkg.description || "";
-                    const days = parseInt(card.querySelector(`.cfg-pkg-days[data-id="${id}"]`)?.value, 10) || origPkg.durationDays || 30;
-                    const points = parseInt(card.querySelector(`.cfg-pkg-points[data-id="${id}"]`)?.value, 10) || origPkg.points || 100;
+                    const type = card.querySelector(`.cfg-pkg-type[data-id="${id}"]`)?.value || "points";
+                    const name = card.querySelector(`.cfg-pkg-name[data-id="${id}"]`)?.value?.trim() || "功德充值套餐";
+                    const stars = parseInt(card.querySelector(`.cfg-pkg-stars[data-id="${id}"]`)?.value, 10) || 10;
+                    const dynVal = parseInt(card.querySelector(`.cfg-pkg-dynamic-val[data-id="${id}"]`)?.value, 10) || 10;
+                    const desc = card.querySelector(`.cfg-pkg-desc[data-id="${id}"]`)?.value?.trim() || "";
 
                     const pkgItem = {
-                        ...origPkg,
                         id,
                         name,
                         stars,
-                        description: desc,
-                        type: origPkg.type || (id.includes("pro") ? "pro" : "points")
+                        type,
+                        description: desc
                     };
 
-                    if (pkgItem.type === "pro") {
-                        pkgItem.durationDays = days;
+                    if (type === "pro") {
+                        pkgItem.durationDays = dynVal;
                     } else {
-                        pkgItem.points = points;
+                        pkgItem.points = dynVal;
                     }
                     newPackages.push(pkgItem);
                 });
@@ -2034,6 +2183,7 @@
                     UI.showToast("✅ Stars 定价与套餐设置已成功保存并实时生效！", 3000);
                     if (window.Sound) window.Sound.playBell();
                     AppState.config = res.config;
+                    UI.renderAdminStarsEditor(res.config.starsPackages);
                 } else {
                     UI.showToast("保存失败: " + (res?.error || "请重试"));
                 }

@@ -1696,8 +1696,33 @@ body {
     color: #FFFBEB;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
     letter-spacing: 0.5px;
+}
+
+.pkg-val-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.pkg-val-badge.pro-badge {
+    background: linear-gradient(135deg, rgba(129, 140, 248, 0.25), rgba(79, 70, 229, 0.35));
+    border: 1px solid #818CF8;
+    color: #C7D2FE;
+    box-shadow: 0 2px 8px rgba(129, 140, 248, 0.25);
+}
+
+.pkg-val-badge.points-badge {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.3));
+    border: 1px solid #F59E0B;
+    color: #FEF08A;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25);
 }
 
 .pkg-desc {
@@ -2413,6 +2438,25 @@ body {
     font-size: 12px;
     font-weight: 700;
     color: #FBBF24;
+}
+
+.admin-pkg-delete-btn {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #FCA5A5;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.admin-pkg-delete-btn:hover {
+    background: rgba(239, 68, 68, 0.35);
+    border-color: #EF4444;
+    color: #FFF;
+    transform: translateY(-1px);
 }
 
 .admin-pkg-id {

@@ -241,8 +241,10 @@ global.fulfillStarsOrder = function(userId, packageId, orderId = null, chargeId 
     const pkg = (config.starsPackages || []).find(p => p.id === packageId);
     if (!pkg) return false;
 
+    getOrCreateUser(userId);
     const data = getUsersData();
-    const user = getOrCreateUser(userId);
+    const user = data.users[userId];
+    if (!user) return false;
 
     if (pkg.type === 'pro') {
         user.isPro = true;

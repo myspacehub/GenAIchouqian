@@ -71,27 +71,27 @@
   "starsPackages": [
     {
       "id": "pro_month",
-      "name": "30天 PRO 尊享会员 (大师特惠)",
-      "stars": 88,
+      "name": "30天 PRO 尊享会员",
+      "stars": 50,
       "type": "pro",
       "durationDays": 30,
-      "description": "全签种解锁 + 每日50次求签额度"
+      "description": "解锁全部PRO专属签种、每日20次求签、AI宗师深度精批"
     },
     {
       "id": "points_100",
       "name": "100 功德积分",
-      "stars": 18,
+      "stars": 15,
       "type": "points",
       "points": 100,
-      "description": "用于求签次数用尽后抵扣"
+      "description": "用于求签次数用尽后抵扣，单次仅耗10积分"
     },
     {
       "id": "points_500",
       "name": "500 功德积分 (热推超值)",
-      "stars": 68,
+      "stars": 50,
       "type": "points",
       "points": 500,
-      "description": "超值加赠，畅解玄机"
+      "description": "超值加赠，畅解玄机，赠送优先推演通道"
     }
   ]
 }
