@@ -33,6 +33,17 @@
 
     const API_BASE = '';
 
+    const CANONICAL_FORTUNE_TYPES = [
+        { id: 'guanyin', name: '观音灵签', icon: '🙏', defaultPro: false, aliases: ['guanyin', '观音灵签'] },
+        { id: 'guandi', name: '关帝灵签', icon: '⚔️', defaultPro: false, aliases: ['guandi', '关帝灵签'] },
+        { id: '月老', name: '月老灵签', icon: '💕', defaultPro: false, aliases: ['月老', 'yuelao', '月老灵签'] },
+        { id: '土地公', name: '土地公灵签', icon: '🏠', defaultPro: false, aliases: ['土地公', 'tudi', 'tudigong', '土地公灵签'] },
+        { id: '黄大仙', name: '黄大仙灵签', icon: '✨', defaultPro: false, aliases: ['黄大仙', 'huangdaxian', '黄大仙灵签'] },
+        { id: 'wenchang', name: '文昌签', icon: '📚', defaultPro: true, aliases: ['wenchang', '文昌', '文昌帝君签'] },
+        { id: 'caishen', name: '财神签', icon: '💰', defaultPro: true, aliases: ['caishen', '财神', '正财神签', '五路财神签'] },
+        { id: 'taisui', name: '太岁签', icon: '🐰', defaultPro: true, aliases: ['taisui', '太岁', '值年太岁签', '本命太岁签'] }
+    ];
+
     function getTelegramUser() {
         try {
             if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
@@ -1747,18 +1758,38 @@
                 adminIdsInput.value = Array.isArray(adminIds) ? adminIds.join(', ') : '';
             }
 
-            // 签种 PRO 开关
+            // 签种 PRO 开关（使用统一规范八大签种元数据，支持双向别名完全同步）
             const togglesWrap = document.getElementById('admin-fortune-types-toggles');
-            if (togglesWrap && config.fortuneTypeSettings) {
-                togglesWrap.innerHTML = Object.entries(config.fortuneTypeSettings).map(([key, item]) => `
-                    <div style="margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
-                        <span>${item.name || key}：</span>
-                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                            <input type="checkbox" class="cfg-fortune-pro-chk" data-key="${key}" ${item.isPro ? 'checked' : ''} />
-                            <span>设为 PRO 专属</span>
-                        </label>
-                    </div>
-                `).join('');
+            if (togglesWrap) {
+                const settings = config.fortuneTypeSettings || {};
+                togglesWrap.innerHTML = CANONICAL_FORTUNE_TYPES.map(item => {
+                    let raw = settings[item.id];
+                    if (!raw) {
+                        for (const alias of item.aliases) {
+                            if (settings[alias]) {
+                                raw = settings[alias];
+                                break;
+                            }
+                        }
+                    }
+                    let isPro = item.defaultPro;
+                    if (raw) {
+                        if (typeof raw.isPro === 'boolean') isPro = raw.isPro;
+                        else if (typeof raw.proOnly === 'boolean') isPro = raw.proOnly;
+                    }
+                    return `
+                        <div class="toggle-card" style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px;">
+                            <span style="font-size: 13px; font-weight: 600; color: #F1F5F9; display: flex; align-items: center; gap: 5px;">
+                                <span>${item.icon}</span>
+                                <span>${item.name}</span>
+                            </span>
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                                <input type="checkbox" class="cfg-fortune-pro-chk" data-id="${item.id}" ${isPro ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: #F59E0B;" />
+                                <span style="font-size: 11px; color: #FBBF24; font-weight: 600;">PRO专属</span>
+                            </label>
+                        </div>
+                    `;
+                }).join('');
             }
 
             // Stars 套餐编辑器
@@ -2117,9 +2148,20 @@
                     initialUserPoints: parseInt(document.getElementById('cfg-initial-points')?.value) || 50
                 };
                 const newSettings = {};
-                document.querySelectorAll('.cfg-fortune-pro-chk').forEach(chk => {
-                    const key = chk.dataset.key;
-                    newSettings[key] = { isPro: chk.checked };
+                CANONICAL_FORTUNE_TYPES.forEach(item => {
+                    const chk = document.querySelector(`.cfg-fortune-pro-chk[data-id="${item.id}"]`);
+                    const isChecked = chk ? chk.checked : item.defaultPro;
+                    const entry = {
+                        id: item.id,
+                        name: item.name,
+                        icon: item.icon,
+                        isPro: isChecked,
+                        proOnly: isChecked
+                    };
+                    newSettings[item.id] = entry;
+                    for (const alias of item.aliases) {
+                        newSettings[alias] = entry;
+                    }
                 });
 
                 // 收集置顶快速价格编辑器的数值

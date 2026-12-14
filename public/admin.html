@@ -1017,16 +1017,16 @@
         let globalUsers = {};
         let globalOrders = [];
 
-        const FORTUNE_NAMES = {
-            guanyin: '观音灵签',
-            guandi: '关帝灵签',
-            yuelao: '月老灵签',
-            tudi: '土地公灵签',
-            huangdaxian: '黄大仙灵签',
-            wenchang: '文昌帝君签',
-            caishen: '正财神签',
-            taisui: '值年太岁签'
-        };
+        const CANONICAL_FORTUNE_TYPES = [
+            { id: 'guanyin', name: '观音灵签', icon: '🙏', defaultPro: false, aliases: ['guanyin', '观音灵签'] },
+            { id: 'guandi', name: '关帝灵签', icon: '⚔️', defaultPro: false, aliases: ['guandi', '关帝灵签'] },
+            { id: '月老', name: '月老灵签', icon: '💕', defaultPro: false, aliases: ['月老', 'yuelao', '月老灵签'] },
+            { id: '土地公', name: '土地公灵签', icon: '🏠', defaultPro: false, aliases: ['土地公', 'tudi', 'tudigong', '土地公灵签'] },
+            { id: '黄大仙', name: '黄大仙灵签', icon: '✨', defaultPro: false, aliases: ['黄大仙', 'huangdaxian', '黄大仙灵签'] },
+            { id: 'wenchang', name: '文昌签', icon: '📚', defaultPro: true, aliases: ['wenchang', '文昌', '文昌帝君签'] },
+            { id: 'caishen', name: '财神签', icon: '💰', defaultPro: true, aliases: ['caishen', '财神', '正财神签', '五路财神签'] },
+            { id: 'taisui', name: '太岁签', icon: '🐰', defaultPro: true, aliases: ['taisui', '太岁', '值年太岁签', '本命太岁签'] }
+        ];
 
         // 页面初始化
         window.addEventListener('DOMContentLoaded', () => {
@@ -1175,18 +1175,38 @@
         }
 
         // 渲染八大签种 PRO 开关
-        function renderFortuneToggles(settings) {
+        function renderFortuneToggles(settings = {}) {
             const container = document.getElementById('fortune-types-grid');
+            if (!container) return;
             container.innerHTML = '';
-            for (const [key, name] of Object.entries(FORTUNE_NAMES)) {
-                const isProOnly = !!settings[key]?.proOnly;
+
+            for (const item of CANONICAL_FORTUNE_TYPES) {
+                let raw = settings[item.id];
+                if (!raw) {
+                    for (const alias of item.aliases) {
+                        if (settings[alias]) {
+                            raw = settings[alias];
+                            break;
+                        }
+                    }
+                }
+
+                let isPro = item.defaultPro;
+                if (raw) {
+                    if (typeof raw.isPro === 'boolean') isPro = raw.isPro;
+                    else if (typeof raw.proOnly === 'boolean') isPro = raw.proOnly;
+                }
+
                 const div = document.createElement('div');
                 div.className = 'toggle-item';
                 div.innerHTML = `
-                    <span>${name}</span>
+                    <span style="display:flex; align-items:center; gap:6px;">
+                        <span>${item.icon}</span>
+                        <strong>${item.name}</strong>
+                    </span>
                     <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                        <input type="checkbox" id="toggle-pro-${key}" ${isProOnly ? 'checked' : ''} style="width:16px; height:16px; accent-color: #F59E0B;" />
-                        <span style="font-size:12px; color:#fbbf24;">PRO专属</span>
+                        <input type="checkbox" id="toggle-pro-${item.id}" ${isPro ? 'checked' : ''} style="width:16px; height:16px; accent-color: #F59E0B;" />
+                        <span style="font-size:12px; color:#fbbf24; font-weight:600;">PRO专属</span>
                     </label>
                 `;
                 container.appendChild(div);
@@ -1243,11 +1263,22 @@
             const adminIdsStr = document.getElementById('cfg-admin-telegram-ids').value || '';
             const adminTelegramIds = adminIdsStr.split(',').map(s => s.trim()).filter(Boolean);
 
-            // 签种 PRO 权限
+            // 签种 PRO 权限（同时保存规范键与别名键，确保全端实时双向同步）
             const fortuneTypeSettings = {};
-            for (const key of Object.keys(FORTUNE_NAMES)) {
-                const el = document.getElementById(`toggle-pro-${key}`);
-                fortuneTypeSettings[key] = { proOnly: el ? el.checked : false };
+            for (const item of CANONICAL_FORTUNE_TYPES) {
+                const el = document.getElementById(`toggle-pro-${item.id}`);
+                const isChecked = el ? el.checked : item.defaultPro;
+                const entry = {
+                    id: item.id,
+                    name: item.name,
+                    icon: item.icon,
+                    isPro: isChecked,
+                    proOnly: isChecked
+                };
+                fortuneTypeSettings[item.id] = entry;
+                for (const alias of item.aliases) {
+                    fortuneTypeSettings[alias] = entry;
+                }
             }
 
             // 同步快捷修改的价格到套餐列表

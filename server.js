@@ -152,6 +152,7 @@ function getConfig() {
         const envIds = process.env.TELEGRAM_ADMIN_IDS.split(',').map(s => s.trim()).filter(Boolean);
         cfg.adminConfig.adminTelegramIds = Array.from(new Set([...(cfg.adminConfig.adminTelegramIds || []), ...envIds]));
     }
+    cfg.fortuneTypeSettings = normalizeFortuneSettings(cfg.fortuneTypeSettings);
     return cfg;
 }
 
@@ -369,6 +370,69 @@ function resolveFortuneKey(fortunes, requestedType) {
     return null;
 }
 
+// 统一规范八大灵签元数据，提供跨端与多别名全量同步映射
+const CANONICAL_FORTUNE_TYPES = [
+    { id: 'guanyin', name: '观音灵签', icon: '🙏', defaultPro: false, aliases: ['guanyin', '观音灵签', '观音'] },
+    { id: 'guandi', name: '关帝灵签', icon: '⚔️', defaultPro: false, aliases: ['guandi', '关帝灵签', '关帝'] },
+    { id: '月老', name: '月老灵签', icon: '💕', defaultPro: false, aliases: ['月老', 'yuelao', '月老灵签'] },
+    { id: '土地公', name: '土地公灵签', icon: '🏠', defaultPro: false, aliases: ['土地公', 'tudi', 'tudigong', '土地公灵签'] },
+    { id: '黄大仙', name: '黄大仙灵签', icon: '✨', defaultPro: false, aliases: ['黄大仙', 'huangdaxian', '黄大仙灵签'] },
+    { id: 'wenchang', name: '文昌签', icon: '📚', defaultPro: true, aliases: ['wenchang', '文昌', '文昌签', '文昌帝君签'] },
+    { id: 'caishen', name: '财神签', icon: '💰', defaultPro: true, aliases: ['caishen', '财神', '财神签', '正财神签', '五路财神签'] },
+    { id: 'taisui', name: '太岁签', icon: '🐰', defaultPro: true, aliases: ['taisui', '太岁', '太岁签', '值年太岁签', '本命太岁签'] }
+];
+
+function normalizeFortuneSettings(existing = {}, incoming = null) {
+    const normalized = {};
+
+    for (const item of CANONICAL_FORTUNE_TYPES) {
+        // 1. 优先检查 incoming 中是否有该签种（主键或任何别名）的最新提交
+        let matched = null;
+        if (incoming && typeof incoming === 'object') {
+            for (const alias of [item.id, ...item.aliases]) {
+                if (incoming[alias] && typeof incoming[alias] === 'object') {
+                    matched = incoming[alias];
+                    break;
+                }
+            }
+        }
+
+        // 2. 如果 incoming 未指定，再在已有配置 existing 中查找
+        if (!matched && existing && typeof existing === 'object') {
+            for (const alias of [item.id, ...item.aliases]) {
+                if (existing[alias] && typeof existing[alias] === 'object') {
+                    matched = existing[alias];
+                    break;
+                }
+            }
+        }
+
+        let isPro = item.defaultPro;
+        if (matched) {
+            if (typeof matched.isPro === 'boolean') {
+                isPro = matched.isPro;
+            } else if (typeof matched.proOnly === 'boolean') {
+                isPro = matched.proOnly;
+            }
+        }
+
+        const entry = {
+            id: item.id,
+            name: item.name,
+            icon: item.icon,
+            isPro: isPro,
+            proOnly: isPro
+        };
+
+        normalized[item.id] = entry;
+        for (const alias of item.aliases) {
+            normalized[alias] = entry;
+        }
+    }
+
+    return normalized;
+}
+
 // ========================================
 // 系统配置与用户管理 API
 // ========================================
@@ -437,7 +501,7 @@ app.post('/api/user/:userId/draw', (req, res) => {
     const requestedKey = resolveFortuneKey(fortunes, type) || type;
     const fortuneSettings = config.fortuneTypeSettings || {};
     const typeSetting = fortuneSettings[requestedKey] || fortuneSettings[type] || {};
-    const isProStick = typeSetting.isPro === true;
+    const isProStick = typeSetting.isPro === true || typeSetting.proOnly === true;
 
     const pointsPerDraw = config.siteConfig.pointsPerDraw || 10;
 
@@ -762,7 +826,7 @@ app.post('/api/admin/config/update', verifyAdminAuth, (req, res) => {
 
     if (siteConfig) currentConfig.siteConfig = { ...currentConfig.siteConfig, ...siteConfig };
     if (uiTexts) currentConfig.uiTexts = { ...currentConfig.uiTexts, ...uiTexts };
-    if (fortuneTypeSettings) currentConfig.fortuneTypeSettings = { ...currentConfig.fortuneTypeSettings, ...fortuneTypeSettings };
+    if (fortuneTypeSettings) currentConfig.fortuneTypeSettings = normalizeFortuneSettings(currentConfig.fortuneTypeSettings, fortuneTypeSettings);
     if (starsPackages) currentConfig.starsPackages = starsPackages;
     if (adminConfig) currentConfig.adminConfig = { ...currentConfig.adminConfig, ...adminConfig };
 
@@ -1183,10 +1247,11 @@ app.get('/api/fortune-types', (req, res) => {
         .map(t => {
             const setting = fortuneSettings[t.id];
             if (setting) {
+                const isPro = typeof setting.isPro === 'boolean' ? setting.isPro : (typeof setting.proOnly === 'boolean' ? setting.proOnly : t.isPro);
                 return {
                     ...t,
                     name: setting.name || t.name,
-                    isPro: typeof setting.isPro === 'boolean' ? setting.isPro : t.isPro
+                    isPro: isPro
                 };
             }
             return t;
