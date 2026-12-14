@@ -1606,6 +1606,9 @@
             if (!modal) return;
             modal.classList.remove('hidden');
 
+            const floatBtn = document.getElementById('admin-float-btn');
+            if (floatBtn) floatBtn.style.display = 'none';
+
             if (AppState.adminToken) {
                 this.showAdminPanel();
             } else {
@@ -1616,6 +1619,8 @@
         hideAdminModal() {
             const modal = document.getElementById('admin-modal');
             if (modal) modal.classList.add('hidden');
+            const floatBtn = document.getElementById('admin-float-btn');
+            if (floatBtn && AppState.isAdmin) floatBtn.style.display = 'block';
         },
 
         showAdminAuth() {
@@ -2303,13 +2308,17 @@
 
                 modal.classList.remove('hidden');
                 modal.style.display = 'flex';
-                setTimeout(() => inputEl.focus(), 100);
+                setTimeout(() => {
+                    inputEl.focus();
+                    inputEl.select();
+                }, 150);
 
                 const cleanup = () => {
                     modal.classList.add('hidden');
                     modal.style.display = 'none';
                     cancelBtn.onclick = null;
                     okBtn.onclick = null;
+                    inputEl.onkeydown = null;
                 };
 
                 cancelBtn.onclick = () => {
@@ -2317,7 +2326,7 @@
                     resolve(false);
                 };
 
-                okBtn.onclick = () => {
+                const executeConfirm = () => {
                     const val = inputEl.value.trim().toUpperCase();
                     if (val !== expected) {
                         UI.showToast(`口令输入错误！请输入【${expected}】`, 2500);
@@ -2326,6 +2335,18 @@
                     }
                     cleanup();
                     resolve(true);
+                };
+
+                okBtn.onclick = executeConfirm;
+                inputEl.onkeydown = (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        executeConfirm();
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        cleanup();
+                        resolve(false);
+                    }
                 };
             });
         }
@@ -2370,7 +2391,7 @@
             });
         });
 
-        // 用户数据清0
+        // 🚨 高危重置操作：用户数据清0
         const appUserClearAllBtn = document.getElementById('app-user-clear-all-btn');
         if (appUserClearAllBtn) {
             appUserClearAllBtn.addEventListener('click', async () => {
@@ -2384,11 +2405,12 @@
                 if (!confirmed) return;
 
                 appUserClearAllBtn.disabled = true;
+                const origText = appUserClearAllBtn.innerHTML;
                 appUserClearAllBtn.innerHTML = '⏳ 清理中...';
 
                 const res = await API.resetAdminUsers('CLEAR_USERS');
                 appUserClearAllBtn.disabled = false;
-                appUserClearAllBtn.innerHTML = '⚠️ 用户清0';
+                appUserClearAllBtn.innerHTML = origText;
 
                 if (res && res.success) {
                     AppState.adminUsersMap = res.remainingUsers || {};
@@ -2396,40 +2418,52 @@
                     AppState.adminUserCurrentPage = 1;
                     UI.showToast(res.message || '用户数据已成功清0！', 3000);
                     UI.renderAdminUserTable();
-                    UI.loadAdminDashboard();
+                    await UI.loadAdminDashboard();
                 } else {
                     UI.showToast(res?.error || '用户数据清0失败');
                 }
             });
         }
 
-        // 财务流水清0
+        // 🚨 高危重置操作：财务流水清0 (统一处理函数，同时绑定用户权限主界面与财务流水标签页)
+        const triggerOrdersClearAction = async (btnEl) => {
+            const confirmed = await showSafeConfirmDialog({
+                title: '⚠️ 财务流水清0确认',
+                desc: '您确定要清空全部 Stars 财务流水与充值记录吗？\n清空后财务统计数据、今日成交与总流水均将归零，此操作不可逆！',
+                expected: 'CLEAR_ORDERS'
+            });
+
+            if (!confirmed) return;
+
+            const origText = btnEl ? btnEl.innerHTML : '⚠️ 财务流水清0';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '⏳ 清理中...';
+            }
+
+            const res = await API.resetAdminOrders('CLEAR_ORDERS');
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerHTML = origText;
+            }
+
+            if (res && res.success) {
+                UI.showToast(res.message || '财务流水已成功清0！', 3000);
+                await UI.renderAdminOrders();
+                await UI.loadAdminDashboard();
+            } else {
+                UI.showToast(res?.error || '财务流水清0失败');
+            }
+        };
+
+        const appOrdersClearBtnMain = document.getElementById('app-orders-clear-btn-main');
+        if (appOrdersClearBtnMain) {
+            appOrdersClearBtnMain.addEventListener('click', () => triggerOrdersClearAction(appOrdersClearBtnMain));
+        }
+
         const appOrdersClearBtn = document.getElementById('app-orders-clear-btn');
         if (appOrdersClearBtn) {
-            appOrdersClearBtn.addEventListener('click', async () => {
-                const confirmed = await showSafeConfirmDialog({
-                    title: '⚠️ 财务流水清0确认',
-                    desc: '您确定要清空全部 Stars 财务流水与充值记录吗？\n清空后财务统计数据、今日成交与总流水均将归零，此操作不可逆！',
-                    expected: 'CLEAR_ORDERS'
-                });
-
-                if (!confirmed) return;
-
-                appOrdersClearBtn.disabled = true;
-                appOrdersClearBtn.innerHTML = '⏳ 清理中...';
-
-                const res = await API.resetAdminOrders('CLEAR_ORDERS');
-                appOrdersClearBtn.disabled = false;
-                appOrdersClearBtn.innerHTML = '⚠️ 财务流水清0';
-
-                if (res && res.success) {
-                    UI.showToast(res.message || '财务流水已成功清0！', 3000);
-                    UI.renderAdminOrders();
-                    UI.loadAdminDashboard();
-                } else {
-                    UI.showToast(res?.error || '财务流水清0失败');
-                }
-            });
+            appOrdersClearBtn.addEventListener('click', () => triggerOrdersClearAction(appOrdersClearBtn));
         }
         const userSearchInput = document.getElementById('user-search-input');
         if (userSearchInput) {

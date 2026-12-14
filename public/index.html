@@ -26,7 +26,7 @@
             visibility: visible !important;
         }
     </style>
-    <link rel="stylesheet" href="styles.css?v=3.2.0">
+    <link rel="stylesheet" href="styles.css?v=3.3.0">
 </head>
 <body>
     <!-- 背景流光氛围光球 -->
@@ -342,13 +342,23 @@
                         <input type="text" id="user-search-input" placeholder="按用户ID/昵称快速搜索..." />
                     </div>
 
+                    <!-- 🚨 高危重置管理区：用户数据清0与财务流水清0同屏直观呈现 -->
+                    <div class="admin-danger-zone-bar" style="display: flex; justify-content: space-between; align-items: center; margin: 10px 0 8px; padding: 8px 12px; background: rgba(239, 68, 68, 0.08); border: 1px dashed rgba(239, 68, 68, 0.35); border-radius: 10px; gap: 8px; flex-wrap: wrap;">
+                        <span style="font-size: 11.5px; font-weight: 800; color: #FCA5A5; display: flex; align-items: center; gap: 4px;">
+                            <span>🚨 数据清0重置：</span>
+                        </span>
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                            <button type="button" id="app-user-clear-all-btn" class="action-btn" style="width: auto; padding: 5px 12px; font-size: 11.5px; margin: 0; background: rgba(239, 68, 68, 0.25); border: 1px solid rgba(239, 68, 68, 0.5); color: #FECACA; border-radius: 8px; font-weight: 700;">⚠️ 用户数据清0</button>
+                            <button type="button" id="app-orders-clear-btn-main" class="action-btn" style="width: auto; padding: 5px 12px; font-size: 11.5px; margin: 0; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.5); color: #FDE68A; border-radius: 8px; font-weight: 700;">⚠️ 财务流水清0</button>
+                        </div>
+                    </div>
+
                     <!-- 移动端批量操作与分页工具栏 -->
-                    <div class="admin-batch-bar" style="display: flex; justify-content: space-between; align-items: center; margin: 10px 0 12px; gap: 8px; flex-wrap: wrap;">
+                    <div class="admin-batch-bar" style="display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; gap: 8px; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                             <button type="button" id="app-user-select-all-btn" class="action-btn" style="width: auto; padding: 5px 10px; font-size: 11.5px; margin: 0; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;">☑️ 全选</button>
                             <button type="button" id="app-user-deselect-btn" class="action-btn secondary-btn" style="width: auto; padding: 5px 10px; font-size: 11.5px; margin: 0; border-radius: 8px;">取消</button>
                             <button type="button" id="app-user-batch-del-btn" class="action-btn" style="width: auto; padding: 5px 12px; font-size: 11.5px; margin: 0; background: linear-gradient(135deg, #EF4444, #DC2626); border: 1px solid #F87171; border-radius: 8px; color: #FFF; font-weight: 700; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4); display: none;">🗑️ 批量删除 (<span id="app-user-sel-count">0</span>)</button>
-                            <button type="button" id="app-user-clear-all-btn" class="action-btn" style="width: auto; padding: 5px 10px; font-size: 11px; margin: 0; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #FCA5A5; border-radius: 8px;">⚠️ 用户清0</button>
                         </div>
                         <div style="display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: #94A3B8;">
                             <span>每页:</span>
@@ -474,22 +484,22 @@
         </div>
     </div>
 
-    <!-- 通用管理确认弹窗 (Custom Safe Confirm Modal, 替代移动端不兼容的 prompt) -->
-    <div id="admin-safe-confirm-modal" class="modal-overlay hidden" style="z-index: 12000;">
-        <div class="modal-content" style="max-width: 380px; width: 90%; background: #1E293B; border: 1.5px solid #EF4444; box-shadow: 0 10px 30px rgba(0,0,0,0.8); border-radius: 14px; padding: 20px; box-sizing: border-box;">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                <span style="font-size: 22px;">🚨</span>
-                <h3 id="safe-confirm-title" style="margin: 0; color: #FCA5A5; font-size: 16px; font-weight: 800;">高危操作确认</h3>
+    <!-- 通用管理高危确认弹窗 (Custom Safe Confirm Modal, 居中浮层，完全覆盖且隶属于控制台体系) -->
+    <div id="admin-safe-confirm-modal" class="custom-safe-confirm-overlay hidden">
+        <div class="custom-safe-confirm-dialog">
+            <div class="safe-confirm-header">
+                <span class="safe-confirm-icon">🚨</span>
+                <h3 id="safe-confirm-title" class="safe-confirm-title">高危操作确认</h3>
             </div>
-            <p id="safe-confirm-desc" style="font-size: 12.5px; color: #CBD5E1; line-height: 1.6; margin: 0 0 12px;"></p>
-            <div style="background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 8px; margin-bottom: 12px;">
-                <span style="font-size: 11.5px; color: #94A3B8;">请在下方输入确认口令：</span>
-                <strong id="safe-confirm-expected" style="color: #FBBF24; font-family: monospace; font-size: 13px; display: block; margin-top: 2px;"></strong>
+            <p id="safe-confirm-desc" class="safe-confirm-desc"></p>
+            <div class="safe-confirm-code-box">
+                <span class="safe-confirm-code-tip">请在下方输入确认口令：</span>
+                <strong id="safe-confirm-expected" class="safe-confirm-code-value"></strong>
             </div>
-            <input type="text" id="safe-confirm-input" class="admin-input-control" placeholder="在此输入确认口令..." style="width: 100%; box-sizing: border-box; margin-bottom: 14px; text-transform: uppercase; font-family: monospace; font-weight: 700; letter-spacing: 1px;" />
-            <div style="display: flex; gap: 10px;">
+            <input type="text" id="safe-confirm-input" class="admin-input-control safe-confirm-input" placeholder="在此输入确认口令..." autocomplete="off" />
+            <div class="safe-confirm-actions">
                 <button type="button" id="safe-confirm-cancel" class="action-btn secondary-btn" style="flex: 1; margin: 0; padding: 9px; font-size: 13px;">取消</button>
-                <button type="button" id="safe-confirm-ok" class="action-btn" style="flex: 1; margin: 0; padding: 9px; font-size: 13px; background: linear-gradient(135deg, #EF4444, #DC2626); border-color: #F87171; color: #FFF; font-weight: 800;">确认执行</button>
+                <button type="button" id="safe-confirm-ok" class="action-btn safe-confirm-ok-btn" style="flex: 1; margin: 0; padding: 9px; font-size: 13px;">确认执行</button>
             </div>
         </div>
     </div>
@@ -497,6 +507,6 @@
     <script src="html2canvas.min.js"></script>
     <script src="sound.js?v=2.6.0"></script>
     <script src="fx.js?v=2.6.0"></script>
-    <script src="app.js?v=3.2.0"></script>
+    <script src="app.js?v=3.3.0"></script>
 </body>
 </html>
