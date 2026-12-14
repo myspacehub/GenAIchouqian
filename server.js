@@ -694,6 +694,30 @@ app.get('/api/admin/orders', verifyAdminAuth, (req, res) => {
     });
 });
 
+// 管理员清0全部财务流水与订单记录 (高危操作，严格验证)
+app.post('/api/admin/orders/reset', verifyAdminAuth, async (req, res) => {
+    const { confirmText } = req.body || {};
+    if (confirmText !== 'CLEAR_ORDERS') {
+        return res.status(400).json({ success: false, error: '请在确认框中输入 CLEAR_ORDERS 以确认清0所有财务流水！' });
+    }
+
+    cachedOrders = [];
+    await db.clearAllOrdersInDb();
+
+    res.json({
+        success: true,
+        message: '财务流水与订单记录已全部清0重置成功！',
+        stats: {
+            totalOrders: 0,
+            paidCount: 0,
+            totalStars: 0,
+            todayCount: 0,
+            todayStars: 0
+        },
+        orders: []
+    });
+});
+
 // ========================================
 // 管理员后台系统 (Admin Dashboard APIs)
 // ========================================
@@ -892,6 +916,46 @@ app.post('/api/admin/users/batch-delete', verifyAdminAuth, async (req, res) => {
         deletedIds,
         skippedAdmins,
         remainingCount: Object.keys(data.users).length
+    });
+});
+
+// 管理员清0全部普通用户数据 (自动保留系统管理员账号与白名单配置，防止误删管理权限)
+app.post('/api/admin/users/reset', verifyAdminAuth, async (req, res) => {
+    const { confirmText } = req.body || {};
+    if (confirmText !== 'CLEAR_USERS') {
+        return res.status(400).json({ success: false, error: '请在确认框中输入 CLEAR_USERS 以确认清0全部用户数据！' });
+    }
+
+    const data = getUsersData();
+    const cfg = getConfig();
+    const adminIds = (cfg?.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
+
+    const preservedUsers = {};
+    const preservedUids = [];
+    let clearedCount = 0;
+
+    for (const [uid, u] of Object.entries(data.users || {})) {
+        const userTgId = u.tgId ? String(u.tgId) : (String(uid).startsWith('tg_') ? String(uid).replace('tg_', '') : null);
+        const isAdmin = u.role === 'admin' || (userTgId && adminIds.includes(userTgId));
+
+        if (isAdmin) {
+            preservedUsers[uid] = u;
+            preservedUids.push(uid);
+        } else {
+            clearedCount++;
+        }
+    }
+
+    data.users = preservedUsers;
+    saveUsersData(data);
+    await db.clearNonAdminUsersInDb(preservedUids);
+
+    res.json({
+        success: true,
+        message: `用户数据已完成清0：已清理 ${clearedCount} 位普通缘主，安全保留 ${preservedUids.length} 位管理员账号`,
+        clearedCount,
+        preservedCount: preservedUids.length,
+        remainingUsers: preservedUsers
     });
 });
 

@@ -346,6 +346,40 @@ async function saveOrdersDataToDb(orders) {
 }
 
 /**
+ * 清空重置（清0）数据
+ */
+async function clearAllOrdersInDb() {
+    safeWriteJson(ORDERS_FILE, []);
+    if (dbConnected && pool) {
+        try {
+            await pool.query(`TRUNCATE TABLE app_orders`);
+            return true;
+        } catch (e) {
+            console.error('[DB] 清空订单表失败:', e.message);
+            return false;
+        }
+    }
+    return true;
+}
+
+async function clearNonAdminUsersInDb(preserveUserIds = []) {
+    if (dbConnected && pool) {
+        try {
+            if (Array.isArray(preserveUserIds) && preserveUserIds.length > 0) {
+                await pool.query(`DELETE FROM app_users WHERE NOT (id = ANY($1::text[]))`, [preserveUserIds.map(String)]);
+            } else {
+                await pool.query(`TRUNCATE TABLE app_users`);
+            }
+            return true;
+        } catch (e) {
+            console.error('[DB] 清空用户表失败:', e.message);
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
  * 获取当前数据库运行状态
  */
 function getStatus() {
@@ -373,6 +407,8 @@ module.exports = {
     loadOrdersFromDb,
     saveOrderToDb,
     saveOrdersDataToDb,
+    clearAllOrdersInDb,
+    clearNonAdminUsersInDb,
     getStatus,
     safeReadJson,
     safeWriteJson

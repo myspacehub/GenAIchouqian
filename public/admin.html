@@ -916,6 +916,9 @@
                             <button id="batch-delete-btn" class="btn-action" style="width: auto; padding: 5px 14px; font-size: 12px; background: linear-gradient(135deg, #EF4444, #B91C1C); border-color: #F87171; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35); display: none;" onclick="batchDeleteSelectedUsers()">
                                 <span>🗑️</span> 批量删除所选缘主
                             </button>
+                            <button class="btn-action" style="width: auto; padding: 5px 12px; font-size: 12px; background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.4); color: #FCA5A5;" onclick="resetAllUsersData()">
+                                <span>⚠️</span> 用户数据清0
+                            </button>
                         </div>
 
                         <!-- 自定义分页大小选择器 -->
@@ -1026,9 +1029,14 @@
                             <div class="panel-title">📊 Telegram Stars 交易与财务流水明细</div>
                             <div class="panel-desc">记录全平台缘主通过 Telegram Stars 充值功德积分与订阅 PRO 会员的订单明细。</div>
                         </div>
-                        <button class="btn-action btn-secondary" style="width: auto; padding: 7px 14px; font-size: 13px;" onclick="loadOrdersData()">
-                            <span>🔄</span> 刷新流水
-                        </button>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn-action btn-secondary" style="width: auto; padding: 7px 14px; font-size: 13px;" onclick="loadOrdersData()">
+                                <span>🔄</span> 刷新流水
+                            </button>
+                            <button class="btn-action" style="width: auto; padding: 7px 14px; font-size: 13px; background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #FCA5A5;" onclick="resetAllOrdersData()">
+                                <span>⚠️</span> 财务流水清0
+                            </button>
+                        </div>
                     </div>
 
                     <div class="table-responsive">
@@ -1889,6 +1897,73 @@
                 }
             } catch (e) {
                 showToast('批量删除异常: ' + e.message, '❌');
+            }
+        }
+
+        // 清0全部用户数据 (安全保留管理员账号)
+        async function resetAllUsersData() {
+            const total = Object.keys(globalUsers || {}).length;
+            const promptVal = prompt(`🚨 极其危险的高危操作警告：\n您确定要清空全部缘主档案数据吗？\n当前系统共有 ${total} 位缘主。\n\n系统将自动保护并保留管理员与白名单账号，普通缘主数据将全部永久移除！\n\n如确认执行清空，请在下方准确输入【CLEAR_USERS】：`);
+            if (promptVal !== 'CLEAR_USERS') {
+                if (promptVal !== null) showToast('确认口令不正确，已取消用户清0', '⚠️');
+                return;
+            }
+
+            showToast('正在清0用户档案数据...', '⏳');
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/users/reset`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentAdminToken}`
+                    },
+                    body: JSON.stringify({ confirmText: 'CLEAR_USERS' })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    globalUsers = data.remainingUsers || {};
+                    userSelectedIds.clear();
+                    userCurrentPage = 1;
+                    filterUsersList();
+                    loadAdminOverview();
+                    showToast(data.message || '用户档案数据已成功清0！', '🎉');
+                } else {
+                    showToast('清0失败: ' + data.error, '❌');
+                }
+            } catch (e) {
+                showToast('用户清0异常: ' + e.message, '❌');
+            }
+        }
+
+        // 清0全部财务流水与订单明细
+        async function resetAllOrdersData() {
+            const promptVal = prompt(`🚨 极其危险的高危操作警告：\n您确定要清空全部 Telegram Stars 订单流水与财务统计吗？\n清空后财务数据、总流水、今日进账均将重置归0，此操作不可撤销！\n\n如确认执行清空，请在下方准确输入【CLEAR_ORDERS】：`);
+            if (promptVal !== 'CLEAR_ORDERS') {
+                if (promptVal !== null) showToast('确认口令不正确，已取消流水清0', '⚠️');
+                return;
+            }
+
+            showToast('正在清0财务流水...', '⏳');
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/orders/reset`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentAdminToken}`
+                    },
+                    body: JSON.stringify({ confirmText: 'CLEAR_ORDERS' })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    globalOrders = [];
+                    loadOrdersData();
+                    loadAdminOverview();
+                    showToast(data.message || '财务流水已成功清0！', '🎉');
+                } else {
+                    showToast('清0失败: ' + data.error, '❌');
+                }
+            } catch (e) {
+                showToast('财务流水清0异常: ' + e.message, '❌');
             }
         }
 

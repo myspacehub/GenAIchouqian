@@ -370,6 +370,49 @@
             }
         },
 
+        async resetAdminUsers(confirmText) {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/users/reset`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${AppState.adminToken}`
+                    },
+                    body: JSON.stringify({ confirmText })
+                });
+                return await res.json();
+            } catch (e) {
+                return { success: false, error: e.message };
+            }
+        },
+
+        async resetAdminOrders(confirmText) {
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/orders/reset`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${AppState.adminToken}`
+                    },
+                    body: JSON.stringify({ confirmText })
+                });
+                return await res.json();
+            } catch (e) {
+                return { success: false, error: e.message };
+            }
+        },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${AppState.adminToken}`
+                    },
+                    body: JSON.stringify({ userIds })
+                });
+                return await res.json();
+            } catch (e) {
+                return { success: false, error: e.message };
+            }
+        },
+
         async updateAdminConfig(newConfig) {
             try {
                 const res = await fetch(`${API_BASE}/api/admin/config/update`, {
@@ -2288,7 +2331,63 @@
             });
         });
 
-        // 移动端后台缘主搜索与批量操作绑定
+        // 用户数据清0
+        const appUserClearAllBtn = document.getElementById('app-user-clear-all-btn');
+        if (appUserClearAllBtn) {
+            appUserClearAllBtn.addEventListener('click', async () => {
+                const total = Object.keys(AppState.adminUsersMap || {}).length;
+                const promptVal = prompt(`⚠️ 危险操作：您确定要清空全部缘主数据吗？\n当前系统共有 ${total} 位缘主。\n\n为防误操作，清空后将自动保留管理员账号。\n如确认清空，请在下方输入【CLEAR_USERS】：`);
+                if (promptVal !== 'CLEAR_USERS') {
+                    if (promptVal !== null) UI.showToast('口令输入不正确，已取消清0操作');
+                    return;
+                }
+
+                appUserClearAllBtn.disabled = true;
+                appUserClearAllBtn.innerHTML = '⏳ 清理中...';
+
+                const res = await API.resetAdminUsers('CLEAR_USERS');
+                appUserClearAllBtn.disabled = false;
+                appUserClearAllBtn.innerHTML = '⚠️ 用户清0';
+
+                if (res && res.success) {
+                    AppState.adminUsersMap = res.remainingUsers || {};
+                    AppState.adminUserSelectedIds.clear();
+                    AppState.adminUserCurrentPage = 1;
+                    UI.showToast(res.message || '用户数据已成功清0！', 3000);
+                    UI.renderAdminUserTable();
+                    UI.loadAdminDashboard();
+                } else {
+                    UI.showToast(res?.error || '用户数据清0失败');
+                }
+            });
+        }
+
+        // 财务流水清0
+        const appOrdersClearBtn = document.getElementById('app-orders-clear-btn');
+        if (appOrdersClearBtn) {
+            appOrdersClearBtn.addEventListener('click', async () => {
+                const promptVal = prompt(`⚠️ 危险操作：您确定要清空全部 Stars 财务流水与充值记录吗？\n清空后财务统计数据将归零，此操作不可逆！\n\n如确认清空，请在下方输入【CLEAR_ORDERS】：`);
+                if (promptVal !== 'CLEAR_ORDERS') {
+                    if (promptVal !== null) UI.showToast('口令输入不正确，已取消清0操作');
+                    return;
+                }
+
+                appOrdersClearBtn.disabled = true;
+                appOrdersClearBtn.innerHTML = '⏳ 清理中...';
+
+                const res = await API.resetAdminOrders('CLEAR_ORDERS');
+                appOrdersClearBtn.disabled = false;
+                appOrdersClearBtn.innerHTML = '⚠️ 财务流水清0';
+
+                if (res && res.success) {
+                    UI.showToast(res.message || '财务流水已成功清0！', 3000);
+                    UI.renderAdminOrders();
+                    UI.loadAdminDashboard();
+                } else {
+                    UI.showToast(res?.error || '财务流水清0失败');
+                }
+            });
+        }
         const userSearchInput = document.getElementById('user-search-input');
         if (userSearchInput) {
             userSearchInput.addEventListener('input', () => {
