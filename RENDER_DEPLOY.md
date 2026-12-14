@@ -54,4 +54,26 @@
 `https://ai-chouqian.onrender.com`
 
 1. 访问健康检查端点：`https://ai-chouqian.onrender.com/health`，应返回 `{"status":"ok"}`。
-2. 访问主页：`https://ai-chouqian.onrender.com`，可体验灵签抽取与传统掷筊。
+2. 访问主页：`https://ai-chouqian.onrender.com`，体验灵签抽取与传统掷筊。
+3. 访问**独立管理员综合控制台**：`https://ai-chouqian.onrender.com/admin`，输入管理员口令（默认 `admin888` 或所设 `ADMIN_PASSWORD`）即可登录后台。
+
+---
+
+## 四、数据库持久化配置 (Render / Neon PostgreSQL)
+
+Render 免费容器在空闲休眠或重启后本地文件会重置。为了永久持久化所有用户档案、Stars 订单及管理配置，请接入外部数据库：
+
+### 方案 1：使用 Neon Serverless PostgreSQL（极力推荐，完全免费）
+1. 访问 [Neon 官网 (neon.tech)](https://neon.tech/)，注册免费账号并创建 Project。
+2. 复制生成的 PostgreSQL 连接串，形如：`postgresql://user:pass@ep-xyz.neon.tech/neondb?sslmode=require`。
+3. 方式 A：直接在管理员主页 `https://your-domain/admin` 的「🗄️ 数据库连接与同步」页面粘贴连接串，点击【测试连接并热切换】。
+4. 方式 B：在 Render Web Service 的 **Environment** 中添加环境变量：
+   - Key: `DATABASE_URL`
+   - Value: `postgresql://user:pass@ep-xyz.neon.tech/neondb?sslmode=require`
+
+### 方案 2：使用 Render PostgreSQL
+1. 在 Render Dashboard 点击 **"New +"** → 选择 **"PostgreSQL"**。
+2. 创建完成后，复制 **"Internal Database URL"**（同项目内）或 **"External Database URL"**。
+3. 将其填入 Web Service 的 `DATABASE_URL` 环境变量或在网页控制台热连接。
+
+> 系统已具备自动建表与初次数据自动迁移机制，连接就绪后 Telegram 端与网页端数据将实现毫秒级持久化双向同步！

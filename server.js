@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const db = require('./db');
 
 // 自动加载当前目录下的 .env 环境变量文件（如存在）
 function loadLocalEnv() {
@@ -68,36 +69,37 @@ app.get('/', (req, res) => {
 });
 
 // ========================================
-// 用户数据管理与安全写入
+// 用户数据管理与安全写入 (双端与数据库持久化)
 // ========================================
 
 const USERS_FILE = path.join(__dirname, 'data', 'users.json');
 const CONFIG_FILE = path.join(__dirname, 'data', 'config.json');
 const ORDERS_FILE = path.join(__dirname, 'data', 'stars_orders.json');
 
+let cachedConfig = null;
+let cachedUsers = null;
+let cachedOrders = null;
+
 function getStarsOrders() {
+    if (cachedOrders) return cachedOrders;
     try {
         if (fs.existsSync(ORDERS_FILE)) {
             const content = fs.readFileSync(ORDERS_FILE, 'utf8');
             const data = JSON.parse(content);
-            return Array.isArray(data) ? data : (data.orders || []);
+            cachedOrders = Array.isArray(data) ? data : (data.orders || []);
+            return cachedOrders;
         }
     } catch (e) {
         console.error('读取 Stars 订单数据失败:', e.message);
     }
-    return [];
+    cachedOrders = [];
+    return cachedOrders;
 }
 
 function saveStarsOrders(orders) {
-    try {
-        const dir = path.dirname(ORDERS_FILE);
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(ORDERS_FILE, JSON.stringify(orders, null, 2), 'utf8');
-        return true;
-    } catch (e) {
-        console.error('保存 Stars 订单数据失败:', e.message);
-        return false;
-    }
+    cachedOrders = orders;
+    db.saveOrdersDataToDb(orders);
+    return true;
 }
 
 if (!fs.existsSync(path.dirname(USERS_FILE))) {
@@ -111,25 +113,29 @@ function initUsersFile() {
 }
 
 function getConfig() {
-    let cfg = null;
-    try {
-        if (fs.existsSync(CONFIG_FILE)) {
-            cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+    if (!cachedConfig) {
+        let cfg = null;
+        try {
+            if (fs.existsSync(CONFIG_FILE)) {
+                cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+            }
+        } catch (e) {
+            console.error('读取配置失败:', e.message);
         }
-    } catch (e) {
-        console.error('读取配置失败:', e.message);
+        if (!cfg) {
+            cfg = {
+                adminConfig: { adminPassword: 'admin888', adminTelegramIds: [] },
+                siteConfig: {},
+                uiTexts: {},
+                fortuneTypeSettings: {},
+                starsPackages: []
+            };
+        }
+        if (!cfg.adminConfig) cfg.adminConfig = { adminPassword: 'admin888', adminTelegramIds: [] };
+        cachedConfig = cfg;
     }
-    if (!cfg) {
-        cfg = {
-            adminConfig: { adminPassword: 'admin888', adminTelegramIds: [] },
-            siteConfig: {},
-            uiTexts: {},
-            fortuneTypeSettings: {},
-            starsPackages: []
-        };
-    }
-    if (!cfg.adminConfig) cfg.adminConfig = { adminPassword: 'admin888', adminTelegramIds: [] };
     
+    const cfg = cachedConfig;
     // 环境变量优先级更高
     if (process.env.ADMIN_PASSWORD) {
         cfg.adminConfig.adminPassword = process.env.ADMIN_PASSWORD;
@@ -142,36 +148,28 @@ function getConfig() {
 }
 
 function saveConfig(cfg) {
-    try {
-        const tmpFile = `${CONFIG_FILE}.tmp.${Date.now()}`;
-        fs.writeFileSync(tmpFile, JSON.stringify(cfg, null, 2), 'utf8');
-        fs.renameSync(tmpFile, CONFIG_FILE);
-        return true;
-    } catch (e) {
-        console.error('保存配置失败:', e.message);
-        return false;
-    }
+    cachedConfig = cfg;
+    db.saveConfigToDb(cfg);
+    return true;
 }
 
 function getUsersData() {
+    if (cachedUsers) return cachedUsers;
     initUsersFile();
     try {
         const content = fs.readFileSync(USERS_FILE, 'utf8');
-        return JSON.parse(content);
+        cachedUsers = JSON.parse(content);
+        return cachedUsers;
     } catch (e) {
         console.error('读取用户数据异常，使用兜底结构:', e.message);
-        return { users: {}, defaultTimes: 3 };
+        cachedUsers = { users: {}, defaultTimes: 3 };
+        return cachedUsers;
     }
 }
 
 function saveUsersData(data) {
-    try {
-        const tmpFile = `${USERS_FILE}.tmp.${Date.now()}`;
-        fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf8');
-        fs.renameSync(tmpFile, USERS_FILE);
-    } catch (e) {
-        console.error('保存用户数据失败:', e.message);
-    }
+    cachedUsers = data;
+    db.saveUsersDataToDb(data);
 }
 
 function isUserAdmin(user, tgUser = null) {
@@ -673,20 +671,23 @@ function verifyAdminAuth(req, res, next) {
     const adminIds = (config.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
     const expectedToken = 'admin_tok_' + Buffer.from(adminPassword).toString('base64');
 
-    if (adminIds.length > 0) {
-        // 白名单非空时，严格核验 admin_tg_<id> 是否属于白名单
-        if (token && token.startsWith('admin_tg_')) {
-            const tgId = token.replace('admin_tg_', '');
+    // 1. 如果持有主管理员密码 Token，直接通过（适用于独立网页控制台）
+    if (token && token === expectedToken) {
+        return next();
+    }
+
+    // 2. 如果持有 Telegram 管理员身份凭证
+    if (token && token.startsWith('admin_tg_')) {
+        const tgId = token.replace('admin_tg_', '');
+        if (adminIds.length > 0) {
             if (adminIds.includes(tgId)) {
                 return next();
             }
+            return res.status(403).json({ success: false, error: '非指定管理员，禁止访问管理后台' });
         }
-        return res.status(403).json({ success: false, error: '非指定管理员，禁止访问管理后台' });
-    }
-
-    if (token === expectedToken || (token && token.startsWith('admin_tg_'))) {
         return next();
     }
+
     res.status(403).json({ success: false, error: '未授权：需要管理员权限' });
 }
 
@@ -764,6 +765,94 @@ app.post('/api/admin/config/update', verifyAdminAuth, (req, res) => {
         res.json({ success: true, config: currentConfig });
     } else {
         res.status(500).json({ success: false, error: '保存配置异常' });
+    }
+});
+
+// ========================================
+// 独立管理员网页门户路由与数据库管理 API
+// ========================================
+
+// 独立管理员主页 (Web Admin Portal)
+app.get('/admin', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+app.get('/admin.html', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+// 独立网页端管理员密码登录验证
+app.post('/api/admin/login', (req, res) => {
+    const { password } = req.body || {};
+    const config = getConfig();
+    const adminPassword = config.adminConfig?.adminPassword || 'admin888';
+    if (password === adminPassword) {
+        const token = 'admin_tok_' + Buffer.from(adminPassword).toString('base64');
+        return res.json({ success: true, token, message: '管理员身份认证成功' });
+    }
+    return res.status(401).json({ success: false, error: '管理员口令错误，请核对后重试' });
+});
+
+// 获取外部数据库运行状态（Neon / Render PostgreSQL / Local JSON）
+app.get('/api/admin/db/status', verifyAdminAuth, (req, res) => {
+    res.json({ success: true, status: db.getStatus() });
+});
+
+// 网页端在线热连接外部数据库（自动建表并同步现有数据）
+app.post('/api/admin/db/connect', verifyAdminAuth, async (req, res) => {
+    const { databaseUrl } = req.body || {};
+    if (!databaseUrl || typeof databaseUrl !== 'string' || !databaseUrl.trim()) {
+        return res.status(400).json({ success: false, error: '请提供有效的 DATABASE_URL 数据库连接串' });
+    }
+    try {
+        const result = await db.initDatabase(databaseUrl.trim());
+        if (result.connected) {
+            // 将当前内存与本地配置一键全量持久化至新接入的数据库
+            await db.saveConfigToDb(getConfig());
+            await db.saveUsersDataToDb(getUsersData());
+            await db.saveOrdersDataToDb(getStarsOrders());
+            return res.json({
+                success: true,
+                status: db.getStatus(),
+                message: `成功连接至 ${result.type} 数据库！已完成双向数据持久化与自动建表。`
+            });
+        } else {
+            return res.status(500).json({
+                success: false,
+                error: result.error || '连接外部数据库失败，请检查连接串与网络权限'
+            });
+        }
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 双端全量数据即时双向同步接口
+app.post('/api/admin/db/sync', verifyAdminAuth, async (req, res) => {
+    try {
+        const dbConfig = await db.loadConfigFromDb();
+        if (dbConfig) {
+            cachedConfig = dbConfig;
+            db.safeWriteJson(CONFIG_FILE, dbConfig);
+        }
+        const dbUsers = await db.loadUsersFromDb();
+        if (dbUsers && dbUsers.users) {
+            cachedUsers = dbUsers;
+            db.safeWriteJson(USERS_FILE, dbUsers);
+        }
+        const dbOrders = await db.loadOrdersFromDb();
+        if (dbOrders && Array.isArray(dbOrders)) {
+            cachedOrders = dbOrders;
+            db.safeWriteJson(ORDERS_FILE, cachedOrders);
+        }
+        return res.json({
+            success: true,
+            status: db.getStatus(),
+            message: 'Telegram 端与网页端数据全量同步成功！'
+        });
+    } catch (e) {
+        return res.status(500).json({ success: false, error: e.message });
     }
 });
 
@@ -1199,9 +1288,28 @@ app.get('/health', (req, res) => {
 
 const TelegramBotManager = require('./bot');
 
-app.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🔮 AI灵签 Mini App 运行中: http://localhost:${PORT}`);
+    console.log(`👑 管理员主页 (Web Admin Portal): http://localhost:${PORT}/admin`);
     console.log(`🚀 服务就绪 (端口: ${PORT})`);
+
+    // 初始化外部数据库持久化（Neon / Render PostgreSQL）
+    try {
+        const dbRes = await db.initDatabase();
+        if (dbRes.connected) {
+            const dbCfg = await db.loadConfigFromDb();
+            if (dbCfg) cachedConfig = dbCfg;
+            const dbUsers = await db.loadUsersFromDb();
+            if (dbUsers && dbUsers.users) cachedUsers = dbUsers;
+            const dbOrders = await db.loadOrdersFromDb();
+            if (dbOrders && Array.isArray(dbOrders)) cachedOrders = dbOrders;
+            console.log(`✅ 外部数据库已就绪并载入云端数据 (${dbRes.type})`);
+        } else {
+            console.log('ℹ️ 使用本地持久化 JSON 存储模式 (如需永久云端存储可在 Render 或后台配置 DATABASE_URL)');
+        }
+    } catch (dbErr) {
+        console.warn('⚠️ 数据库初始化异常，自动使用本地文件兜底:', dbErr.message);
+    }
 
     // 启动 Telegram Bot 守护服务（若配置了 TELEGRAM_BOT_TOKEN）
     const initialConfig = getConfig();
