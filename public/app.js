@@ -401,17 +401,6 @@
                 return { success: false, error: e.message };
             }
         },
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${AppState.adminToken}`
-                    },
-                    body: JSON.stringify({ userIds })
-                });
-                return await res.json();
-            } catch (e) {
-                return { success: false, error: e.message };
-            }
-        },
 
         async updateAdminConfig(newConfig) {
             try {
