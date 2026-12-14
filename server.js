@@ -174,6 +174,17 @@ function saveUsersData(data) {
     }
 }
 
+function isUserAdmin(user, tgUser = null) {
+    const cfg = getConfig();
+    const adminIds = (cfg?.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
+    const userTgId = (tgUser?.id ? String(tgUser.id) : null) || (user?.tgId ? String(user.tgId) : null) || (user?.id && user.id.startsWith('tg_') ? user.id.replace('tg_', '') : null);
+
+    if (adminIds.length > 0) {
+        return userTgId ? adminIds.includes(userTgId) : false;
+    }
+    return user?.role === 'admin';
+}
+
 function getOrCreateUser(userId, tgUser = null) {
     const data = getUsersData();
     const config = getConfig();
@@ -181,7 +192,7 @@ function getOrCreateUser(userId, tgUser = null) {
     let user = data.users[userId];
 
     if (!user) {
-        const isAdmin = config.adminConfig.adminTelegramIds && tgUser && config.adminConfig.adminTelegramIds.includes(String(tgUser.id));
+        const isAdmin = isUserAdmin(null, tgUser);
         user = {
             id: userId,
             tgId: tgUser?.id ? String(tgUser.id) : null,
@@ -223,14 +234,24 @@ function getOrCreateUser(userId, tgUser = null) {
                 user.nickname = tgUser.first_name;
                 changed = true;
             }
-            if (config.adminConfig.adminTelegramIds && config.adminConfig.adminTelegramIds.includes(String(tgUser.id))) {
-                if (user.role !== 'admin') {
-                    user.role = 'admin';
-                    user.isPro = true;
-                    changed = true;
-                }
+            const isAdmin = isUserAdmin(user, tgUser);
+            if (isAdmin && user.role !== 'admin') {
+                user.role = 'admin';
+                user.isPro = true;
+                changed = true;
+            } else if (!isAdmin && user.role === 'admin') {
+                // 非指定用户ID禁止保留admin角色
+                user.role = 'user';
+                changed = true;
             }
             if (changed) saveUsersData(data);
+        } else {
+            // 没有 tgUser 的普通访问者检查
+            const isAdmin = isUserAdmin(user, null);
+            if (!isAdmin && user.role === 'admin') {
+                user.role = 'user';
+                saveUsersData(data);
+            }
         }
     }
     return user;
@@ -369,13 +390,12 @@ app.all('/api/user/:userId', (req, res) => {
         } catch (e) {}
     }
     const user = getOrCreateUser(userId, tgUser);
-    const cfg = getConfig();
-    const isAdmin = user.role === 'admin' || (cfg?.adminConfig?.adminTelegramIds && user.tgId && cfg.adminConfig.adminTelegramIds.includes(String(user.tgId)));
+    const isAdmin = isUserAdmin(user, tgUser);
     res.json({
         success: true,
         user: {
             id: user.id,
-            role: isAdmin ? 'admin' : (user.role || 'user'),
+            role: isAdmin ? 'admin' : (user.role === 'admin' ? 'user' : (user.role || 'user')),
             isAdmin: !!isAdmin,
             isPro: isAdmin ? true : (user.isPro || false),
             proExpireAt: user.proExpireAt || null,
@@ -611,8 +631,23 @@ app.get('/api/admin/orders', verifyAdminAuth, (req, res) => {
 app.post('/api/admin/login', (req, res) => {
     const { password, tgUserId } = req.body || {};
     const config = getConfig();
-    const adminPassword = config.adminConfig.adminPassword || 'admin888';
+    const adminPassword = config.adminConfig?.adminPassword || 'admin888';
+    const adminIds = (config.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
 
+    // 1. 如果配置了白名单
+    if (adminIds.length > 0) {
+        // 校验 Telegram ID
+        if (tgUserId && adminIds.includes(String(tgUserId))) {
+            return res.json({ success: true, token: 'admin_tg_' + tgUserId });
+        }
+        // 如果输入了密码，也必须附带白名单内的 Telegram ID
+        if (password && password === adminPassword && tgUserId && adminIds.includes(String(tgUserId))) {
+            return res.json({ success: true, token: 'admin_tg_' + tgUserId });
+        }
+        return res.status(403).json({ success: false, error: '当前账号非指定管理员ID，拒绝访问管理后台' });
+    }
+
+    // 2. 白名单为空时：允许口令登录
     if (password && password === adminPassword) {
         return res.json({
             success: true,
@@ -620,11 +655,11 @@ app.post('/api/admin/login', (req, res) => {
         });
     }
 
-    if (tgUserId && config.adminConfig.adminTelegramIds && config.adminConfig.adminTelegramIds.includes(String(tgUserId))) {
+    if (tgUserId && adminIds.includes(String(tgUserId))) {
         return res.json({ success: true, token: 'admin_tg_' + tgUserId });
     }
 
-    res.status(401).json({ success: false, error: '管理员身份验证失败，请核对密码' });
+    res.status(401).json({ success: false, error: '管理员身份验证失败，请核对密码与权限' });
 });
 
 function verifyAdminAuth(req, res, next) {
@@ -634,8 +669,20 @@ function verifyAdminAuth(req, res, next) {
         token = rawHeader.slice(7).trim();
     }
     const config = getConfig();
-    const adminPassword = config.adminConfig.adminPassword || 'admin888';
+    const adminPassword = config.adminConfig?.adminPassword || 'admin888';
+    const adminIds = (config.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
     const expectedToken = 'admin_tok_' + Buffer.from(adminPassword).toString('base64');
+
+    if (adminIds.length > 0) {
+        // 白名单非空时，严格核验 admin_tg_<id> 是否属于白名单
+        if (token && token.startsWith('admin_tg_')) {
+            const tgId = token.replace('admin_tg_', '');
+            if (adminIds.includes(tgId)) {
+                return next();
+            }
+        }
+        return res.status(403).json({ success: false, error: '非指定管理员，禁止访问管理后台' });
+    }
 
     if (token === expectedToken || (token && token.startsWith('admin_tg_'))) {
         return next();
@@ -673,7 +720,28 @@ app.post('/api/admin/user/update', verifyAdminAuth, (req, res) => {
     if (typeof updates.times === 'number') user.times = updates.times;
     if (typeof updates.points === 'number') user.points = updates.points;
     if (typeof updates.isPro === 'boolean') user.isPro = updates.isPro;
-    if (updates.role && ['admin', 'pro', 'user'].includes(updates.role)) user.role = updates.role;
+    if (updates.role && ['admin', 'pro', 'user'].includes(updates.role)) {
+        user.role = updates.role;
+        // 同步维护 adminTelegramIds 白名单
+        const cfg = getConfig();
+        if (!cfg.adminConfig) cfg.adminConfig = { adminPassword: 'admin888', adminTelegramIds: [] };
+        if (!Array.isArray(cfg.adminConfig.adminTelegramIds)) cfg.adminConfig.adminTelegramIds = [];
+        const userTgId = user.tgId ? String(user.tgId) : (userId.startsWith('tg_') ? userId.replace('tg_', '') : null);
+
+        if (userTgId) {
+            if (updates.role === 'admin') {
+                if (!cfg.adminConfig.adminTelegramIds.includes(userTgId)) {
+                    cfg.adminConfig.adminTelegramIds.push(userTgId);
+                    saveConfig(cfg);
+                }
+            } else {
+                if (cfg.adminConfig.adminTelegramIds.includes(userTgId)) {
+                    cfg.adminConfig.adminTelegramIds = cfg.adminConfig.adminTelegramIds.filter(id => id !== userTgId);
+                    saveConfig(cfg);
+                }
+            }
+        }
+    }
 
     saveUsersData(data);
     res.json({ success: true, user });

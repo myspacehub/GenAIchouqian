@@ -17,6 +17,7 @@
         userMaxTimes: 3,
         userPoints: 0,
         userRole: 'user',
+        isAdmin: false,
         isPro: false,
         proExpireAt: null,
         userId: null,
@@ -74,14 +75,22 @@
         const pointsEl = document.getElementById('user-points');
         const proBadge = document.getElementById('user-pro-badge');
         const adminBtn = document.getElementById('admin-float-btn');
+        const adminLoginTrigger = document.getElementById('admin-login-trigger');
 
         if (remainingEl) remainingEl.textContent = AppState.userTimes;
         if (pointsEl) pointsEl.textContent = AppState.userPoints;
 
-        const isAdmin = AppState.userRole === 'admin' || !!AppState.adminToken;
+        // 严格以服务端判定的 AppState.isAdmin 与 AppState.userRole 为准
+        const isVerifiedAdmin = !!AppState.isAdmin && AppState.userRole === 'admin';
+
+        // 如果并非服务端确认的管理员，且本地残留有 adminToken，立即彻底清除
+        if (!isVerifiedAdmin && AppState.adminToken) {
+            AppState.adminToken = '';
+            localStorage.removeItem('ai_chouqian_admin_token');
+        }
 
         if (proBadge) {
-            if (AppState.userRole === 'admin') {
+            if (isVerifiedAdmin) {
                 proBadge.textContent = 'ADMIN';
                 proBadge.className = 'status-badge admin';
                 proBadge.style.display = 'inline-block';
@@ -96,9 +105,12 @@
             }
         }
 
-        // 仅对指定管理员或持有有效 Admin Token 的用户展示后台入口
+        // 仅对服务端核准的指定管理员展示管理后台入口
         if (adminBtn) {
-            adminBtn.style.display = isAdmin ? 'block' : 'none';
+            adminBtn.style.setProperty('display', isVerifiedAdmin ? 'block' : 'none', 'important');
+        }
+        if (adminLoginTrigger) {
+            adminLoginTrigger.style.setProperty('display', isVerifiedAdmin ? 'inline-block' : 'none', 'important');
         }
     }
 
@@ -141,10 +153,15 @@
                     const u = data.user;
                     AppState.userTimes = u.times !== undefined ? u.times : 3;
                     AppState.userPoints = u.points || 0;
-                    AppState.userRole = u.role || 'user';
-                    if (u.isAdmin) AppState.userRole = 'admin';
+                    AppState.isAdmin = !!u.isAdmin;
+                    AppState.userRole = u.isAdmin ? 'admin' : (u.role || 'user');
                     AppState.isPro = !!u.isPro;
                     AppState.proExpireAt = u.proExpireAt;
+                    // 非指定管理员立即清除本地残留 token
+                    if (!AppState.isAdmin) {
+                        AppState.adminToken = '';
+                        localStorage.removeItem('ai_chouqian_admin_token');
+                    }
                     updateQuotaDisplay();
                     return u;
                 }
@@ -266,10 +283,11 @@
         // 管理员 API
         async adminLogin(password) {
             try {
+                const tgUser = getTelegramUser();
                 const res = await fetch(`${API_BASE}/api/admin/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ password })
+                    body: JSON.stringify({ password, tgUserId: tgUser?.id })
                 });
                 return await res.json();
             } catch (e) {
@@ -1503,6 +1521,12 @@
 
         // 管理员控制台与事件
         showAdminModal() {
+            // 严格权限阻断：未在管理员白名单中的非指定用户绝对禁止打开管理后台
+            if (!AppState.isAdmin) {
+                console.warn('非指定管理员，禁止访问管理后台');
+                UI.showToast('⚠️ 抱歉，当前账号无管理员权限');
+                return;
+            }
             const modal = document.getElementById('admin-modal');
             if (!modal) return;
             modal.classList.remove('hidden');
@@ -1715,6 +1739,13 @@
             setVal('cfg-pro-daily-times', s.proDailyTimes);
             setVal('cfg-points-per-draw', s.pointsPerDraw);
             setVal('cfg-initial-points', s.initialUserPoints);
+
+            // 指定管理员白名单 IDs
+            const adminIds = config.adminConfig?.adminTelegramIds || [];
+            const adminIdsInput = document.getElementById('cfg-admin-telegram-ids');
+            if (adminIdsInput) {
+                adminIdsInput.value = Array.isArray(adminIds) ? adminIds.join(', ') : '';
+            }
 
             // 签种 PRO 开关
             const togglesWrap = document.getElementById('admin-fortune-types-toggles');
@@ -2113,10 +2144,16 @@
                     });
                 }
 
+                const rawAdminIds = document.getElementById('cfg-admin-telegram-ids')?.value || '';
+                const parsedAdminIds = rawAdminIds.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
+
                 const res = await API.updateAdminConfig({
                     siteConfig: newSiteConfig,
                     fortuneTypeSettings: newSettings,
-                    starsPackages: updatedStarsPackages
+                    starsPackages: updatedStarsPackages,
+                    adminConfig: {
+                        adminTelegramIds: parsedAdminIds
+                    }
                 });
 
                 saveParamsBtn.disabled = false;
@@ -2315,13 +2352,14 @@
     }
 
     
-        // 顶部品牌 3 连击便捷呼出管理员面板彩蛋
+        // 顶部品牌 3 连击便捷呼出管理员面板彩蛋（仅限指定管理员响应）
         let brandClickCount = 0;
         let brandClickTimer = null;
         const brandRow = document.querySelector('.header-brand-row');
         if (brandRow) {
             brandRow.style.cursor = 'pointer';
             brandRow.addEventListener('click', () => {
+                if (!AppState.isAdmin) return; // 严格限制：非指定管理员完全不响应
                 brandClickCount++;
                 if (brandClickTimer) clearTimeout(brandClickTimer);
                 if (brandClickCount >= 3) {
