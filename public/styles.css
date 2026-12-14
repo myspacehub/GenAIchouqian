@@ -1971,68 +1971,291 @@ body {
     color: #FFF;
 }
 
-/* 📱 手机端后台用户管理卡片化响应式布局：彻底杜绝3种操作拥挤！ */
-@media (max-width: 640px) {
-    .admin-table thead {
-        display: none !important;
-    }
-    .admin-table, .admin-table tbody, .admin-table tr, .admin-table td {
-        display: block !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-    }
-    .admin-table tr {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(245, 158, 11, 0.25);
-        border-radius: 14px;
-        padding: 14px;
-        margin-bottom: 14px;
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
-    }
-    .admin-table td {
-        padding: 6px 0;
-        border-bottom: none;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 13px;
-    }
-    .admin-table td:first-child {
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        padding-bottom: 10px;
-        margin-bottom: 10px;
-        font-size: 14.5px;
-        display: block;
-    }
-    .admin-table td:last-child {
-        margin-top: 12px;
-        padding-top: 10px;
-        border-top: 1px dashed rgba(255, 255, 255, 0.14);
-        display: grid !important;
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 8px !important;
-        width: 100% !important;
-    }
-    .admin-table td::before {
-        content: attr(data-label);
-        font-size: 12px;
-        color: #94A3B8;
-        font-weight: 600;
-    }
-    .admin-table td:last-child::before, .admin-table td:first-child::before {
-        display: none !important;
-    }
-    .admin-action-btn {
-        width: 100%;
-        min-height: 38px;
-        font-size: 12px;
-        font-weight: 700;
-        border-radius: 10px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        padding: 6px 4px;
-    }
+/* ==========================================================
+   📱 移动端与Mini App 缘主档案管理卡片化重构（告别错位表格）
+   ========================================================== */
+.admin-user-card-tr {
+    display: block !important;
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.admin-user-card-tr.selected {
+    border-color: rgba(245, 158, 11, 0.6);
+    background: rgba(245, 158, 11, 0.08);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+}
+
+/* 顶部：勾选框 + 用户昵称/ID + 身份角标 */
+.user-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    gap: 8px;
+}
+
+.user-card-select-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    min-width: 0;
+    flex: 1;
+}
+
+.user-card-select-label input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #F59E0B;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.user-card-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.user-card-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #F8FAFC;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-card-uid {
+    font-size: 10.5px;
+    color: #94A3B8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: monospace;
+}
+
+.user-role-badge {
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 700;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.user-role-badge.badge-admin {
+    background: rgba(236, 72, 153, 0.2);
+    color: #F472B6;
+    border: 1px solid rgba(236, 72, 153, 0.4);
+}
+
+.user-role-badge.badge-pro {
+    background: rgba(245, 158, 11, 0.2);
+    color: #FBBF24;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.user-role-badge.badge-user {
+    background: rgba(148, 163, 184, 0.15);
+    color: #CBD5E1;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+/* 卡片表单主体 */
+.user-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.user-card-field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.field-label {
+    font-size: 11px;
+    color: #94A3B8;
+    font-weight: 600;
+}
+
+.user-card-field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.user-card-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* 底部操作按钮栏：按比例 3:1 完美排列，绝不溢出 */
+.user-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    align-items: center;
+}
+
+.admin-save-user-btn {
+    flex: 3;
+    background: linear-gradient(135deg, #10B981, #059669);
+    border: 1px solid #34D399;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    transition: all 0.2s;
+    height: 34px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.admin-save-user-btn:active {
+    transform: scale(0.98);
+}
+
+.admin-del-user-btn {
+    flex: 1;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #FCA5A5;
+    font-weight: 700;
+    font-size: 11.5px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    height: 34px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.admin-del-user-btn:active {
+    background: rgba(239, 68, 68, 0.35);
+}
+
+/* 底部分页控制器 */
+.app-pagination-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+}
+
+.app-page-nav-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #F1F5F9;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.app-page-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.app-page-nav-info {
+    font-size: 11.5px;
+    color: #CBD5E1;
+    font-weight: 600;
+}
+
+/* 📱 八大签种 PRO 专属卡片 (防止文字折行挤压) */
+.fortune-toggle-tile {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+.fortune-toggle-tile.pro-active {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.45);
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);
+}
+
+.toggle-tile-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.toggle-tile-left .toggle-icon {
+    font-size: 14px;
+}
+
+.toggle-tile-left .toggle-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #F1F5F9;
+    white-space: nowrap;
+}
+
+.toggle-tile-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.toggle-tile-right input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #F59E0B;
+    cursor: pointer;
+    margin: 0;
+}
+
+.toggle-pro-status {
+    font-size: 11px;
+    color: #94A3B8;
+    font-weight: 600;
+}
+
+.fortune-toggle-tile.pro-active .toggle-pro-status {
+    color: #FBBF24;
+    font-weight: 800;
 }
 
 .admin-modal-header {
@@ -2602,18 +2825,6 @@ body {
 }
 
 @media (max-width: 640px) {
-    .admin-table td.admin-actions-cell {
-        display: block !important;
-        grid-template-columns: none !important;
-        margin-top: 10px;
-        padding-top: 10px;
-        border-top: 1px dashed rgba(255, 255, 255, 0.12);
-    }
-    .admin-save-user-btn {
-        width: 100%;
-        padding: 10px;
-        font-size: 13.5px;
-    }
     .admin-pkg-grid-2 {
         grid-template-columns: 1fr;
     }

@@ -1729,37 +1729,54 @@
                 const userRole = u.role || (isPro ? "pro" : "user");
                 const isChecked = AppState.adminUserSelectedIds.has(uid);
 
+                const displayName = u.username ? "@" + u.username : (u.nickname || uid);
+                const roleBadgeText = userRole === "admin" ? "⚡ 管理员" : (isPro || userRole === "pro" ? "⭐ PRO 尊享" : "居士");
+                const roleBadgeClass = userRole === "admin" ? "badge-admin" : ((isPro || userRole === "pro") ? "badge-pro" : "badge-user");
+
+                tr.className = `admin-user-card-tr ${isChecked ? 'selected' : ''}`;
                 tr.innerHTML = `
-                    <td style="text-align: center; width: 32px;">
-                        <input type="checkbox" class="app-user-row-chk" data-uid="${uid}" ${isChecked ? 'checked' : ''} style="width: 15px; height: 15px; accent-color: #F59E0B; cursor: pointer;" />
-                    </td>
-                    <td data-label="用户/ID">
-                        <strong>${u.username ? "@" + u.username : (u.nickname || uid)}</strong>
-                        <br><small style="color:#94a3b8;word-break:break-all;">${uid}</small>
-                    </td>
-                    <td data-label="等级权限">
-                        <select class="admin-input-control admin-user-role-select" data-uid="${uid}">
-                            <option value="user" ${userRole === "user" && !isPro ? "selected" : ""}>普通居士 (Free)</option>
-                            <option value="pro" ${isPro || userRole === "pro" ? "selected" : ""}>👑 PRO 尊享会员</option>
-                            <option value="admin" ${userRole === "admin" ? "selected" : ""}>⚡ 系统管理员 (Admin)</option>
-                        </select>
-                    </td>
-                    <td data-label="求签次数">
-                        <div class="admin-input-group">
-                            <input type="number" class="admin-input-control admin-user-times-input" data-uid="${uid}" value="${timesVal}" min="0" max="9999" />
-                            <span class="admin-input-unit">次</span>
+                    <div class="user-card-header">
+                        <label class="user-card-select-label">
+                            <input type="checkbox" class="app-user-row-chk" data-uid="${uid}" ${isChecked ? 'checked' : ''} />
+                            <div class="user-card-meta">
+                                <span class="user-card-name" title="${displayName}">${displayName}</span>
+                                <span class="user-card-uid">${uid}</span>
+                            </div>
+                        </label>
+                        <span class="user-role-badge ${roleBadgeClass}">${roleBadgeText}</span>
+                    </div>
+
+                    <div class="user-card-body">
+                        <div class="user-card-field-row">
+                            <label class="field-label">权限等级</label>
+                            <select class="admin-input-control admin-user-role-select" data-uid="${uid}">
+                                <option value="user" ${userRole === "user" && !isPro ? "selected" : ""}>普通居士 (Free)</option>
+                                <option value="pro" ${isPro || userRole === "pro" ? "selected" : ""}>👑 PRO 尊享会员</option>
+                                <option value="admin" ${userRole === "admin" ? "selected" : ""}>⚡ 系统管理员 (Admin)</option>
+                            </select>
                         </div>
-                    </td>
-                    <td data-label="功德积分">
-                        <div class="admin-input-group">
-                            <input type="number" class="admin-input-control admin-user-points-input" data-uid="${uid}" value="${pointsVal}" min="0" max="999999" />
-                            <span class="admin-input-unit">分</span>
+                        <div class="user-card-field-grid">
+                            <div class="user-card-col">
+                                <label class="field-label">求签次数</label>
+                                <div class="admin-input-group">
+                                    <input type="number" class="admin-input-control admin-user-times-input" data-uid="${uid}" value="${timesVal}" min="0" max="9999" />
+                                    <span class="admin-input-unit">次</span>
+                                </div>
+                            </div>
+                            <div class="user-card-col">
+                                <label class="field-label">功德积分</label>
+                                <div class="admin-input-group">
+                                    <input type="number" class="admin-input-control admin-user-points-input" data-uid="${uid}" value="${pointsVal}" min="0" max="999999" />
+                                    <span class="admin-input-unit">分</span>
+                                </div>
+                            </div>
                         </div>
-                    </td>
-                    <td data-label="操作" class="admin-actions-cell" style="white-space: nowrap;">
+                    </div>
+
+                    <div class="user-card-actions">
                         <button class="admin-save-user-btn" data-uid="${uid}">💾 保存</button>
-                        <button class="admin-del-user-btn" data-uid="${uid}" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #FCA5A5; border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; margin-left: 4px;">🗑️ 删除</button>
-                    </td>
+                        <button class="admin-del-user-btn" data-uid="${uid}">🗑️ 删除</button>
+                    </div>
                 `;
 
                 // 绑定单体保存
@@ -1822,8 +1839,13 @@
                 // 绑定复选框勾选
                 const chk = tr.querySelector(".app-user-row-chk");
                 chk.onchange = (e) => {
-                    if (e.target.checked) AppState.adminUserSelectedIds.add(uid);
-                    else AppState.adminUserSelectedIds.delete(uid);
+                    if (e.target.checked) {
+                        AppState.adminUserSelectedIds.add(uid);
+                        tr.classList.add('selected');
+                    } else {
+                        AppState.adminUserSelectedIds.delete(uid);
+                        tr.classList.remove('selected');
+                    }
                     UI.updateAdminUserSelectionUI();
                 };
 
@@ -1886,7 +1908,7 @@
                 adminIdsInput.value = Array.isArray(adminIds) ? adminIds.join(', ') : '';
             }
 
-            // 签种 PRO 开关（使用统一规范八大签种元数据，支持双向别名完全同步）
+            // 签种 PRO 开关（现代精致胶囊卡片设计，防挤压折行）
             const togglesWrap = document.getElementById('admin-fortune-types-toggles');
             if (togglesWrap) {
                 const settings = config.fortuneTypeSettings || {};
@@ -1906,18 +1928,35 @@
                         else if (typeof raw.proOnly === 'boolean') isPro = raw.proOnly;
                     }
                     return `
-                        <div class="toggle-card">
-                            <span class="toggle-name">
-                                <span>${item.icon}</span>
-                                <span>${item.name}</span>
-                            </span>
-                            <label class="toggle-label">
-                                <input type="checkbox" class="cfg-fortune-pro-chk" data-id="${item.id}" ${isPro ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: #F59E0B; cursor: pointer;" />
-                                <span style="font-size: 11px; color: #FBBF24; font-weight: 700;">PRO专属</span>
-                            </label>
-                        </div>
+                        <label class="fortune-toggle-tile ${isPro ? 'pro-active' : ''}" data-id="${item.id}">
+                            <div class="toggle-tile-left">
+                                <span class="toggle-icon">${item.icon}</span>
+                                <span class="toggle-title">${item.name}</span>
+                            </div>
+                            <div class="toggle-tile-right">
+                                <input type="checkbox" class="cfg-fortune-pro-chk" data-id="${item.id}" ${isPro ? 'checked' : ''} />
+                                <span class="toggle-pro-status">${isPro ? '⭐ PRO' : '免费'}</span>
+                            </div>
+                        </label>
                     `;
                 }).join('');
+
+                // 绑定点击联动高亮
+                togglesWrap.querySelectorAll('.fortune-toggle-tile').forEach(tile => {
+                    const chk = tile.querySelector('.cfg-fortune-pro-chk');
+                    const statusSpan = tile.querySelector('.toggle-pro-status');
+                    if (chk) {
+                        chk.addEventListener('change', () => {
+                            if (chk.checked) {
+                                tile.classList.add('pro-active');
+                                if (statusSpan) statusSpan.textContent = '⭐ PRO';
+                            } else {
+                                tile.classList.remove('pro-active');
+                                if (statusSpan) statusSpan.textContent = '免费';
+                            }
+                        });
+                    }
+                });
             }
 
             // Stars 套餐编辑器
