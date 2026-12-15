@@ -1518,8 +1518,31 @@ app.listen(PORT, '0.0.0.0', async () => {
     const botToken = process.env.TELEGRAM_BOT_TOKEN || initialConfig.adminConfig?.telegramBotToken || '';
     const bot = new TelegramBotManager({
         token: (botToken !== 'your_telegram_bot_token_here') ? botToken : '',
-        webAppUrl: process.env.WEBAPP_URL || initialConfig.siteConfig?.webAppUrl || ''
+        webAppUrl: process.env.WEBAPP_URL || initialConfig.siteConfig?.webAppUrl || '',
+        getConfig,
+        saveConfig,
+        getUsersData,
+        saveUsersData,
+        getOrCreateUser,
+        isUserAdmin,
+        generateInterpretation,
+        getStarsOrders,
+        saveStarsOrders,
+        db
     });
     global.botInstance = bot;
     bot.startPolling();
 });
+
+module.exports = {
+    app,
+    getConfig,
+    saveConfig,
+    getUsersData,
+    saveUsersData,
+    getOrCreateUser,
+    isUserAdmin,
+    generateInterpretation,
+    getStarsOrders,
+    saveStarsOrders
+};
