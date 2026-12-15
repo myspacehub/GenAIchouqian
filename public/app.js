@@ -1072,7 +1072,7 @@
             }
 
             const poemHtml = poemLines.map(line => `<div class="scroll-poem-line">${line}</div>`).join('');
-            const deityName = AppState.currentFortuneType?.name || '神明指引';
+            const deityName = AppState.currentFortuneTypeName || AppState.currentFortuneType?.name || (typeof AppState.currentFortuneType === 'string' ? AppState.currentFortuneType : null) || fortune.type || '神明指引';
             const yearStr = '岁次丙午 · 天赐吉兆';
 
             const rawTitle = (fortune.title || '灵签').trim();
@@ -1217,7 +1217,8 @@
 
                 const dataUrl = canvas.toDataURL('image/png');
                 const titleStr = fortune.title || '灵签';
-                const shareText = `🎋【AI好签 2.0 · 古法灵签】\n我在【${AppState.currentFortuneType?.name || '神明殿堂'}】求得：【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
+                const shareDeity = AppState.currentFortuneTypeName || AppState.currentFortuneType?.name || fortune.type || '神明殿堂';
+                const shareText = `🎋【AI好签 2.0 · 古法灵签】\n我在【${shareDeity}】求得：【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
 
                 this.showShareModal(dataUrl, shareText, titleStr);
 

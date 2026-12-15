@@ -2552,16 +2552,15 @@ body {
     overflow: visible;
 }
 .scroll-fortune-plaque-row {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
+    display: inline-block;
+    text-align: center;
     background: #FFFDF9;
     border: 1.5px solid #854D0E;
     padding: 6px 14px;
     border-radius: 6px;
     box-shadow: 0 2px 6px rgba(133, 77, 14, 0.12);
     max-width: 100%;
+    vertical-align: middle;
 }
 .scroll-fortune-title-large {
     font-weight: 900;
@@ -2569,9 +2568,10 @@ body {
     letter-spacing: 1.5px;
     white-space: nowrap;
     line-height: 1.2;
-    -webkit-text-fill-color: #0A0502;
     text-shadow: none;
     opacity: 1 !important;
+    display: inline-block;
+    vertical-align: middle;
 }
 .scroll-fortune-badge-red {
     background: #B91C1C !important;
@@ -2584,8 +2584,10 @@ body {
     box-shadow: 0 2px 4px rgba(185, 28, 28, 0.4);
     border: 1px solid #7F1D1D;
     white-space: nowrap;
-    flex-shrink: 0;
     opacity: 1 !important;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 8px;
 }
 
 /* 核心签诗古典书法大字排版（朱丝栏对仗规范，绝不掐断单句掉行） */
