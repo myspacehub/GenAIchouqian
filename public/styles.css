@@ -575,7 +575,7 @@ body {
     font-weight: 600;
     font-size: 13.5px;
     border: 1px solid rgba(245, 158, 11, 0.35);
-    margin-bottom: 22px;
+    margin-bottom: 28px;
 }
 
 /* ==========================================================
@@ -585,7 +585,7 @@ body {
     position: relative;
     width: 220px;
     height: 330px;
-    margin: 12px auto 18px;
+    margin: 16px auto 20px;
     display: flex;
     justify-content: center;
     align-items: flex-end;
@@ -614,7 +614,7 @@ body {
 /* 跃升破空展示神签（通用神圣道家灵签，不包含任何特定签种内容） */
 .destiny-stick {
     position: absolute;
-    bottom: 72px;
+    bottom: 48px;
     left: 50%;
     transform: translateX(-50%) translateY(0);
     width: 66px;
@@ -649,13 +649,13 @@ body {
 
 @keyframes stickEmerge {
     0% { transform: translateX(-50%) translateY(70px) scale(0.6); opacity: 0; }
-    60% { transform: translateX(-50%) translateY(-15px) scale(1.06); opacity: 1; }
+    60% { transform: translateX(-50%) translateY(-10px) scale(1.04); opacity: 1; }
     100% { transform: translateX(-50%) translateY(0px) scale(1.02); opacity: 1; }
 }
 
 @keyframes stickLevitate {
     0%, 100% { transform: translateX(-50%) translateY(0px); }
-    50% { transform: translateX(-50%) translateY(-10px); }
+    50% { transform: translateX(-50%) translateY(-8px); }
 }
 
 .destiny-stick-head {
@@ -1233,6 +1233,16 @@ body {
 .level-upper { background: #DC2626; box-shadow: 0 0 14px rgba(220, 38, 38, 0.5); }
 .level-mid { background: #D97706; box-shadow: 0 0 14px rgba(217, 119, 6, 0.5); }
 .level-lower { background: #4B5563; }
+
+.fortune-title-inline {
+    font-size: 18px;
+    font-weight: 800;
+    color: #FFFDF5 !important;
+    margin-left: 10px;
+    vertical-align: middle;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
 
 .fortune-title {
     font-size: 24px;
@@ -2768,6 +2778,7 @@ body {
 .scroll-fortune-title-large {
     font-weight: 900;
     color: #0A0502 !important;
+    -webkit-text-fill-color: #0A0502 !important;
     letter-spacing: 1.2px;
     white-space: nowrap;
     word-break: keep-all;

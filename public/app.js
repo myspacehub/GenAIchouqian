@@ -1097,7 +1097,13 @@
                 poemLines = [rawPoem];
             }
 
-            const poemHtml = poemLines.map(line => `<div class="scroll-poem-line">${line}</div>`).join('');
+            const poemHtml = poemLines.map(line => {
+                let fSize = '15.5px';
+                if (line.length >= 14) fSize = '12.5px';
+                else if (line.length >= 11) fSize = '13.5px';
+                else if (line.length >= 9) fSize = '14.5px';
+                return `<div class="scroll-poem-line" style="font-size: ${fSize};">${line}</div>`;
+            }).join('');
             const deityName = AppState.currentFortuneTypeName || AppState.currentFortuneType?.name || (typeof AppState.currentFortuneType === 'string' ? AppState.currentFortuneType : null) || fortune.type || '神明指引';
             const yearStr = '岁次丙午 · 天赐吉兆';
 
