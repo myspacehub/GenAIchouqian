@@ -1353,7 +1353,7 @@ body {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    z-index: 9999;
+    z-index: 10002;
     backdrop-filter: blur(12px);
     transition: background 0.6s ease;
 }
@@ -1362,46 +1362,60 @@ body {
     display: flex;
 }
 
-/* 🌌 宇宙玄幻解签光影盛景 */
+#fx-cosmic-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 10001 !important;
+    background: #030214 !important;
+}
+
+/* 🌌 宇宙银河星光梦幻解签盛景 */
 .loading-overlay.cosmic-mode {
-    background: radial-gradient(circle at 50% 48%, rgba(67, 24, 134, 0.35) 0%, rgba(15, 12, 41, 0.68) 55%, rgba(2, 2, 8, 0.85) 100%) !important;
-    backdrop-filter: blur(4px) saturate(180%);
-    -webkit-backdrop-filter: blur(4px) saturate(180%);
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 10002 !important;
+    pointer-events: all;
 }
 
 .loading-overlay.cosmic-mode::before {
     content: '';
     position: absolute;
-    width: 320px;
-    height: 320px;
+    width: 360px;
+    height: 360px;
     border-radius: 50%;
-    background: conic-gradient(from 0deg, transparent 0deg, rgba(245, 158, 11, 0.28) 90deg, transparent 180deg, rgba(168, 85, 247, 0.32) 270deg, transparent 360deg);
-    animation: cosmicAuraSpin 6s linear infinite;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, rgba(245, 158, 11, 0.18) 45%, transparent 72%);
+    animation: cosmicAuraSpin 8s linear infinite;
     pointer-events: none;
-    filter: blur(8px);
+    filter: blur(14px);
 }
 
 .loading-overlay.cosmic-mode::after {
     content: '';
     position: absolute;
-    width: 250px;
-    height: 250px;
+    width: 280px;
+    height: 280px;
     border-radius: 50%;
-    border: 1.5px dashed rgba(253, 230, 138, 0.45);
-    box-shadow: 0 0 35px rgba(245, 158, 11, 0.3), inset 0 0 35px rgba(139, 92, 246, 0.3);
-    animation: cosmicRingCounterSpin 12s linear infinite;
+    border: 1.5px dashed rgba(253, 230, 138, 0.65);
+    box-shadow: 0 0 45px rgba(245, 158, 11, 0.45), inset 0 0 45px rgba(139, 92, 246, 0.4);
+    animation: cosmicRingCounterSpin 14s linear infinite;
     pointer-events: none;
 }
 
 @keyframes cosmicAuraSpin {
-    from { transform: rotate(0deg) scale(0.95); opacity: 0.7; }
-    50% { transform: rotate(180deg) scale(1.15); opacity: 1; }
-    to { transform: rotate(360deg) scale(0.95); opacity: 0.7; }
+    from { transform: rotate(0deg) scale(0.92); opacity: 0.75; }
+    50% { transform: rotate(180deg) scale(1.18); opacity: 1; }
+    to { transform: rotate(360deg) scale(0.92); opacity: 0.75; }
 }
 
 @keyframes cosmicRingCounterSpin {
-    from { transform: rotate(360deg); }
-    to { transform: rotate(0deg); }
+    from { transform: rotate(360deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.05); }
+    to { transform: rotate(0deg) scale(1); }
 }
 
 .spinner {
@@ -1412,10 +1426,18 @@ body {
     z-index: 2;
 }
 
-.loading-overlay.cosmic-mode .spinner {
-    font-size: 58px;
-    filter: drop-shadow(0 0 25px rgba(245, 158, 11, 0.85)) drop-shadow(0 0 50px rgba(168, 85, 247, 0.75));
-    animation: cosmicTaijiSpin 1.8s infinite linear, cosmicBreath 2.4s infinite ease-in-out;
+.cosmic-taiji-spinner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 10004 !important;
+}
+
+.loading-overlay.cosmic-mode .cosmic-taiji-spinner .taiji-svg {
+    filter: drop-shadow(0 0 25px rgba(254, 240, 138, 0.95)) drop-shadow(0 0 55px rgba(168, 85, 247, 0.85)) drop-shadow(0 0 85px rgba(56, 189, 248, 0.8));
+    animation: cosmicTaijiSpin 3s infinite linear, cosmicBreath 2.8s infinite ease-in-out;
 }
 
 @keyframes cosmicTaijiSpin {
@@ -1424,8 +1446,8 @@ body {
 }
 
 @keyframes cosmicBreath {
-    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 20px rgba(245, 158, 11, 0.7)) drop-shadow(0 0 40px rgba(147, 51, 234, 0.6)); }
-    50% { transform: scale(1.18); filter: drop-shadow(0 0 35px rgba(254, 240, 138, 0.95)) drop-shadow(0 0 65px rgba(236, 72, 153, 0.85)); }
+    0%, 100% { transform: scale(0.96); filter: drop-shadow(0 0 22px rgba(245, 158, 11, 0.8)) drop-shadow(0 0 45px rgba(147, 51, 234, 0.7)); }
+    50% { transform: scale(1.18); filter: drop-shadow(0 0 40px rgba(254, 240, 138, 1)) drop-shadow(0 0 75px rgba(236, 72, 153, 0.9)) drop-shadow(0 0 90px rgba(56, 189, 248, 0.85)); }
 }
 
 .loading-overlay p {
@@ -1439,20 +1461,24 @@ body {
     color: #FFFBEB;
     font-size: 15.5px;
     font-weight: 800;
-    letter-spacing: 1.5px;
-    text-shadow: 0 0 16px rgba(254, 240, 138, 0.8), 0 0 30px rgba(168, 85, 247, 0.9);
-    padding: 10px 22px;
-    background: rgba(15, 12, 35, 0.65);
-    border: 1px solid rgba(245, 158, 11, 0.55);
-    border-radius: 25px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(245, 158, 11, 0.2);
-    margin-top: 14px;
-    animation: cosmicTextGaze 2.2s infinite ease-in-out;
+    letter-spacing: 2px;
+    text-shadow: 0 0 16px rgba(254, 240, 138, 0.9), 0 0 32px rgba(168, 85, 247, 0.95);
+    padding: 12px 26px;
+    background: rgba(10, 8, 28, 0.85);
+    border: 1.5px solid rgba(251, 191, 36, 0.7);
+    border-radius: 30px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), 0 0 25px rgba(245, 158, 11, 0.45), inset 0 0 20px rgba(168, 85, 247, 0.35);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    margin-top: 18px;
+    position: relative;
+    z-index: 10004 !important;
+    animation: cosmicTextGaze 2.4s infinite ease-in-out;
 }
 
 @keyframes cosmicTextGaze {
-    0%, 100% { opacity: 0.92; border-color: rgba(245, 158, 11, 0.4); }
-    50% { opacity: 1; border-color: rgba(254, 240, 138, 0.9); box-shadow: 0 4px 25px rgba(245, 158, 11, 0.4), inset 0 0 20px rgba(168, 85, 247, 0.35); }
+    0%, 100% { opacity: 0.92; border-color: rgba(245, 158, 11, 0.5); transform: translateY(0); }
+    50% { opacity: 1; border-color: rgba(254, 240, 138, 0.95); box-shadow: 0 8px 35px rgba(245, 158, 11, 0.55), inset 0 0 25px rgba(168, 85, 247, 0.5); transform: translateY(-2px); }
 }
 
 .app-footer {

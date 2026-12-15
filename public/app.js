@@ -1001,11 +1001,11 @@
             const overlay = document.getElementById('loading-overlay');
             if (overlay) overlay.classList.add('cosmic-mode');
 
-            // 5秒庄严天机推演动态文案
+            // 5秒浩瀚宇宙银河天机推演动态文案
             const loadingSteps = [
-                '☯️ 诚心感应，正在沟通天地灵气与八卦星位...',
-                '📜 易经六十四卦参赞天机，演算吉凶祸福...',
-                '✨ 圣意批解凝聚成卷，仙机断语即刻现世...'
+                '✦ 叩问浩瀚星河，引动周天二十八宿星盘...',
+                '✦ 银河回转，易道六十四卦玄机演化天命...',
+                '✦ 诸神感应，大千星斗批解仙机神谕现世...'
             ];
             this.showLoading(loadingSteps[0]);
             let stepIdx = 0;
@@ -1991,7 +1991,7 @@
                 if (el && val !== undefined) el.value = val;
             };
 
-            setVal('cfg-brand-title', s.brandTitle);
+            setVal('cfg-brand-title', (s.brandTitle || 'AI灵签').replace(/AI好签/g, 'AI灵签'));
             setVal('cfg-subtitle', s.subtitle);
             setVal('cfg-btn-draw', t.drawBtn);
             setVal('cfg-btn-bwei', t.bweiBtn);
@@ -2180,11 +2180,10 @@
             const s = config.siteConfig || {};
             const t = config.uiTexts || {};
 
-            // 1. 品牌主副标题同步
-            if (s.brandTitle) {
-                document.querySelectorAll('.brand-title').forEach(el => el.textContent = s.brandTitle);
-                document.title = s.brandTitle;
-            }
+            // 1. 品牌主副标题同步（强制保障 AI灵签 纯正品牌名）
+            const brandTitle = (s.brandTitle || 'AI灵签').replace(/AI好签/g, 'AI灵签');
+            document.querySelectorAll('.brand-title').forEach(el => el.textContent = brandTitle);
+            document.title = brandTitle;
             if (s.subtitle) {
                 document.querySelectorAll('.brand-subtitle').forEach(el => el.textContent = s.subtitle);
             }

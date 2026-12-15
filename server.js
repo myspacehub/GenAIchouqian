@@ -152,11 +152,19 @@ function getConfig() {
         const envIds = process.env.TELEGRAM_ADMIN_IDS.split(',').map(s => s.trim()).filter(Boolean);
         cfg.adminConfig.adminTelegramIds = Array.from(new Set([...(cfg.adminConfig.adminTelegramIds || []), ...envIds]));
     }
+    if (cfg.siteConfig) {
+        if (!cfg.siteConfig.brandTitle || cfg.siteConfig.brandTitle.includes('AI好签')) {
+            cfg.siteConfig.brandTitle = (cfg.siteConfig.brandTitle || 'AI灵签').replace(/AI好签/g, 'AI灵签');
+        }
+    }
     cfg.fortuneTypeSettings = normalizeFortuneSettings(cfg.fortuneTypeSettings);
     return cfg;
 }
 
 function saveConfig(cfg) {
+    if (cfg && cfg.siteConfig && cfg.siteConfig.brandTitle) {
+        cfg.siteConfig.brandTitle = cfg.siteConfig.brandTitle.replace(/AI好签/g, 'AI灵签');
+    }
     cachedConfig = cfg;
     db.saveConfigToDb(cfg);
     return true;
@@ -440,9 +448,11 @@ function normalizeFortuneSettings(existing = {}, incoming = null) {
 // 获取公开前端配置（文案、按钮、Stars套餐、签种PRO设置）
 app.get('/api/config', (req, res) => {
     const config = getConfig();
+    const siteConfig = Object.assign({}, config.siteConfig || {});
+    siteConfig.brandTitle = (siteConfig.brandTitle || 'AI灵签').replace(/AI好签/g, 'AI灵签');
     res.json({
         success: true,
-        siteConfig: config.siteConfig,
+        siteConfig: siteConfig,
         uiTexts: config.uiTexts,
         starsPackages: config.starsPackages,
         fortuneTypeSettings: config.fortuneTypeSettings

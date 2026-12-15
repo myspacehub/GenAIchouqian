@@ -363,18 +363,52 @@
             </section>
         </main>
 
-        <!-- 全局加载遮罩 -->
-        <div id="loading-overlay" class="loading-overlay">
-            <div class="spinner">☯️</div>
-            <p id="loading-text">玄机运转，神意通达...</p>
-        </div>
-
         <footer class="app-footer">
             <p id="app-footer-text">☯️ 易道在心，福自我求 · 签诗旨在启迪慧思，顺应天时，行善必有余庆</p>
             <div style="text-align: center; margin-top: 6px;">
                 <button id="admin-login-trigger" class="admin-footer-trigger" style="display: none !important;" title="管理员通道">🔒 管理通道</button>
             </div>
         </footer>
+    </div>
+
+    <!-- 全局加载遮罩（宇宙银河仙境解签，直接挂载于 body 下摆脱局部层叠上下文） -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner cosmic-taiji-spinner">
+            <svg viewBox="0 0 100 100" class="taiji-svg" width="80" height="80">
+                <defs>
+                    <radialGradient id="taijiGold" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#FFFBEB"/>
+                        <stop offset="45%" stop-color="#FDE68A"/>
+                        <stop offset="100%" stop-color="#F59E0B"/>
+                    </radialGradient>
+                    <radialGradient id="taijiDark" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#3B0764"/>
+                        <stop offset="100%" stop-color="#090514"/>
+                    </radialGradient>
+                    <filter id="taijiGlow" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                        <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                    </filter>
+                </defs>
+                <!-- 外层乾坤八卦八极星轨 -->
+                <circle cx="50" cy="50" r="48" fill="none" stroke="url(#taijiGold)" stroke-width="2" stroke-dasharray="6, 3" opacity="0.95"/>
+                <circle cx="50" cy="50" r="43" fill="none" stroke="#FDE68A" stroke-width="1" opacity="0.6"/>
+                <!-- 太极双仪主体 -->
+                <g filter="url(#taijiGlow)">
+                    <!-- 阳鱼（金色流光） -->
+                    <path d="M 50,8 A 42,42 0 0,1 50,92 A 21,21 0 0,1 50,50 A 21,21 0 0,0 50,8 Z" fill="url(#taijiGold)"/>
+                    <!-- 阴鱼（玄紫虚空） -->
+                    <path d="M 50,8 A 42,42 0 0,0 50,92 A 21,21 0 0,0 50,50 A 21,21 0 0,1 50,8 Z" fill="url(#taijiDark)"/>
+                    <!-- 阳中有阴 -->
+                    <circle cx="50" cy="29" r="6" fill="url(#taijiDark)"/>
+                    <circle cx="50" cy="29" r="2.2" fill="#FDE68A"/>
+                    <!-- 阴中有阳 -->
+                    <circle cx="50" cy="71" r="6" fill="url(#taijiGold)"/>
+                    <circle cx="50" cy="71" r="2.2" fill="#3B0764"/>
+                </g>
+            </svg>
+        </div>
+        <p id="loading-text">玄机运转，神意通达...</p>
     </div>
 
     <!-- ⚙️ 管理员快捷悬浮球（仅对指定管理员展示） -->

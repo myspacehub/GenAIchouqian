@@ -129,6 +129,17 @@ async function initDatabase(customUrl = null) {
                     );
                     console.log('[DB] 初始配置已成功同步迁移至外部数据库');
                 }
+            } else {
+                // 历史遗留品牌名自动无损迁移：将数据库中所有「AI好签」平滑变更为「AI灵签」
+                try {
+                    await client.query(`
+                        UPDATE app_config 
+                        SET data = regexp_replace(data::text, 'AI好签', 'AI灵签', 'g')::jsonb, updated_at = NOW() 
+                        WHERE key = 'site_config' AND data::text LIKE '%AI好签%'
+                    `);
+                } catch (e) {
+                    // ignore if migration not needed
+                }
             }
 
             const usersCheck = await client.query(`SELECT id FROM app_users LIMIT 1`);
@@ -184,13 +195,25 @@ async function loadConfigFromDb() {
         try {
             const res = await pool.query(`SELECT data FROM app_config WHERE key = 'site_config' LIMIT 1`);
             if (res.rows.length > 0 && res.rows[0].data) {
-                return res.rows[0].data;
+                let data = res.rows[0].data;
+                if (JSON.stringify(data).includes('AI好签')) {
+                    const fixedJson = JSON.stringify(data).replace(/AI好签/g, 'AI灵签');
+                    data = JSON.parse(fixedJson);
+                    saveConfigToDb(data);
+                }
+                return data;
             }
         } catch (e) {
             console.warn('[DB] 从数据库读取配置失败，回退到本地缓存:', e.message);
         }
     }
-    return safeReadJson(CONFIG_FILE, null);
+    const local = safeReadJson(CONFIG_FILE, null);
+    if (local && JSON.stringify(local).includes('AI好签')) {
+        const fixed = JSON.parse(JSON.stringify(local).replace(/AI好签/g, 'AI灵签'));
+        safeWriteJson(CONFIG_FILE, fixed);
+        return fixed;
+    }
+    return local;
 }
 
 async function saveConfigToDb(config) {
