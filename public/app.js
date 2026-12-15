@@ -2345,6 +2345,9 @@
 
                 modal.classList.remove('hidden');
                 modal.style.display = 'flex';
+                // 彻底隐藏主界面悬浮球，防止穿透
+                const floatBtn = document.getElementById('admin-float-btn');
+                if (floatBtn) floatBtn.style.setProperty('display', 'none', 'important');
                 setTimeout(() => {
                     inputEl.focus();
                     inputEl.select();
@@ -2353,6 +2356,9 @@
                 const cleanup = () => {
                     modal.classList.add('hidden');
                     modal.style.display = 'none';
+                    if (floatBtn && AppState.isAdmin && document.getElementById('admin-modal')?.classList.contains('hidden')) {
+                        floatBtn.style.display = 'block';
+                    }
                     cancelBtn.onclick = null;
                     okBtn.onclick = null;
                     inputEl.onkeydown = null;
