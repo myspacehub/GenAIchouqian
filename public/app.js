@@ -1043,12 +1043,45 @@
             this.showScreen('selection-screen');
         },
 
-        // 📜 需求1&2重构：生成中国古代书法宣纸画卷 DOM
+        // 📜 需求1&2重构：生成中国古代书法宣纸画卷 DOM (黄金律诗排版与防折行加固)
         buildAncientScrollDOM(fortune) {
-            const poemLines = (fortune.poem || '').split('\n').filter(l => l.trim());
+            // 智能对诗文进行严格断句，支持换行、中文逗号句号分行，杜绝单句被掐断掉行
+            const rawPoem = (fortune.poem || '').trim();
+            let poemLines = [];
+            if (rawPoem.includes('\n')) {
+                rawPoem.split('\n').forEach(segment => {
+                    const seg = segment.trim();
+                    if (!seg) return;
+                    // 若单行仍然过长（如超过14个字），再按逗号句号细拆，保证每行七言或五言
+                    if (seg.length > 14 && (seg.includes('，') || seg.includes('。'))) {
+                        seg.split(/(?<=[，。！？])/).forEach(sub => {
+                            if (sub.trim()) poemLines.push(sub.trim());
+                        });
+                    } else {
+                        poemLines.push(seg);
+                    }
+                });
+            } else if (rawPoem.includes('，') || rawPoem.includes('。')) {
+                // 单行长诗拆为规范的七言/五言对仗句子
+                rawPoem.split(/(?<=[，。！？])/).forEach(sub => {
+                    if (sub.trim()) poemLines.push(sub.trim());
+                });
+            } else {
+                poemLines = [rawPoem];
+            }
+
             const poemHtml = poemLines.map(line => `<div class="scroll-poem-line">${line}</div>`).join('');
             const deityName = AppState.currentFortuneType?.name || '神明指引';
             const yearStr = '岁次丙午 · 天赐吉兆';
+
+            const rawTitle = (fortune.title || '灵签').trim();
+            // 自适应标题字号计算，避免长字数拆字掉行
+            let titleFontSize = '20px';
+            if (rawTitle.length > 10) {
+                titleFontSize = '16px';
+            } else if (rawTitle.length > 7) {
+                titleFontSize = '17.5px';
+            }
 
             const scrollEl = document.createElement('div');
             scrollEl.className = 'ancient-scroll-container';
@@ -1075,53 +1108,56 @@
                             <div class="vermilion-seal">道法自然</div>
                         </div>
 
-                        <!-- 灵签殿堂与签号签级 -->
+                        <!-- 灵签殿堂与签号签级（牌匾横额防折行一体化对齐） -->
                         <div class="scroll-fortune-heading">
                             <div class="scroll-fortune-deity">✦ ${deityName} ✦</div>
-                            <div class="scroll-fortune-rank-row">
-                                <span class="scroll-fortune-title-large">【${fortune.title || '灵签'}】</span>
+                            <div class="scroll-fortune-plaque-row">
+                                <span class="scroll-fortune-title-large" style="font-size: ${titleFontSize};">【${rawTitle}】</span>
                                 <span class="scroll-fortune-badge-red">${fortune.level || '吉'}</span>
                             </div>
                         </div>
 
-                        <!-- 核心诗文古法排版 -->
+                        <!-- 核心诗文古法排版：朱丝栏古典信笺对仗规范 -->
                         <div class="scroll-poem-card">
-                            ${poemHtml}
+                            <div class="scroll-poem-grid-inner">
+                                ${poemHtml}
+                            </div>
                         </div>
 
-                        <!-- 诗曰 -->
-                        ${fortune.shiYue ? `
-                        <div class="scroll-section-box">
-                            <div class="scroll-section-label">📜 诗曰</div>
-                            <div class="scroll-section-content">${fortune.shiYue}</div>
-                        </div>` : ''}
-
-                        <!-- 仙机断语 -->
-                        ${fortune.xianJi ? `
-                        <div class="scroll-section-box">
-                            <div class="scroll-section-label">✨ 仙机</div>
-                            <div class="scroll-section-content">${fortune.xianJi}</div>
+                        <!-- 诗曰与仙机（并列典雅小品） -->
+                        ${(fortune.shiYue || fortune.xianJi) ? `
+                        <div class="scroll-dual-section-grid">
+                            ${fortune.shiYue ? `
+                            <div class="scroll-compact-box">
+                                <div class="scroll-section-label"><span class="vermilion-bullet">📜</span> 诗曰</div>
+                                <div class="scroll-section-content">${fortune.shiYue}</div>
+                            </div>` : ''}
+                            ${fortune.xianJi ? `
+                            <div class="scroll-compact-box">
+                                <div class="scroll-section-label"><span class="vermilion-bullet">✨</span> 仙机</div>
+                                <div class="scroll-section-content">${fortune.xianJi}</div>
+                            </div>` : ''}
                         </div>` : ''}
 
                         <!-- 古典典故 -->
                         ${fortune.dianGu ? `
                         <div class="scroll-section-box">
-                            <div class="scroll-section-label">📖 典故</div>
+                            <div class="scroll-section-label"><span class="vermilion-bullet">📖</span> 典故</div>
                             <div class="scroll-section-content">${fortune.dianGu}</div>
                         </div>` : ''}
 
                         <!-- 大师批注与解签 -->
                         ${fortune.interpretation ? `
-                        <div class="scroll-section-box">
-                            <div class="scroll-section-label">✦ 圣意批解</div>
-                            <div class="scroll-section-content" style="font-size: 11.5px; line-height: 1.55;">${fortune.interpretation.replace(/\n/g, '<br/>')}</div>
+                        <div class="scroll-section-box highlight-box">
+                            <div class="scroll-section-label"><span class="vermilion-bullet">✦</span> 圣意批解</div>
+                            <div class="scroll-section-content interpretation-text">${fortune.interpretation.replace(/\n/g, '<br/>')} ✦</div>
                         </div>` : ''}
 
                         <!-- 底部落款题跋与私印 -->
                         <div class="scroll-footer-colophon">
                             <div class="colophon-meta">
                                 <div>${yearStr}</div>
-                                <div style="font-size: 10px; color: #78350F; margin-top: 2px;">心存至诚 · 万事吉昌</div>
+                                <div style="font-size: 10.5px; color: #78350F; margin-top: 3px; letter-spacing: 1px;">心存至诚 · 万事吉昌</div>
                             </div>
                             <div class="colophon-seals">
                                 <div class="square-seal-red">
