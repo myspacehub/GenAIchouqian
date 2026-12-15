@@ -112,19 +112,21 @@
                         <!-- 跃升出筒的神签（摇出后悬浮金光展示：通用神圣道家灵符法签，绝不剧透具体签文） -->
                         <div class="destiny-stick hidden" id="destiny-stick">
                             <div class="destiny-stick-body">
-                                <div class="destiny-stick-head">天賜靈簽</div>
+                                <div class="destiny-stick-head">天賜靈籤</div>
                                 <div class="destiny-stick-seal-top">☯</div>
-                                <div class="destiny-stick-title">感應天地</div>
+                                <div class="destiny-stick-title" id="destiny-stick-title">
+                                    <span>感</span>
+                                    <span>應</span>
+                                    <span>天</span>
+                                    <span>地</span>
+                                </div>
                                 <div class="destiny-stick-pattern">✦ 誠求必應 ✦</div>
-                                <div class="destiny-stick-num">道法自然 · 待擲筊印證</div>
+                                <div class="destiny-stick-footer" id="destiny-stick-num">
+                                    <div class="destiny-stick-mantra">道法自然</div>
+                                    <div class="destiny-stick-hint">待擲筊印證</div>
+                                </div>
                             </div>
                             <div class="destiny-stick-glow"></div>
-                        </div>
-
-                        <!-- 出签展示引导与倒计时 -->
-                        <div class="stick-countdown-banner hidden" id="stick-countdown-banner">
-                            <div class="countdown-text">✨ 靈簽已感應降臨，即將請示聖筊（<span id="countdown-sec">5</span>s）</div>
-                            <button class="btn-skip-countdown" id="btn-skip-countdown">立即擲筊求印證 ➔</button>
                         </div>
 
                         <!-- 实体 3D 签筒 -->
@@ -161,6 +163,12 @@
                                 <div class="barrel-base"></div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- 出签展示引导与倒计时（独立排列，杜绝遮挡签筒与输入框） -->
+                    <div class="stick-countdown-banner hidden" id="stick-countdown-banner">
+                        <div class="countdown-text">✨ 靈籤已感應降臨，即將請示聖筊（<span id="countdown-sec">5</span>s）</div>
+                        <button class="btn-skip-countdown" id="btn-skip-countdown">立即擲筊求印證 ➔</button>
                     </div>
 
                     <!-- 求问事项输入框 -->

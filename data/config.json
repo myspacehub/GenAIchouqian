@@ -1,7 +1,11 @@
 {
   "adminConfig": {
     "adminPassword": "admin888",
-    "adminTelegramIds": []
+    "adminTelegramIds": [
+      "888",
+      "777777",
+      "test_user_888"
+    ]
   },
   "siteConfig": {
     "brandTitle": "AI好签",

@@ -714,6 +714,7 @@
             const titleEl = document.getElementById('pro-modal-title');
             const msgEl = document.getElementById('pro-modal-msg');
             const pointsBtn = document.getElementById('use-points-draw-btn');
+            const starsBtn = document.getElementById('open-stars-from-pro-btn');
 
             const pointsCost = (AppState.config?.siteConfig?.pointsPerDraw) || 10;
             if (titleEl) titleEl.textContent = `🔒【${type.name}】PRO 专属灵签`;

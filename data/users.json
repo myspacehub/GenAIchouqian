@@ -1,10 +1,11 @@
 {
   "users": {
     "user_ujmirz0g": {
-      "times": 3,
+      "times": 0,
       "createdAt": "2026-12-13T09:21:32.322Z",
-      "lastDrawAt": "2026-12-13T15:26:52.765Z",
-      "lastResetDate": "2026-12-14"
+      "lastDrawAt": "2026-12-15T09:42:30.907Z",
+      "lastResetDate": "2026-12-15",
+      "totalDraws": 8
     },
     "user_mblwgsa7": {
       "times": 3,
