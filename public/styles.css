@@ -1,5 +1,5 @@
 /* ==========================================================
-   🔮 AI好签 2.0 - 八卦星轨圆环围绕 · 酷炫悬浮微光系统
+   🔮 AI灵签 2.0 - 八卦星轨圆环围绕 · 酷炫悬浮微光系统
    ========================================================== */
 
 :root {
@@ -89,7 +89,7 @@ body {
 }
 
 /* ==========================================================
-   Header 品牌区 (AI好签 2.0)
+   Header 品牌区 (AI灵签 2.0)
    ========================================================== */
 .app-header {
     text-align: center;
@@ -575,7 +575,7 @@ body {
     font-weight: 600;
     font-size: 13.5px;
     border: 1px solid rgba(245, 158, 11, 0.35);
-    margin-bottom: 12px;
+    margin-bottom: 22px;
 }
 
 /* ==========================================================
@@ -614,7 +614,7 @@ body {
 /* 跃升破空展示神签（通用神圣道家灵签，不包含任何特定签种内容） */
 .destiny-stick {
     position: absolute;
-    bottom: 120px;
+    bottom: 72px;
     left: 50%;
     transform: translateX(-50%) translateY(0);
     width: 66px;
@@ -648,14 +648,14 @@ body {
 }
 
 @keyframes stickEmerge {
-    0% { transform: translateX(-50%) translateY(80px) scale(0.6); opacity: 0; }
-    60% { transform: translateX(-50%) translateY(-20px) scale(1.08); opacity: 1; }
-    100% { transform: translateX(-50%) translateY(-10px) scale(1.02); opacity: 1; }
+    0% { transform: translateX(-50%) translateY(70px) scale(0.6); opacity: 0; }
+    60% { transform: translateX(-50%) translateY(-15px) scale(1.06); opacity: 1; }
+    100% { transform: translateX(-50%) translateY(0px) scale(1.02); opacity: 1; }
 }
 
 @keyframes stickLevitate {
-    0%, 100% { transform: translateX(-50%) translateY(-8px); }
-    50% { transform: translateX(-50%) translateY(-18px); }
+    0%, 100% { transform: translateX(-50%) translateY(0px); }
+    50% { transform: translateX(-50%) translateY(-10px); }
 }
 
 .destiny-stick-head {
@@ -681,14 +681,15 @@ body {
 }
 
 .destiny-stick-title {
+    writing-mode: horizontal-tb;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    font-size: 14.5px;
+    gap: 2.5px;
+    font-size: 14px;
     font-weight: 900;
-    line-height: 1;
+    line-height: 1.1;
     color: #381202;
     text-shadow: 0 1px 1px rgba(255, 255, 255, 0.75), 0 2px 3px rgba(0, 0, 0, 0.12);
     font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
@@ -1051,37 +1052,134 @@ body {
     border: 1px dashed rgba(245, 158, 11, 0.3);
 }
 
+/* 掷筊神坛展示区与高度拟真木筊杯 */
+.bwei-display {
+    margin: 22px 0;
+    padding: 24px 14px 20px;
+    background: radial-gradient(circle at 50% 40%, rgba(30, 20, 15, 0.75) 0%, rgba(10, 12, 22, 0.85) 100%);
+    border-radius: 20px;
+    border: 1.5px solid rgba(245, 158, 11, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 25px rgba(245, 158, 11, 0.08);
+    position: relative;
+    overflow: hidden;
+}
+
+.bwei-display::before {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    background: radial-gradient(circle at center, rgba(245, 158, 11, 0.12) 0%, transparent 60%);
+    pointer-events: none;
+    animation: bweiAura 4s infinite alternate ease-in-out;
+}
+
+@keyframes bweiAura {
+    0% { transform: scale(0.9); opacity: 0.5; }
+    100% { transform: scale(1.1); opacity: 1; }
+}
+
 .bwei-blocks {
     display: flex;
     justify-content: center;
-    gap: 28px;
-    margin-bottom: 16px;
+    align-items: center;
+    gap: 32px;
+    margin-bottom: 20px;
+    perspective: 1000px;
 }
 
+.bwei-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.bwei-label {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #FDE68A;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* 拟真 3D 筊杯翻转与阴阳双面 */
 .bwei-block {
-    width: 72px;
-    height: 72px;
-    line-height: 72px;
-    border-radius: 50% 12% 50% 12%;
-    background: linear-gradient(135deg, #B45309, #78350F);
-    color: #FFF;
-    font-size: 15px;
-    font-weight: bold;
-    border: 1.5px solid #F59E0B;
+    width: 88px;
+    height: 105px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.7));
 }
 
-.bwei-right {
-    border-radius: 12% 50% 12% 50%;
+.bwei-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
-.bwei-blocks.flipping .bwei-block {
-    animation: bweiSpin 0.5s infinite ease-in-out;
+.bwei-face-yang {
+    transform: rotateY(0deg);
 }
 
-@keyframes bweiSpin {
-    0% { transform: rotate(0deg); }
-    50% { transform: rotate(180deg) scale(1.15); }
-    100% { transform: rotate(360deg); }
+.bwei-face-yin {
+    transform: rotateY(180deg);
+}
+
+/* 阳面呈现（默认） */
+.bwei-block.state-yang {
+    transform: rotateY(0deg) rotate(15deg);
+}
+
+/* 阴面呈现（翻转 180 度） */
+.bwei-block.state-yin {
+    transform: rotateY(180deg) rotate(-15deg);
+}
+
+.bwei-block.bwei-right.state-yang {
+    transform: rotateY(0deg) rotate(-15deg);
+}
+
+.bwei-block.bwei-right.state-yin {
+    transform: rotateY(180deg) rotate(15deg);
+}
+
+/* SVG 尺寸与水平镜像 */
+.bwei-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.bwei-svg.bwei-flip-h {
+    transform: scaleX(-1);
+}
+
+/* 掷筊中空中翻腾动效 */
+.bwei-blocks.flipping .bwei-item:nth-child(1) .bwei-block {
+    animation: bweiTossLeft 0.75s ease-in-out infinite;
+}
+
+.bwei-blocks.flipping .bwei-item:nth-child(2) .bwei-block {
+    animation: bweiTossRight 0.75s ease-in-out infinite;
+}
+
+@keyframes bweiTossLeft {
+    0% { transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(1); }
+    50% { transform: translateY(-45px) rotateX(360deg) rotateY(180deg) scale(1.22); }
+    100% { transform: translateY(0) rotateX(720deg) rotateY(360deg) scale(1); }
+}
+
+@keyframes bweiTossRight {
+    0% { transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(1); }
+    50% { transform: translateY(-50px) rotateX(-360deg) rotateY(-180deg) scale(1.22); }
+    100% { transform: translateY(0) rotateX(-720deg) rotateY(-360deg) scale(1); }
 }
 
 .bwei-verdict {
@@ -1243,7 +1341,7 @@ body {
     font-weight: 700;
 }
 
-/* Loading */
+/* Loading & 宇宙玄幻解签光影 */
 .loading-overlay {
     position: fixed;
     top: 0;
@@ -1257,26 +1355,104 @@ body {
     align-items: center;
     z-index: 9999;
     backdrop-filter: blur(12px);
+    transition: background 0.6s ease;
 }
 
 .loading-overlay.active {
     display: flex;
 }
 
+/* 🌌 宇宙玄幻解签光影盛景 */
+.loading-overlay.cosmic-mode {
+    background: radial-gradient(circle at 50% 48%, rgba(67, 24, 134, 0.35) 0%, rgba(15, 12, 41, 0.68) 55%, rgba(2, 2, 8, 0.85) 100%) !important;
+    backdrop-filter: blur(4px) saturate(180%);
+    -webkit-backdrop-filter: blur(4px) saturate(180%);
+}
+
+.loading-overlay.cosmic-mode::before {
+    content: '';
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(245, 158, 11, 0.28) 90deg, transparent 180deg, rgba(168, 85, 247, 0.32) 270deg, transparent 360deg);
+    animation: cosmicAuraSpin 6s linear infinite;
+    pointer-events: none;
+    filter: blur(8px);
+}
+
+.loading-overlay.cosmic-mode::after {
+    content: '';
+    position: absolute;
+    width: 250px;
+    height: 250px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(253, 230, 138, 0.45);
+    box-shadow: 0 0 35px rgba(245, 158, 11, 0.3), inset 0 0 35px rgba(139, 92, 246, 0.3);
+    animation: cosmicRingCounterSpin 12s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes cosmicAuraSpin {
+    from { transform: rotate(0deg) scale(0.95); opacity: 0.7; }
+    50% { transform: rotate(180deg) scale(1.15); opacity: 1; }
+    to { transform: rotate(360deg) scale(0.95); opacity: 0.7; }
+}
+
+@keyframes cosmicRingCounterSpin {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
 .spinner {
     font-size: 46px;
     animation: taijiSpin 1.4s infinite linear;
     margin-bottom: 14px;
+    position: relative;
+    z-index: 2;
 }
 
-@keyframes taijiSpin {
+.loading-overlay.cosmic-mode .spinner {
+    font-size: 58px;
+    filter: drop-shadow(0 0 25px rgba(245, 158, 11, 0.85)) drop-shadow(0 0 50px rgba(168, 85, 247, 0.75));
+    animation: cosmicTaijiSpin 1.8s infinite linear, cosmicBreath 2.4s infinite ease-in-out;
+}
+
+@keyframes cosmicTaijiSpin {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
+}
+
+@keyframes cosmicBreath {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 20px rgba(245, 158, 11, 0.7)) drop-shadow(0 0 40px rgba(147, 51, 234, 0.6)); }
+    50% { transform: scale(1.18); filter: drop-shadow(0 0 35px rgba(254, 240, 138, 0.95)) drop-shadow(0 0 65px rgba(236, 72, 153, 0.85)); }
 }
 
 .loading-overlay p {
     color: #FDE68A;
     font-size: 14.5px;
+    position: relative;
+    z-index: 2;
+}
+
+.loading-overlay.cosmic-mode p {
+    color: #FFFBEB;
+    font-size: 15.5px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-shadow: 0 0 16px rgba(254, 240, 138, 0.8), 0 0 30px rgba(168, 85, 247, 0.9);
+    padding: 10px 22px;
+    background: rgba(15, 12, 35, 0.65);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 25px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(245, 158, 11, 0.2);
+    margin-top: 14px;
+    animation: cosmicTextGaze 2.2s infinite ease-in-out;
+}
+
+@keyframes cosmicTextGaze {
+    0%, 100% { opacity: 0.92; border-color: rgba(245, 158, 11, 0.4); }
+    50% { opacity: 1; border-color: rgba(254, 240, 138, 0.9); box-shadow: 0 4px 25px rgba(245, 158, 11, 0.4), inset 0 0 20px rgba(168, 85, 247, 0.35); }
 }
 
 .app-footer {
@@ -2554,19 +2730,21 @@ body {
 .scroll-fortune-plaque-row {
     display: inline-block;
     text-align: center;
+    white-space: nowrap;
     background: #FFFDF9;
     border: 1.5px solid #854D0E;
-    padding: 6px 14px;
+    padding: 5px 12px;
     border-radius: 6px;
     box-shadow: 0 2px 6px rgba(133, 77, 14, 0.12);
-    max-width: 100%;
+    max-width: 96%;
     vertical-align: middle;
 }
 .scroll-fortune-title-large {
     font-weight: 900;
     color: #0A0502 !important;
-    letter-spacing: 1.5px;
+    letter-spacing: 1.2px;
     white-space: nowrap;
+    word-break: keep-all;
     line-height: 1.2;
     text-shadow: none;
     opacity: 1 !important;
@@ -2584,6 +2762,7 @@ body {
     box-shadow: 0 2px 4px rgba(185, 28, 28, 0.4);
     border: 1px solid #7F1D1D;
     white-space: nowrap;
+    word-break: keep-all;
     opacity: 1 !important;
     display: inline-block;
     vertical-align: middle;
@@ -2610,14 +2789,16 @@ body {
     gap: 8px;
 }
 .scroll-poem-line {
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 900;
-    color: #1A0D03;
-    line-height: 1.5;
-    letter-spacing: 2.8px;
+    color: #0A0502 !important;
+    line-height: 1.55;
+    letter-spacing: 2.5px;
     white-space: nowrap;
+    word-break: keep-all;
     padding: 2px 0;
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.6);
+    text-shadow: none;
+    opacity: 1 !important;
 }
 
 /* 诗曰与仙机双列并排 */

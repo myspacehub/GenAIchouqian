@@ -1,5 +1,5 @@
 /**
- * 🔮 AI好签 2.0 - 赛博新国潮·琉璃玄金
+ * 🔮 AI灵签 2.0 - 赛博新国潮·琉璃玄金
  * 八卦星轨圆环围绕 · 动效控制 · 用户权限 · Telegram Stars · 全功能管理员后台
  */
 
@@ -884,11 +884,15 @@
             const descEl = document.getElementById('bwei-desc');
             const block1 = document.getElementById('bwei-1');
             const block2 = document.getElementById('bwei-2');
+            const label1 = document.getElementById('bwei-label-1');
+            const label2 = document.getElementById('bwei-label-2');
 
             if (verdictEl) verdictEl.textContent = '请诚心掷筊以定灵验';
             if (descEl) descEl.textContent = '周易古法：抽签后需掷筊请示神明是否赐允此签。';
-            if (block1) block1.className = 'bwei-block bwei-left';
-            if (block2) block2.className = 'bwei-block bwei-right';
+            if (block1) block1.className = 'bwei-block bwei-left state-yang';
+            if (block2) block2.className = 'bwei-block bwei-right state-yang';
+            if (label1) label1.textContent = '左筊（待掷）';
+            if (label2) label2.textContent = '右筊（待掷）';
 
             this.showScreen('bwei-screen');
             AppState.isDrawing = false;
@@ -924,10 +928,14 @@
             const descEl = document.getElementById('bwei-desc');
             const b1 = document.getElementById('bwei-1');
             const b2 = document.getElementById('bwei-2');
+            const l1 = document.getElementById('bwei-label-1');
+            const l2 = document.getElementById('bwei-label-2');
 
             if (res.details) {
-                b1.textContent = res.details[0] === 'yang' ? '凸面' : '平面';
-                b2.textContent = res.details[1] === 'yang' ? '凸面' : '平面';
+                if (b1) b1.className = `bwei-block bwei-left state-${res.details[0]}`;
+                if (b2) b2.className = `bwei-block bwei-right state-${res.details[1]}`;
+                if (l1) l1.textContent = res.details[0] === 'yang' ? '阳面（凸）' : '阴面（平）';
+                if (l2) l2.textContent = res.details[1] === 'yang' ? '阳面（凸）' : '阴面（平）';
             }
 
             if (verdictEl) verdictEl.textContent = `【${res.result}】`;
@@ -983,7 +991,15 @@
                     window.Sound.playCosmicSweep();
                 }
             }
-            if (window.FX) window.FX.flashHolyLight();
+            if (window.FX) {
+                window.FX.flashHolyLight();
+                if (typeof window.FX.startCosmicNebula === 'function') {
+                    window.FX.startCosmicNebula();
+                }
+            }
+
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.classList.add('cosmic-mode');
 
             // 5秒庄严天机推演动态文案
             const loadingSteps = [
@@ -1005,6 +1021,11 @@
                     new Promise(resolve => setTimeout(resolve, 5200))
                 ]);
                 clearInterval(stepTimer);
+                if (overlay) overlay.classList.remove('cosmic-mode');
+                if (window.FX && typeof window.FX.stopCosmicNebula === 'function') {
+                    window.FX.stopCosmicNebula();
+                    window.FX.flashHolyLight();
+                }
                 this.hideLoading();
 
                 if (result && result.success) {
@@ -1028,6 +1049,11 @@
                     this.showToast('解签暂歇，请重试');
                 }
             } catch (error) {
+                clearInterval(stepTimer);
+                if (overlay) overlay.classList.remove('cosmic-mode');
+                if (window.FX && typeof window.FX.stopCosmicNebula === 'function') {
+                    window.FX.stopCosmicNebula();
+                }
                 this.hideLoading();
                 this.showToast('解签网络微澜，请稍后重试');
             }
@@ -1049,25 +1075,25 @@
             // 智能对诗文进行严格断句，支持换行、中文逗号句号分行，杜绝单句被掐断掉行
             const rawPoem = (fortune.poem || '').trim();
             let poemLines = [];
-            if (rawPoem.includes('\n')) {
-                rawPoem.split('\n').forEach(segment => {
-                    const seg = segment.trim();
-                    if (!seg) return;
-                    // 若单行仍然过长（如超过14个字），再按逗号句号细拆，保证每行七言或五言
-                    if (seg.length > 14 && (seg.includes('，') || seg.includes('。'))) {
-                        seg.split(/(?<=[，。！？])/).forEach(sub => {
-                            if (sub.trim()) poemLines.push(sub.trim());
-                        });
-                    } else {
-                        poemLines.push(seg);
+            const rawSegments = rawPoem.split('\n').map(s => s.trim()).filter(Boolean);
+            rawSegments.forEach(seg => {
+                // 如果段落中包含标点，且长度超过7个字，则按逗号、句号、分号等断句成七言/五言独立行
+                if ((seg.includes('，') || seg.includes('。') || seg.includes('；') || seg.includes('！')) && seg.length > 7) {
+                    const parts = seg.split(/([，。；！？])/);
+                    let current = '';
+                    for (let i = 0; i < parts.length; i++) {
+                        current += parts[i];
+                        if (i % 2 === 1) { // 遇到标点结束一句
+                            if (current.trim()) poemLines.push(current.trim());
+                            current = '';
+                        }
                     }
-                });
-            } else if (rawPoem.includes('，') || rawPoem.includes('。')) {
-                // 单行长诗拆为规范的七言/五言对仗句子
-                rawPoem.split(/(?<=[，。！？])/).forEach(sub => {
-                    if (sub.trim()) poemLines.push(sub.trim());
-                });
-            } else {
+                    if (current.trim()) poemLines.push(current.trim());
+                } else {
+                    poemLines.push(seg);
+                }
+            });
+            if (poemLines.length === 0 && rawPoem) {
                 poemLines = [rawPoem];
             }
 
@@ -1076,12 +1102,14 @@
             const yearStr = '岁次丙午 · 天赐吉兆';
 
             const rawTitle = (fortune.title || '灵签').trim();
-            // 自适应标题字号计算，避免长字数拆字掉行
-            let titleFontSize = '20px';
-            if (rawTitle.length > 10) {
+            // 自适应标题字号计算，确保与【中吉】徽章并列单行展示，坚决不折行
+            let titleFontSize = '17px';
+            if (rawTitle.length >= 11) {
+                titleFontSize = '14px';
+            } else if (rawTitle.length >= 9) {
+                titleFontSize = '15px';
+            } else if (rawTitle.length >= 7) {
                 titleFontSize = '16px';
-            } else if (rawTitle.length > 7) {
-                titleFontSize = '17.5px';
             }
 
             const scrollEl = document.createElement('div');
@@ -1218,7 +1246,7 @@
                 const dataUrl = canvas.toDataURL('image/png');
                 const titleStr = fortune.title || '灵签';
                 const shareDeity = AppState.currentFortuneTypeName || AppState.currentFortuneType?.name || fortune.type || '神明殿堂';
-                const shareText = `🎋【AI好签 2.0 · 古法灵签】\n我在【${shareDeity}】求得：【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
+                const shareText = `🎋【AI灵签 2.0 · 古法灵签】\n我在【${shareDeity}】求得：【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
 
                 this.showShareModal(dataUrl, shareText, titleStr);
 

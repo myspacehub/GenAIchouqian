@@ -604,7 +604,7 @@ app.post('/api/stars/create-invoice', async (req, res) => {
     if (global.botInstance && currentBotToken && currentBotToken !== 'your_telegram_bot_token_here') {
         global.botInstance.token = currentBotToken;
             const invoiceLink = await global.botInstance.createInvoiceLink(
-                `AI好签 · ${pkg.name}`,
+                `AI灵签 · ${pkg.name}`,
                 pkg.description || `开通 ${pkg.name}`,
                 payload,
                 pkg.stars

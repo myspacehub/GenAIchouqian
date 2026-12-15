@@ -1,5 +1,5 @@
 /**
- * 🔮 AI好签 数据库持久化层 (Database Persistence Layer)
+ * 🔮 AI灵签 数据库持久化层 (Database Persistence Layer)
  * 支持 Render PostgreSQL、Neon、Supabase 等外部数据库，并无缝向下兼容本地 JSON 文件存储。
  * 具备自动建表、初次数据迁移、断网平滑降级与双端实时同步机制。
  */
