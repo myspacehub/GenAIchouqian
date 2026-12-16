@@ -1,81 +1,102 @@
-# Render 部署指南 - 东方AI灵签
+# 🚀 Render 部署参数与配置指南 · 东方玄学 2.0
 
-本指南将指导您将「东方AI灵签」一键部署到 Render 云平台上。
-
----
-
-## 一、部署前准备
-
-1. 一个 [GitHub](https://github.com/) 账号（已拥有仓库 `myworld998866/newAIchouqian`）。
-2. 一个 [Render](https://render.com/) 账号。
-3. （可选）MiniMax API Key 用于开启 AI 解签功能。
+本文档详细说明如何将「**东方玄学 2.0**（Telegram Mini App & 智能解签机器人）」部署至 [Render 云平台](https://render.com/)。
 
 ---
 
-## 二、部署步骤
+## 一、Render 基础服务参数 (Service Settings)
 
-### 方式 A：Blueprint 一键部署（推荐）
+进入 Render 控制台，点击 **New +** → **Web Service**（或通过 Blueprint 一键构建），连接 GitHub 仓库：
+`https://github.com/myspacehub/xuanxuebot-miniapp`
 
-本项目已包含预置的 `render.yaml`，进入 Render Dashboard：
-1. 点击 **"Blueprints"**。
-2. 点击 **"New Blueprint Instance"**。
-3. 选择 GitHub 仓库 `myworld998866/newAIchouqian`。
-4. 填入 `MINIMAX_API_KEY`（如暂无留空即可）。
-5. 点击 **"Apply"**，Render 将自动按照配置完成构建与发布。
+| 配置项 (Setting) | 推荐填写值 (Value) | 说明 (Description) |
+| :--- | :--- | :--- |
+| **Name** | `xuanxuebot-miniapp` | 您的服务名称，将生成二级域名 `https://<name>.onrender.com` |
+| **Region** | `Singapore (Southeast Asia)` | 推荐选择新加坡，亚太地区及 Telegram 连接延迟最低 |
+| **Branch** | `main` | 生产部署代码主分支 |
+| **Root Directory** | 留空（默认根目录） | 项目代码位于仓库根目录 |
+| **Runtime** | `Node` *(默认推荐)* 或 `Python` / `Docker` | 推荐使用 `Node`（极速启动，原生支持 MiniApp 与 Stars 支付） |
+| **Build Command** | `npm install` *(Node)* 或 `pip install -r requirements.txt` *(Python)* | 构建安装依赖命令 |
+| **Start Command** | `node server.js` *(Node)* 或 `python xuanvip_SBTI.py` *(Python)* | 服务启动主入口命令 |
+| **Instance Type** | `Free` (0.1 CPU, 512 MB RAM) | 免费套餐即可平稳流畅运行 |
+
+---
+
+## 二、高级选项参数 (Advanced Settings)
+
+在创建页面底部点击展开 **Advanced**：
+
+| 配置项 | 推荐值 | 说明 |
+| :--- | :--- | :--- |
+| **Health Check Path** | `/health` | **极重要**！系统内置 `/health` 探针端点，用于 Render 定期健康检查与无损热发布 |
+| **Auto-Deploy** | `Yes` | 开启 GitHub 代码提交自动触发重新部署 |
+
+---
+
+## 三、环境变量参数列表 (Environment Variables)
+
+在 Render Web Service 的 **Environment** 标签页中添加以下环境变量：
+
+### 1. 核心与系统运行变量（必选/基础）
+
+| 变量名 (Key) | 默认值 / 建议值 | 是否必填 | 用途说明 |
+| :--- | :--- | :---: | :--- |
+| `NODE_ENV` | `production` | **必填** | 指定为 Node.js 生产环境优化模式 |
+| `PORT` | `10000`（Render自动注入） | 自动 | Render 容器内服务监听端口（服务代码已自动读取） |
+| `ADMIN_PASSWORD` | `admin888`（或自定义强密码） | **强烈推荐** | 管理后台 `/admin` 的超级管理员登录口令 |
+
+### 2. Telegram Bot 与 Mini App 联动配置
+
+| 变量名 (Key) | 建议值示例 | 是否必填 | 用途说明 |
+| :--- | :--- | :---: | :--- |
+| `TELEGRAM_BOT_TOKEN` | `7123456789:AAH...` | **推荐** | 从 `@BotFather` 获取的机器人 Token。用于启动 Telegram Bot 交互与官方 Stars 星币收款发票生成 |
+| `WEBAPP_URL` | `https://<你的域名>.onrender.com` | **推荐** | MiniApp 网页公网地址（部署后在 Render 顶部复制），用于 Bot 菜单呼起 MiniApp 界面 |
+| `TELEGRAM_ADMIN_IDS` | `12345678,87654321` | 可选 | 管理员 Telegram 数字 User ID 列表（半角逗号分隔），拥有直接访问后台和开通免密权限 |
+
+### 3. 数据永久持久化配置 (PostgreSQL)
+
+> 💡 **重要说明**：Render Free 容器在休眠或重启时，本地磁盘文件会被还原。若要**永久保存用户积分、PRO 会员状态、Stars 充值订单和后台自定义配置**，强烈建议配置外部 PostgreSQL。
+
+| 变量名 (Key) | 建议值示例 | 是否必填 | 用途说明 |
+| :--- | :--- | :---: | :--- |
+| `DATABASE_URL` | `postgresql://user:pass@ep-xyz.neon.tech/neondb?sslmode=require` | **推荐** | PostgreSQL 连接串。推荐使用 [Neon.tech](https://neon.tech/)（免费免维护），也可使用 Render 自身创建的 PostgreSQL 数据库 |
+
+*注：系统内置了数据库自动建表和数据热迁移机制，一旦配置 `DATABASE_URL`，系统将自动从本地 JSON 迁移至数据库并实现毫秒级双向同步。*
+
+### 4. AI 智能解签大模型配置（可选）
+
+| 变量名 (Key) | 建议值示例 | 是否必填 | 用途说明 |
+| :--- | :--- | :---: | :--- |
+| `MINIMAX_API_KEY` | `sk-...` | 可选 | MiniMax 大模型接口密钥，用于实时生成更具深度和灵验感的道长批注 |
+| `MINIMAX_MODEL` | `MiniMax-Text-01` | 可选 | 默认采用 MiniMax-Text-01 文本模型 |
+
+---
+
+## 四、两种部署方式快速指引
+
+### 方式 A：Render Blueprint 一键导入（最省心）
+1. 在 Render 控制台左上角点击 **Blueprints** → **New Blueprint Instance**。
+2. 选中仓库 `myspacehub/xuanxuebot-miniapp`。
+3. Render 会自动读取仓库中的 `render.yaml`。
+4. 页面会弹出提示您填入 `TELEGRAM_BOT_TOKEN`、`WEBAPP_URL` 等参数，填写后点击 **Apply** 即可一键完成全自动部署。
 
 ### 方式 B：手动创建 Web Service
-
-1. 登录 Render 控制台，进入 **"Dashboard"**。
-2. 点击右上角 **"New +"** → 选择 **"Web Service"**。
-3. 连接 GitHub 仓库 `myworld998866/newAIchouqian`。
-4. 基本设置：
-   - **Name**: `ai-chouqian`（或自定名称）
-   - **Region**: `Singapore` 或 `Oregon`
-   - **Branch**: `main`
-   - **Root Directory**: 留空（默认根目录）
-   - **Runtime**: `Node`
-   - **Build Command**: `npm install`
-   - **Start Command**: `node server.js`
-   - **Instance Type**: `Free`
-5. 高级设置（Advanced）：
-   - **Health Check Path**: `/health`
-   - **Auto-Deploy**: `Yes`
-6. 环境变量（Environment Variables）：
-   - `NODE_ENV` = `production`
-   - `ADMIN_PASSWORD` = 你的管理后台密码（必须在此设置，用于解锁 `/admin` 网页端控制台）
-   - `MINIMAX_API_KEY` = 你的密钥（可选）
-   - `MINIMAX_MODEL` = `MiniMax-Text-01`
-   - `DATABASE_URL` = 你的 Neon/Render PostgreSQL 数据库连接串（可选，用于数据永久持久化）
-7. 点击 **"Create Web Service"** 即可。
+1. 在 Render 点击 **New +** → **Web Service**，选择 GitHub 仓库。
+2. 参照上述 **第一节、第二节、第三节** 填入表格对应的参数。
+3. 点击底部的 **Create Web Service**，等待构建日志显示 `Build successful` 并输出 `🚀 服务就绪`。
 
 ---
 
-## 三、部署后验证
+## 五、部署完成后的验证清单
 
-部署完成后，在 Render 界面上方会显示公网分配的域名，例如：
-`https://ai-chouqian.onrender.com`
-
-1. 访问健康检查端点：`https://ai-chouqian.onrender.com/health`，应返回 `{"status":"ok"}`。
-2. 访问主页：`https://ai-chouqian.onrender.com`，体验灵签抽取与传统掷筊。
-3. 访问**独立管理员综合控制台**：`https://ai-chouqian.onrender.com/admin`，输入管理员口令（默认 `admin888` 或所设 `ADMIN_PASSWORD`）即可登录后台。
-
----
-
-## 四、数据库持久化配置 (Render / Neon PostgreSQL)
-
-Render 免费容器在空闲休眠或重启后本地文件会重置。为了永久持久化所有用户档案、Stars 订单及管理配置，请接入外部数据库：
-
-### 方案 1：使用 Neon Serverless PostgreSQL（极力推荐，完全免费）
-1. 访问 [Neon 官网 (neon.tech)](https://neon.tech/)，注册免费账号并创建 Project。
-2. 复制生成的 PostgreSQL 连接串，形如：`postgresql://user:pass@ep-xyz.neon.tech/neondb?sslmode=require`。
-3. 方式 A：直接在管理员主页 `https://your-domain/admin` 的「🗄️ 数据库连接与同步」页面粘贴连接串，点击【测试连接并热切换】。
-4. 方式 B：在 Render Web Service 的 **Environment** 中添加环境变量：
-   - Key: `DATABASE_URL`
-   - Value: `postgresql://user:pass@ep-xyz.neon.tech/neondb?sslmode=require`
-
-### 方案 2：使用 Render PostgreSQL
-1. 在 Render Dashboard 点击 **"New +"** → 选择 **"PostgreSQL"**。
-2. 创建完成后，复制 **"Internal Database URL"**（同项目内）或 **"External Database URL"**。
-3. 将其填入 Web Service 的 `DATABASE_URL` 环境变量或在网页控制台热连接。
-
-> 系统已具备自动建表与初次数据自动迁移机制，连接就绪后 Telegram 端与网页端数据将实现毫秒级持久化双向同步！
+1. **健康检查端点**：
+   访问 `https://<你的域名>.onrender.com/health`，页面应返回：
+   ```json
+   {"status":"ok"}
+   ```
+2. **MiniApp 前端界面**：
+   访问 `https://<你的域名>.onrender.com/`，应完整展现「☯️ 东方玄学 2.0」八卦星轨圆环主页面，声音默认已就绪，点击灵签可顺畅摇签、出签与掷筊。
+3. **独立管理员后台**：
+   访问 `https://<你的域名>.onrender.com/admin`，输入管理员口令即可解锁综合控制台，实时调整测算定价与 Stars 礼包。
+4. **Telegram Bot 联动**：
+   打开 Telegram 向机器人发送 `/start` 或 `/admin`，验证是否正常响应与唤起 MiniApp。

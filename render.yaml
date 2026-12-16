@@ -1,9 +1,9 @@
-# Render Blueprint for AI灵签 Mini App
+# Render Blueprint for 东方玄学 2.0 Mini App & Telegram Bot
 # https://render.com/docs/blueprint-spec
 
 services:
   - type: web
-    name: telegram-chouqian
+    name: xuanxuebot-miniapp
     runtime: node
     region: singapore
     plan: free
@@ -14,5 +14,17 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: TELEGRAM_ADMIN_IDS
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: WEBAPP_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
       - key: MINIMAX_API_KEY
-        sync: false  # Set this in Render dashboard for security
+        sync: false
+      - key: MINIMAX_MODEL
+        value: MiniMax-Text-01

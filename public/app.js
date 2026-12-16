@@ -1,5 +1,5 @@
 /**
- * 🔮 AI灵签 2.0 - 赛博新国潮·琉璃玄金
+ * ☯️ 东方玄学 2.0 - 赛博新国潮·琉璃玄金
  * 八卦星轨圆环围绕 · 动效控制 · 用户权限 · Telegram Stars · 全功能管理员后台
  */
 
@@ -91,14 +91,8 @@
         if (remainingEl) remainingEl.textContent = AppState.userTimes;
         if (pointsEl) pointsEl.textContent = AppState.userPoints;
 
-        // 严格以服务端判定的 AppState.isAdmin 与 AppState.userRole 为准
-        const isVerifiedAdmin = !!AppState.isAdmin && AppState.userRole === 'admin';
-
-        // 如果并非服务端确认的管理员，且本地残留有 adminToken，立即彻底清除
-        if (!isVerifiedAdmin && AppState.adminToken) {
-            AppState.adminToken = '';
-            localStorage.removeItem('ai_chouqian_admin_token');
-        }
+        // 管理员判定：持有有效管理 Token 或经由服务端确认的管理员
+        const isVerifiedAdmin = (!!AppState.isAdmin && AppState.userRole === 'admin') || !!AppState.adminToken;
 
         if (proBadge) {
             if (isVerifiedAdmin) {
@@ -116,12 +110,16 @@
             }
         }
 
-        // 仅对服务端核准的指定管理员展示管理后台入口
-        if (adminBtn) {
-            adminBtn.style.setProperty('display', isVerifiedAdmin ? 'block' : 'none', 'important');
+        // 管理后台入口（顶部工具栏管理按键与底栏入口始终对缘主开放供点击进入/登录校验）
+        const adminQuickBtn = document.getElementById('admin-quick-btn');
+        if (adminQuickBtn) {
+            adminQuickBtn.style.display = 'inline-block';
         }
         if (adminLoginTrigger) {
-            adminLoginTrigger.style.setProperty('display', isVerifiedAdmin ? 'inline-block' : 'none', 'important');
+            adminLoginTrigger.style.display = 'inline-block';
+        }
+        if (adminBtn) {
+            adminBtn.style.display = isVerifiedAdmin ? 'flex' : 'none';
         }
     }
 
@@ -164,15 +162,16 @@
                     const u = data.user;
                     AppState.userTimes = u.times !== undefined ? u.times : 3;
                     AppState.userPoints = u.points || 0;
-                    AppState.isAdmin = !!u.isAdmin;
-                    AppState.userRole = u.isAdmin ? 'admin' : (u.role || 'user');
-                    AppState.isPro = !!u.isPro;
-                    AppState.proExpireAt = u.proExpireAt;
-                    // 非指定管理员立即清除本地残留 token
-                    if (!AppState.isAdmin) {
-                        AppState.adminToken = '';
-                        localStorage.removeItem('ai_chouqian_admin_token');
+                    if (u.isAdmin || AppState.adminToken) {
+                        AppState.isAdmin = true;
+                        AppState.userRole = 'admin';
+                        AppState.isPro = true;
+                    } else {
+                        AppState.isAdmin = false;
+                        AppState.userRole = u.role || 'user';
+                        AppState.isPro = !!u.isPro;
                     }
+                    AppState.proExpireAt = u.proExpireAt;
                     updateQuotaDisplay();
                     return u;
                 }
@@ -279,11 +278,25 @@
             }
         },
 
-        // 管理员 API
+        // 管理员 API 鉴权头构建
+        getAdminHeaders() {
+            const token = AppState.adminToken || localStorage.getItem('ai_chouqian_admin_token') || localStorage.getItem('agy_admin_token') || '';
+            const tgUser = getTelegramUser();
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+                headers['X-Admin-Token'] = token;
+            }
+            if (tgUser?.id) {
+                headers['X-TG-User-Id'] = String(tgUser.id);
+            }
+            return headers;
+        },
+
         async fetchAdminOrders() {
             try {
                 const res = await fetch(`${API_BASE}/api/admin/orders`, {
-                    headers: { 'Authorization': `Bearer ${AppState.adminToken}` }
+                    headers: this.getAdminHeaders()
                 });
                 return await res.json();
             } catch (e) {
@@ -291,14 +304,17 @@
             }
         },
 
-        // 管理员 API
+        // 管理员登录
         async adminLogin(password) {
             try {
                 const tgUser = getTelegramUser();
                 const res = await fetch(`${API_BASE}/api/admin/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ password, tgUserId: tgUser?.id })
+                    body: JSON.stringify({
+                        password: String(password || '').trim(),
+                        tgUserId: tgUser?.id ? String(tgUser.id) : ''
+                    })
                 });
                 return await res.json();
             } catch (e) {
@@ -309,7 +325,21 @@
         async getAdminData() {
             try {
                 const res = await fetch(`${API_BASE}/api/admin/data`, {
-                    headers: { 'Authorization': `Bearer ${AppState.adminToken}` }
+                    headers: this.getAdminHeaders()
+                });
+                return await res.json();
+            } catch (e) {
+                return { success: false, error: e.message };
+            }
+        },
+
+        async consumeService(serviceId) {
+            try {
+                const userId = getUserId();
+                const res = await fetch(`${API_BASE}/api/user/${userId}/service/consume`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ serviceId })
                 });
                 return await res.json();
             } catch (e) {
@@ -321,10 +351,7 @@
             try {
                 const res = await fetch(`${API_BASE}/api/admin/user/update`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${AppState.adminToken}`
-                    },
+                    headers: this.getAdminHeaders(),
                     body: JSON.stringify({
                         userId: targetUserId,
                         updates: updateFields,
@@ -342,10 +369,7 @@
             try {
                 const res = await fetch(`${API_BASE}/api/admin/user/delete`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${AppState.adminToken}`
-                    },
+                    headers: this.getAdminHeaders(),
                     body: JSON.stringify({ userId: targetUserId, targetUserId })
                 });
                 return await res.json();
@@ -358,10 +382,7 @@
             try {
                 const res = await fetch(`${API_BASE}/api/admin/users/batch-delete`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${AppState.adminToken}`
-                    },
+                    headers: this.getAdminHeaders(),
                     body: JSON.stringify({ userIds })
                 });
                 return await res.json();
@@ -374,10 +395,7 @@
             try {
                 const res = await fetch(`${API_BASE}/api/admin/users/reset`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${AppState.adminToken}`
-                    },
+                    headers: this.getAdminHeaders(),
                     body: JSON.stringify({ confirmText })
                 });
                 return await res.json();
@@ -390,10 +408,7 @@
             try {
                 const res = await fetch(`${API_BASE}/api/admin/orders/reset`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${AppState.adminToken}`
-                    },
+                    headers: this.getAdminHeaders(),
                     body: JSON.stringify({ confirmText })
                 });
                 return await res.json();
@@ -406,10 +421,7 @@
             try {
                 const res = await fetch(`${API_BASE}/api/admin/config/update`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${AppState.adminToken}`
-                    },
+                    headers: this.getAdminHeaders(),
                     body: JSON.stringify(newConfig)
                 });
                 return await res.json();
@@ -478,6 +490,67 @@
                 toast.style.transition = 'opacity 0.35s ease';
                 setTimeout(() => toast.remove(), 350);
             }, duration);
+        },
+
+        // 🪙 核心业务闭环：所有需要扣除积分的项目都需要先提醒用户、用户点击确认后才进行下一步
+        confirmPointsDeduction({ title = '功德消耗确认', actionName = '求签请示', cost = 10, currentPoints = null, desc = '' }) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('points-confirm-modal');
+                if (!modal) {
+                    resolve(true);
+                    return;
+                }
+                const modalTitle = document.getElementById('points-confirm-modal-title');
+                const actionTitle = document.getElementById('points-confirm-action-title');
+                const costEl = document.getElementById('points-confirm-cost');
+                const currentEl = document.getElementById('points-confirm-current');
+                const afterEl = document.getElementById('points-confirm-after');
+                const descEl = document.getElementById('points-confirm-desc');
+                const cancelBtn = document.getElementById('points-confirm-cancel-btn');
+                const okBtn = document.getElementById('points-confirm-ok-btn');
+                const closeBtn = document.getElementById('points-confirm-close');
+
+                const curPts = currentPoints !== null ? currentPoints : (AppState.userPoints || 0);
+                const afterPts = Math.max(0, curPts - cost);
+
+                if (modalTitle) modalTitle.textContent = `🪙 ${title}`;
+                if (actionTitle) actionTitle.textContent = actionName;
+                if (costEl) costEl.textContent = `-${cost} 积分`;
+                if (currentEl) currentEl.textContent = curPts;
+                if (afterEl) afterEl.textContent = afterPts;
+                if (descEl) descEl.textContent = desc || `本次操作需要消耗 ${cost} 点功德积分，扣除后剩余 ${afterPts} 积分，是否确认继续？`;
+
+                let resolved = false;
+                const cleanup = () => {
+                    modal.classList.add('hidden');
+                    cancelBtn?.removeEventListener('click', onCancel);
+                    okBtn?.removeEventListener('click', onOk);
+                    closeBtn?.removeEventListener('click', onCancel);
+                };
+
+                const onCancel = (e) => {
+                    if (e) e.preventDefault();
+                    if (resolved) return;
+                    resolved = true;
+                    cleanup();
+                    resolve(false);
+                };
+
+                const onOk = (e) => {
+                    if (e) e.preventDefault();
+                    if (resolved) return;
+                    resolved = true;
+                    cleanup();
+                    if (window.Sound) window.Sound.playClick();
+                    resolve(true);
+                };
+
+                cancelBtn?.addEventListener('click', onCancel);
+                okBtn?.addEventListener('click', onOk);
+                closeBtn?.addEventListener('click', onCancel);
+
+                modal.classList.remove('hidden');
+            });
         },
 
         showScreen(screenId) {
@@ -760,7 +833,7 @@
             if (questionInput) questionInput.value = '';
         },
 
-        // 需求2修复：抽签流程
+        // 需求2修复：抽签流程（全流程积分二次确认闭环）
         async performDraw() {
             if (AppState.isDrawing) return;
 
@@ -768,16 +841,32 @@
             const questionInput = document.getElementById('user-question');
             AppState.userQuestion = questionInput ? questionInput.value.trim() : '';
 
-            // 额度判断
-            if (AppState.userTimes <= 0 && !AppState.usePointsForCurrentDraw && AppState.userRole !== 'admin') {
-                const pointsCost = AppState.config?.siteConfig?.pointsPerDraw || 10;
+            // 额度与积分判断
+            const willDeductPoints = (AppState.userTimes <= 0 || AppState.usePointsForCurrentDraw) && AppState.userRole !== 'admin';
+            const pointsCost = AppState.config?.siteConfig?.pointsPerDraw || 10;
+
+            if (willDeductPoints) {
                 if (AppState.userPoints < pointsCost) {
                     if (window.Sound) window.Sound.playClick();
                     this.showToast('今日求签次数已满且积分不足，请使用 Stars 充值');
                     this.showStarsModal();
                     return;
                 }
+
+                if (!AppState.pointsDeductionPreConfirmed) {
+                    const confirmed = await this.confirmPointsDeduction({
+                        title: '消耗功德积分确认',
+                        actionName: `${AppState.currentFortuneTypeName || '灵签'} 起签求问`,
+                        cost: pointsCost,
+                        currentPoints: AppState.userPoints,
+                        desc: '今日免费起签次数已用完，确认使用功德积分进行本次诚心起签推演？'
+                    });
+                    if (!confirmed) {
+                        return;
+                    }
+                }
             }
+            AppState.pointsDeductionPreConfirmed = false;
 
             AppState.isDrawing = true;
             if (drawBtn) drawBtn.disabled = true;
@@ -919,10 +1008,24 @@
             await new Promise(r => setTimeout(r, 750));
             if (blocks) blocks.classList.remove('flipping');
 
-            const res = await API.bwaBwei();
+            const rawRes = await API.bwaBwei() || {};
+            const isGranted = Boolean(rawRes.isGranted ?? rawRes.isHoly ?? (rawRes.result === '圣筊'));
+            const result = rawRes.result || (isGranted ? '圣筊' : '笑筊');
+            const description = rawRes.description || rawRes.desc || (isGranted ? '一阴一阳，神灵感应，允纳所求。此签真确！' : '双阳朝天，神明笑而不答，请诚心再掷。');
+            const details = Array.isArray(rawRes.details) ? rawRes.details : (isGranted ? ['yang', 'yin'] : ['yang', 'yang']);
+
+            const res = {
+                ...rawRes,
+                result,
+                description,
+                desc: description,
+                isGranted,
+                isHoly: isGranted,
+                details
+            };
             AppState.bweiResult = res;
 
-            if (window.Sound) window.Sound.playBweiDrop(res.isGranted);
+            if (window.Sound) window.Sound.playBweiDrop(isGranted);
 
             const verdictEl = document.getElementById('bwei-verdict');
             const descEl = document.getElementById('bwei-desc');
@@ -931,20 +1034,20 @@
             const l1 = document.getElementById('bwei-label-1');
             const l2 = document.getElementById('bwei-label-2');
 
-            if (res.details) {
-                if (b1) b1.className = `bwei-block bwei-left state-${res.details[0]}`;
-                if (b2) b2.className = `bwei-block bwei-right state-${res.details[1]}`;
-                if (l1) l1.textContent = res.details[0] === 'yang' ? '阳面（凸）' : '阴面（平）';
-                if (l2) l2.textContent = res.details[1] === 'yang' ? '阳面（凸）' : '阴面（平）';
+            if (details && details.length >= 2) {
+                if (b1) b1.className = `bwei-block bwei-left state-${details[0]}`;
+                if (b2) b2.className = `bwei-block bwei-right state-${details[1]}`;
+                if (l1) l1.textContent = details[0] === 'yang' ? '阳面（凸）' : '阴面（平）';
+                if (l2) l2.textContent = details[1] === 'yang' ? '阳面（凸）' : '阴面（平）';
             }
 
-            if (verdictEl) verdictEl.textContent = `【${res.result}】`;
-            if (descEl) descEl.textContent = res.description;
+            if (verdictEl) verdictEl.textContent = `【${result}】`;
+            if (descEl) descEl.textContent = description;
 
             if (btn) btn.disabled = false;
 
-            if (res.isGranted) {
-                if (window.FX) {
+            if (isGranted) {
+                if (window.FX && verdictEl) {
                     window.FX.flashHolyLight();
                     const rect = verdictEl.getBoundingClientRect();
                     window.FX.burstGold(rect.left + rect.width / 2, rect.top + rect.height / 2, 35);
@@ -954,7 +1057,7 @@
                     this.showFortuneResult(AppState.currentFortune, true);
                 }, 1300);
             } else {
-                this.showToast(`${res.result}：${res.description}`, 2800);
+                this.showToast(`${result}：${description}`, 2800);
             }
         },
 
@@ -1143,12 +1246,12 @@
                             <div class="vermilion-seal">道法自然</div>
                         </div>
 
-                        <!-- 灵签殿堂与签号签级（牌匾横额防折行一体化对齐） -->
-                        <div class="scroll-fortune-heading">
-                            <div class="scroll-fortune-deity">✦ ${deityName} ✦</div>
-                            <div class="scroll-fortune-plaque-row">
-                                <span class="scroll-fortune-title-large" style="font-size: ${titleFontSize};">【${rawTitle}】</span>
-                                <span class="scroll-fortune-badge-red">${fortune.level || '吉'}</span>
+                        <!-- 灵签殿堂与签号签级（牌匾横额防折行一体化对齐，纯墨深黑不发灰） -->
+                        <div class="scroll-fortune-heading" style="text-align: center; margin-bottom: 12px;">
+                            <div class="scroll-fortune-deity" style="font-size: 13.5px; font-weight: 800; color: #854D0E !important; letter-spacing: 1.5px; margin-bottom: 6px;">✦ ${deityName} ✦</div>
+                            <div class="scroll-fortune-plaque-row" style="display: inline-block; text-align: center; white-space: nowrap; background: #FFFDF9 !important; border: 2px solid #854D0E !important; padding: 6px 14px; border-radius: 8px; box-shadow: 0 3px 8px rgba(133, 77, 14, 0.2); max-width: 96%; vertical-align: middle;">
+                                <span class="scroll-fortune-title-large" style="font-size: ${titleFontSize}; font-weight: 900 !important; color: #0A0502 !important; -webkit-text-fill-color: #0A0502 !important; letter-spacing: 1.2px; white-space: nowrap; word-break: keep-all; line-height: 1.2; text-shadow: none !important; opacity: 1 !important; display: inline-block; vertical-align: middle;">【${rawTitle}】</span>
+                                <span class="scroll-fortune-badge-red" style="background-color: #B91C1C !important; background: #B91C1C !important; color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; font-size: 12px !important; font-weight: 900 !important; padding: 3px 9px !important; border-radius: 4px !important; letter-spacing: 1px; box-shadow: 0 2px 5px rgba(185, 28, 28, 0.5) !important; border: 1.5px solid #7F1D1D !important; white-space: nowrap; word-break: keep-all; opacity: 1 !important; display: inline-block; vertical-align: middle; margin-left: 8px;">${fortune.level || '吉'}</span>
                             </div>
                         </div>
 
@@ -1252,7 +1355,7 @@
                 const dataUrl = canvas.toDataURL('image/png');
                 const titleStr = fortune.title || '灵签';
                 const shareDeity = AppState.currentFortuneTypeName || AppState.currentFortuneType?.name || fortune.type || '神明殿堂';
-                const shareText = `🎋【AI灵签 2.0 · 古法灵签】\n我在【${shareDeity}】求得：【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
+                const shareText = `🎋【东方玄学 2.0 · 古法灵签】\n我在【${shareDeity}】求得：【${titleStr}】(${fortune.level || '吉'})\n\n📜 签诗：\n${fortune.poem || ''}\n\n心怀善念，所愿皆安！✨`;
 
                 this.showShareModal(dataUrl, shareText, titleStr);
 
@@ -1537,28 +1640,31 @@
             } catch (e) {}
 
             const packages = AppState.config?.starsPackages || [
-                { id: "pro_month", name: "30天 PRO 尊享会员", stars: 50, type: "pro", durationDays: 30, description: "全签种解锁 + 每日20次求签额度、AI宗师深度精批" },
-                { id: "points_100", name: "100 功德积分", stars: 15, type: "points", points: 100, description: "用于求签次数用尽后抵扣，单次仅耗10积分" },
-                { id: "points_500", name: "500 功德积分 (热推超值)", stars: 50, type: "points", points: 500, description: "超值加赠，畅解玄机，赠送优先推演通道" }
+                { id: "pkg_points_50", name: "功德仙丹包", stars: 10, type: "points", points: 50, desc: "充值 50 点功德积分，尊享 5 次深度解签推演", isPro: false },
+                { id: "pkg_points_150", name: "功德无量包", stars: 25, type: "points", points: 150, desc: "超值充值 150 点功德积分，畅享命理因事深度推演", isPro: false },
+                { id: "pkg_pro_lifetime", name: "终身尊享缘主", stars: 50, type: "pro", points: 500, desc: "永久解锁专属签种，每日 20 次求签与尊享特权", isPro: true }
             ];
 
             listEl.innerHTML = packages.map(pkg => {
-                const isPro = pkg.type === 'pro';
+                const isPro = pkg.type === 'pro' || pkg.isPro === true || (pkg.id && pkg.id.includes('pro'));
                 const valueBadge = isPro 
-                    ? `<span class="pkg-val-badge pro-badge">👑 +${pkg.durationDays || 30} 天 PRO 尊享</span>`
-                    : `<span class="pkg-val-badge points-badge">🪙 +${pkg.points || 100} 功德积分</span>`;
+                    ? `<span class="pkg-val-badge pro-badge">👑 ${pkg.durationDays ? `+${pkg.durationDays} 天 PRO 尊享` : '终身 PRO 尊享'}${pkg.points ? ` (+${pkg.points}积分)` : ''}</span>`
+                    : `<span class="pkg-val-badge points-badge">🪙 +${pkg.points || 50} 功德积分</span>`;
+                const descText = pkg.desc || pkg.description || (isPro ? '永久解锁专属签种，每日 20 次求签与尊享特权' : '用于多次请示进阶法门');
                 return `
                     <div class="stars-package-card" data-id="${pkg.id}">
                         <div class="pkg-info-col">
-                            <div class="pkg-title">
-                                <span>⭐ ${pkg.name}</span>
+                            <div class="pkg-name-row">
+                                <span class="pkg-name">⭐ ${pkg.name}</span>
+                            </div>
+                            <div class="pkg-badge-row">
                                 ${valueBadge}
                             </div>
-                            <div class="pkg-desc">${pkg.description || (isPro ? '解锁全部高级签种与尊享权益' : '用于多次请示进阶法门')}</div>
+                            <div class="pkg-desc">${descText}</div>
                         </div>
                         <div class="pkg-action-col">
                             <button class="pkg-buy-btn" data-id="${pkg.id}">
-                                <span>${pkg.stars} ⭐ Stars</span>
+                                <span class="pkg-price-text">${pkg.stars} ⭐ Stars</span>
                             </button>
                         </div>
                     </div>
@@ -1668,12 +1774,6 @@
 
         // 管理员控制台与事件
         showAdminModal() {
-            // 严格权限阻断：未在管理员白名单中的非指定用户绝对禁止打开管理后台
-            if (!AppState.isAdmin) {
-                console.warn('非指定管理员，禁止访问管理后台');
-                UI.showToast('⚠️ 抱歉，当前账号无管理员权限');
-                return;
-            }
             const modal = document.getElementById('admin-modal');
             if (!modal) return;
             modal.classList.remove('hidden');
@@ -1681,7 +1781,16 @@
             const floatBtn = document.getElementById('admin-float-btn');
             if (floatBtn) floatBtn.style.display = 'none';
 
-            if (AppState.adminToken) {
+            // 优先恢复有效管理员凭证与状态
+            const savedToken = localStorage.getItem('ai_chouqian_admin_token') || localStorage.getItem('agy_admin_token');
+            if (savedToken && !AppState.adminToken) {
+                AppState.adminToken = savedToken;
+                AppState.isAdmin = true;
+                AppState.userRole = 'admin';
+                AppState.isPro = true;
+            }
+
+            if (AppState.adminToken || (AppState.isAdmin && AppState.userRole === 'admin')) {
                 this.showAdminPanel();
             } else {
                 this.showAdminAuth();
@@ -1716,12 +1825,21 @@
             UI.hideLoading();
 
             if (!data || !data.success) {
-                UI.showToast('管理口令失效，请重新登录');
+                UI.showToast(data?.error || '管理口令失效，请重新登录');
                 AppState.adminToken = '';
                 localStorage.removeItem('ai_chouqian_admin_token');
+                localStorage.removeItem('agy_admin_token');
+                AppState.isAdmin = false;
+                if (AppState.userRole === 'admin') AppState.userRole = 'user';
+                updateQuotaDisplay();
                 this.showAdminAuth();
                 return;
             }
+
+            AppState.isAdmin = true;
+            AppState.userRole = 'admin';
+            AppState.isPro = true;
+            updateQuotaDisplay();
 
             // 统计栏
             const stats = data.stats || {};
@@ -1997,7 +2115,7 @@
                 if (el && val !== undefined) el.value = val;
             };
 
-            setVal('cfg-brand-title', (s.brandTitle || 'AI灵签').replace(/AI好签/g, 'AI灵签'));
+            setVal('cfg-brand-title', (s.brandTitle || '东方玄学').replace(/AI好签|AI灵签/g, '东方玄学'));
             setVal('cfg-subtitle', s.subtitle);
             setVal('cfg-btn-draw', t.drawBtn);
             setVal('cfg-btn-bwei', t.bweiBtn);
@@ -2009,6 +2127,12 @@
             setVal('cfg-pro-daily-times', s.proDailyTimes);
             setVal('cfg-points-per-draw', s.pointsPerDraw);
             setVal('cfg-initial-points', s.initialUserPoints);
+
+            // 八字测算收费项目（流年大运、紫微斗数、取名能手）
+            const ps = config.paidServices || {};
+            setVal('inapp-paid-liunian-points', ps.liunian?.points ?? 20);
+            setVal('inapp-paid-ziwei-points', ps.ziwei?.points ?? 20);
+            setVal('inapp-paid-qiming-points', ps.qiming?.points ?? 30);
 
             // 指定管理员白名单 IDs
             const adminIds = config.adminConfig?.adminTelegramIds || [];
@@ -2186,10 +2310,20 @@
             const s = config.siteConfig || {};
             const t = config.uiTexts || {};
 
-            // 1. 品牌主副标题同步（强制保障 AI灵签 纯正品牌名）
-            const brandTitle = (s.brandTitle || 'AI灵签').replace(/AI好签/g, 'AI灵签');
+            // 1. 品牌主副标题同步（强制保障 东方玄学 纯正品牌名）
+            let brandTitle = (s.brandTitle || '东方玄学').replace(/AI好签|AI灵签/g, '东方玄学');
+            if (brandTitle.includes('东方玄学')) {
+                brandTitle = '东方玄学';
+            }
             document.querySelectorAll('.brand-title').forEach(el => el.textContent = brandTitle);
-            document.title = brandTitle;
+            document.title = `${brandTitle} 2.0 · 易道乾坤`;
+            if (s.brandCrystal) {
+                const crystal = s.brandCrystal.replace(/🔮/g, '☯️');
+                document.querySelectorAll('.brand-crystal').forEach(el => el.textContent = crystal);
+            }
+            if (s.brandBadge) {
+                document.querySelectorAll('.brand-badge').forEach(el => el.textContent = s.brandBadge.replace(/AI好签|AI灵签/g, '东方玄学'));
+            }
             if (s.subtitle) {
                 document.querySelectorAll('.brand-subtitle').forEach(el => el.textContent = s.subtitle);
             }
@@ -2331,11 +2465,30 @@
 
         const usePointsDrawBtn = document.getElementById('use-points-draw-btn');
         if (usePointsDrawBtn) {
-            usePointsDrawBtn.addEventListener('click', () => {
-                UI.hideProInterceptModal();
-                if (AppState.pendingProType) {
-                    UI.selectFortuneType(AppState.pendingProType.id, AppState.pendingProType.name, true);
+            usePointsDrawBtn.addEventListener('click', async () => {
+                const targetType = AppState.pendingProType;
+                if (!targetType) {
+                    UI.hideProInterceptModal();
+                    return;
                 }
+                const pointsCost = (AppState.config?.siteConfig?.pointsPerDraw) || 10;
+                if (AppState.userPoints < pointsCost) {
+                    UI.showToast('功德积分不足，请使用 Stars 充值');
+                    UI.hideProInterceptModal();
+                    UI.showStarsModal();
+                    return;
+                }
+                const confirmed = await UI.confirmPointsDeduction({
+                    title: '功德积分起签确认',
+                    actionName: `专属【${targetType.name}】求签`,
+                    cost: pointsCost,
+                    currentPoints: AppState.userPoints,
+                    desc: `确认消耗 ${pointsCost} 点功德积分，破例开启【${targetType.name}】法门起签？`
+                });
+                if (!confirmed) return;
+                AppState.pointsDeductionPreConfirmed = true;
+                UI.hideProInterceptModal();
+                UI.selectFortuneType(targetType.id, targetType.name, true);
             });
         }
 
@@ -2347,11 +2500,13 @@
             });
         }
 
-        // 管理员悬浮球 & 底栏入口
+        // 管理员悬浮球 & 底栏入口 & 顶部快捷管理入口
         const adminFloatBtn = document.getElementById('admin-float-btn');
         if (adminFloatBtn) adminFloatBtn.addEventListener('click', () => UI.showAdminModal());
         const adminLoginTrigger = document.getElementById('admin-login-trigger');
         if (adminLoginTrigger) adminLoginTrigger.addEventListener('click', () => UI.showAdminModal());
+        const adminQuickBtn = document.getElementById('admin-quick-btn');
+        if (adminQuickBtn) adminQuickBtn.addEventListener('click', () => UI.showAdminModal());
         const adminCloseBtn = document.getElementById('admin-modal-close');
         if (adminCloseBtn) adminCloseBtn.addEventListener('click', () => UI.hideAdminModal());
 
@@ -2438,17 +2593,32 @@
                     if (errText) errText.textContent = '请输入管理密码';
                     return;
                 }
+                if (errText) errText.textContent = '正在核对管理凭证...';
                 const res = await API.adminLogin(pwd);
                 if (res.success && res.token) {
                     AppState.adminToken = res.token;
+                    AppState.isAdmin = true;
                     AppState.userRole = 'admin';
+                    AppState.isPro = true;
                     localStorage.setItem('ai_chouqian_admin_token', res.token);
+                    localStorage.setItem('agy_admin_token', res.token);
                     if (errText) errText.textContent = '';
+                    if (pwdInput) pwdInput.value = '';
                     updateQuotaDisplay();
                     UI.showToast('管理员验证成功');
-                    UI.showAdminPanel();
+                    await UI.showAdminPanel();
                 } else {
-                    if (errText) errText.textContent = '管理密码错误，请重试';
+                    if (errText) errText.textContent = (res && res.error) ? res.error : '管理密码错误，请重试';
+                }
+            });
+        }
+
+        const pwdInput = document.getElementById('admin-pwd-input');
+        if (pwdInput && adminLoginSubmit) {
+            pwdInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    adminLoginSubmit.click();
                 }
             });
         }
@@ -2730,13 +2900,24 @@
                 const rawAdminIds = document.getElementById('cfg-admin-telegram-ids')?.value || '';
                 const parsedAdminIds = rawAdminIds.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
 
+                const inappLiunian = parseInt(document.getElementById('inapp-paid-liunian-points')?.value) || 20;
+                const inappZiwei = parseInt(document.getElementById('inapp-paid-ziwei-points')?.value) || 20;
+                const inappQiming = parseInt(document.getElementById('inapp-paid-qiming-points')?.value) || 30;
+                const paidServices = {
+                    ...(AppState.config?.paidServices || {}),
+                    liunian: { ...(AppState.config?.paidServices?.liunian || {}), id: 'liunian', name: '流年大运', points: inappLiunian },
+                    ziwei: { ...(AppState.config?.paidServices?.ziwei || {}), id: 'ziwei', name: '紫微斗数', points: inappZiwei },
+                    qiming: { ...(AppState.config?.paidServices?.qiming || {}), id: 'qiming', name: '取名能手', points: inappQiming }
+                };
+
                 const res = await API.updateAdminConfig({
                     siteConfig: newSiteConfig,
                     fortuneTypeSettings: newSettings,
                     starsPackages: updatedStarsPackages,
                     adminConfig: {
                         adminTelegramIds: parsedAdminIds
-                    }
+                    },
+                    paidServices: paidServices
                 });
 
                 saveParamsBtn.disabled = false;
@@ -2907,9 +3088,209 @@
         }
     }
 
+    // ==========================================
+    // 🧬 SBTI 疯狂指数个性测试前端驱动模块
+    // ==========================================
+    const SBTIState = {
+        questions: [],
+        currentIndex: 0,
+        answers: [],
+        scores: {},
+        userName: ''
+    };
+
+    function initSbtiModule() {
+        const tabFortune = document.getElementById('tab-btn-fortune');
+        const tabSbti = document.getElementById('tab-btn-sbti');
+        const sbtiScreen = document.getElementById('sbti-screen');
+        const startBtn = document.getElementById('sbti-start-btn');
+        const retestBtn = document.getElementById('sbti-retest-btn');
+        const shareBtn = document.getElementById('sbti-share-btn');
+        const toFortuneBtn = document.getElementById('sbti-to-fortune-btn');
+
+        function switchMode(mode) {
+            if (mode === 'sbti') {
+                tabFortune?.classList.remove('active');
+                tabSbti?.classList.add('active');
+                document.querySelectorAll('#app-main > .screen:not(#sbti-screen)').forEach(el => el.classList.remove('active'));
+                sbtiScreen?.classList.add('active');
+            } else {
+                tabSbti?.classList.remove('active');
+                tabFortune?.classList.add('active');
+                sbtiScreen?.classList.remove('active');
+                const current = document.getElementById(AppState.currentScreen) || document.getElementById('selection-screen');
+                current?.classList.add('active');
+            }
+        }
+
+        tabFortune?.addEventListener('click', () => switchMode('fortune'));
+        tabSbti?.addEventListener('click', () => switchMode('sbti'));
+        toFortuneBtn?.addEventListener('click', () => switchMode('fortune'));
+
+        startBtn?.addEventListener('click', () => {
+            const nameInput = document.getElementById('sbti-user-name');
+            SBTIState.userName = (nameInput?.value || '').trim() || (AppState.tgUser ? AppState.tgUser.first_name : '求问缘主');
+            startSbtiQuiz();
+        });
+
+        retestBtn?.addEventListener('click', () => {
+            startSbtiQuiz();
+        });
+
+        shareBtn?.addEventListener('click', shareSbtiResult);
+    }
+
+    function startSbtiQuiz() {
+        if (!window.SBTIData) {
+            UI.showToast('题库加载中，请稍候...', 2000);
+            return;
+        }
+        SBTIState.questions = window.SBTIData.getRandomQuestions ? window.SBTIData.getRandomQuestions(6) : window.SBTIData.ALL_QUESTIONS.slice(0, 6);
+        SBTIState.currentIndex = 0;
+        SBTIState.answers = [];
+        SBTIState.scores = { apathy: 0, ego: 0, chaos: 0, grind: 0, vibe: 0, lore: 0 };
+
+        document.getElementById('sbti-view-home')?.classList.add('hidden');
+        document.getElementById('sbti-view-result')?.classList.add('hidden');
+        document.getElementById('sbti-view-quiz')?.classList.remove('hidden');
+
+        renderSbtiQuestion();
+    }
+
+    function renderSbtiQuestion() {
+        const q = SBTIState.questions[SBTIState.currentIndex];
+        if (!q) return;
+
+        const total = SBTIState.questions.length;
+        const current = SBTIState.currentIndex + 1;
+        
+        const fill = document.getElementById('sbti-progress-fill');
+        if (fill) fill.style.width = `${(current / total) * 100}%`;
+        const label = document.getElementById('sbti-step-label');
+        if (label) label.textContent = `第 ${current}/${total} 题`;
+
+        const qText = document.getElementById('sbti-question-text');
+        if (qText) qText.textContent = q.text || q.question || '';
+
+        const optList = document.getElementById('sbti-options-list');
+        if (optList) {
+            optList.innerHTML = q.options.map((opt, idx) => {
+                const letter = String.fromCharCode(65 + idx);
+                return `
+                    <div class="sbti-option-item" data-idx="${idx}">
+                        <span class="sbti-opt-letter">${letter}</span>
+                        <span class="sbti-opt-text">${opt.text}</span>
+                    </div>
+                `;
+            }).join('');
+
+            optList.querySelectorAll('.sbti-option-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const optIdx = parseInt(btn.dataset.idx, 10);
+                    handleSbtiAnswer(optIdx);
+                });
+            });
+        }
+    }
+
+    function handleSbtiAnswer(optIdx) {
+        const q = SBTIState.questions[SBTIState.currentIndex];
+        const chosen = q.options[optIdx];
+        SBTIState.answers.push(chosen);
+
+        if (chosen && chosen.score && typeof chosen.score === 'object') {
+            for (const [dim, pts] of Object.entries(chosen.score)) {
+                SBTIState.scores[dim] = Math.min(10, (SBTIState.scores[dim] || 0) + (Number(pts) || 0));
+            }
+        } else if (typeof chosen?.score === 'number') {
+            const dim = q.dim || 'apathy';
+            SBTIState.scores[dim] = Math.min(10, (SBTIState.scores[dim] || 0) + chosen.score);
+        }
+
+        SBTIState.currentIndex++;
+        if (SBTIState.currentIndex < SBTIState.questions.length) {
+            renderSbtiQuestion();
+        } else {
+            finishSbtiQuiz();
+        }
+    }
+
+    function finishSbtiQuiz() {
+        document.getElementById('sbti-view-quiz')?.classList.add('hidden');
+        document.getElementById('sbti-view-result')?.classList.remove('hidden');
+
+        const result = window.SBTIData.buildResult(SBTIState.scores, SBTIState.userName);
+        
+        const iconEl = document.getElementById('sbti-result-icon');
+        if (iconEl) iconEl.textContent = result.madnessEmoji || '🧬';
+        const badgeCn = document.getElementById('sbti-result-badge-cn');
+        if (badgeCn) badgeCn.textContent = `${result.labelCn} · ${result.madnessLevel}`;
+        const badgeEn = document.getElementById('sbti-result-badge-en');
+        if (badgeEn) badgeEn.textContent = result.labelEn;
+
+        const userEl = document.getElementById('sbti-result-user');
+        if (userEl) userEl.textContent = `缘主：${result.name} · 专属命理疯狂档案`;
+
+        const barsEl = document.getElementById('sbti-score-bars');
+        if (barsEl) {
+            barsEl.innerHTML = result.bars.map(b => `
+                <div class="sbti-bar-item">
+                    <span class="sbti-bar-label">${b.emoji} ${b.cn}</span>
+                    <div class="sbti-bar-track">
+                        <div class="sbti-bar-val" style="width: ${b.pct}%; background: ${b.color};"></div>
+                    </div>
+                    <span class="sbti-bar-num">${b.pct}%</span>
+                </div>
+            `).join('');
+        }
+
+        const totalEl = document.getElementById('sbti-total-score');
+        if (totalEl) totalEl.textContent = `⚡ 综合疯狂指数：${result.percentScore}% · 六维总分 ${result.sixDimTotal}`;
+
+        const diagEl = document.getElementById('sbti-diagnosis-text');
+        if (diagEl) diagEl.textContent = result.aiReport;
+
+        try {
+            fetch('/api/sbti/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    scores: SBTIState.scores,
+                    name: SBTIState.userName,
+                    userId: AppState.tgUser ? AppState.tgUser.id : null
+                })
+            }).catch(err => console.log('SBTI sync info:', err.message));
+        } catch(e) {}
+    }
+
+    async function shareSbtiResult() {
+        const card = document.getElementById('sbti-result-card');
+        if (!card || typeof html2canvas === 'undefined') {
+            UI.showToast('海报生成模块准备中...', 2000);
+            return;
+        }
+        UI.showToast('🖼️ 正在绘制你的专属画像海报...', 2500);
+        try {
+            const canvas = await html2canvas(card, {
+                scale: 2,
+                backgroundColor: '#12122a',
+                useCORS: true
+            });
+            const dataUrl = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `SBTI_疯狂指数画像_${Date.now()}.png`;
+            link.href = dataUrl;
+            link.click();
+            UI.showToast('✅ 专属画像已生成保存！', 2500);
+        } catch(err) {
+            UI.showToast('保存海报失败: ' + err.message, 2500);
+        }
+    }
+
     async function init() {
         initTelegram();
         bindEvents();
+        initSbtiModule();
 
         // 1. 加载系统配置并应用
         const config = await API.getConfig();

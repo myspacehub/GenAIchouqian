@@ -40,6 +40,9 @@ class TelegramBotManager {
         // 会话等待用户输入提问的状态管理 (chatId -> { fortune, typeKey, stickIndex, timestamp })
         this.userPendingQuestions = new Map();
 
+        // 会话等待输入管理员认证口令的状态管理 (chatId -> { userId, timestamp })
+        this.pendingAdminAuth = new Map();
+
         // 预加载八大签种数据
         this.fortuneData = {};
         this.loadFortuneData();
@@ -250,7 +253,7 @@ class TelegramBotManager {
             // 设置机器人左下角与快捷命令菜单
             await this.apiCall('setMyCommands', {
                 commands: [
-                    { command: 'start', description: '开启 AI灵签 & 乾坤灵签面板' },
+                    { command: 'start', description: '开启 东方玄学 & 乾坤灵签面板' },
                     { command: 'chouqian', description: '祈福求签（八大灵签）' },
                     { command: 'my', description: '查看我的功德档案与剩余次数' },
                     { command: 'daily', description: '每日祈福签到领功德积分' },
@@ -366,7 +369,7 @@ class TelegramBotManager {
                 [{ text: '📜 查看功德档案', callback_data: 'menu_profile' }]
             ];
             if (this.webAppUrl && this.webAppUrl.startsWith('https://')) {
-                keyboard.unshift([{ text: '🔮 进入 AI灵签 2.0 Mini App', web_app: { url: this.webAppUrl } }]);
+                keyboard.unshift([{ text: '☯️ 进入 东方玄学 2.0 Mini App', web_app: { url: this.webAppUrl } }]);
             }
 
             await this.sendMessage(chatId, successText, {
@@ -443,9 +446,52 @@ class TelegramBotManager {
             return;
         }
 
+        // 1.5 检查该用户是否处于“等待输入管理员认证口令”的状态
+        if (this.pendingAdminAuth.has(chatId)) {
+            if (text === '/cancel') {
+                this.pendingAdminAuth.delete(chatId);
+                await this.sendMessage(chatId, '已取消管理员身份认证。');
+                return;
+            }
+            if (!text.startsWith('/')) {
+                this.pendingAdminAuth.delete(chatId);
+                const suppliedPass = text.trim().replace(/^["']|["']$/g, '');
+                const config = this.getCurrentConfig();
+                const adminPassword = (process.env.ADMIN_PASSWORD || config?.adminConfig?.adminPassword || 'admin888').trim().replace(/^["']|["']$/g, '');
+
+                if (suppliedPass === adminPassword) {
+                    user.role = 'admin';
+                    user.isPro = true;
+                    const tgIdStr = String(user.tgId || (tgUser && tgUser.id) || user.id.replace(/^tg_/, ''));
+                    if (!config.adminConfig) config.adminConfig = { adminPassword, adminTelegramIds: [] };
+                    if (!config.adminConfig.adminTelegramIds) config.adminConfig.adminTelegramIds = [];
+                    if (!config.adminConfig.adminTelegramIds.map(String).includes(tgIdStr)) {
+                        config.adminConfig.adminTelegramIds.push(tgIdStr);
+                    }
+                    if (typeof this.saveConfig === 'function') {
+                        this.saveConfig(config);
+                    }
+                    if (typeof this.saveUsersData === 'function') {
+                        const usersData = typeof this.getUsersData === 'function' ? this.getUsersData() : { users: {} };
+                        if (usersData && usersData.users && usersData.users[user.id]) {
+                            usersData.users[user.id].role = 'admin';
+                            usersData.users[user.id].isPro = true;
+                            this.saveUsersData(usersData);
+                        }
+                    }
+                    await this.sendMessage(chatId, `🎉 <b>管理员口令验证成功！</b>\n已为您的账号（ID: <code>${tgIdStr}</code>）开通管理员权限并登记至白名单。`);
+                    await this.handleAdminCommand(chatId, user, '/admin');
+                    return;
+                } else {
+                    await this.sendMessage(chatId, `❌ <b>管理员认证失败</b>\n认证口令错误，未能解锁管理后台。\n如需重新验证，请发送 /admin 重试。`);
+                    return;
+                }
+            }
+        }
+
         // 2. 指令：/start
         if (text.startsWith('/start')) {
-            const welcomeMsg = `<b>🙏 欢迎善信【${userName}】来到 AI灵签 2.0</b>\n\n` +
+            const welcomeMsg = `<b>🙏 欢迎善信【${userName}】来到 东方玄学 2.0</b>\n\n` +
                 `融合东方易经象数玄学与 AI 大模型智能推演。\n` +
                 `收录<b>观音、关帝、月老、土地公、黄大仙、文昌、财神、太岁</b>八方名签。\n\n` +
                 `✨ <b>您的当前缘分：</b>\n` +
@@ -493,7 +539,7 @@ class TelegramBotManager {
 
         // 8. 指令：/help, 帮助
         if (text.startsWith('/help') || text === '帮助') {
-            const helpMsg = `<b>📖 AI灵签 指引与道家规制</b>\n\n` +
+            const helpMsg = `<b>📖 东方玄学 指引与道家规制</b>\n\n` +
                 `• <b>求签方式</b>：点击签种或发送签种名称（如“关帝”、“月老”、“财神”）即可请签。\n` +
                 `• <b>古法掷筊</b>：抽取签木后，需以“一阴一阳之谓道”掷得圣筊方为应签。\n` +
                 `• <b>AI 大师解签</b>：获圣筊后，可针对事业、财运、姻缘、健康等指定提问，AI 宗师将为您深入剖析。\n` +
@@ -690,7 +736,7 @@ class TelegramBotManager {
         try {
             await this.apiCall('sendInvoice', {
                 chat_id: chatId,
-                title: `AI灵签 · ${pkg.name}`,
+                title: `东方玄学 · ${pkg.name}`,
                 description: pkg.description || `开通 ${pkg.name}`,
                 payload: payload,
                 currency: 'XTR',
@@ -766,11 +812,26 @@ class TelegramBotManager {
                     reply_markup: { inline_keyboard: keyboard }
                 });
                 return;
+            } else {
+                // 积分充足：根据业务规则严格先提醒用户、用户点击确认后才扣除积分并起签
+                const text = `🎋 <b>今日免费求签福报已满</b>\n\n` +
+                    `善信您好，今日免费求签次数已用尽（剩余 0 次）。\n` +
+                    `本次请示【${canonical.name}】需要消耗 <b>${pointsPerDraw} 点功德积分</b>。\n\n` +
+                    `• 当前剩余功德：<b>${user.points || 0} 积分</b>\n` +
+                    `• 扣除后剩余：<b>${Math.max(0, (user.points || 0) - pointsPerDraw)} 积分</b>\n\n` +
+                    `请点击下方按钮确认扣除积分并摇签：`;
+
+                const keyboard = [
+                    [{ text: `✨ 确认扣除 ${pointsPerDraw} 积分起签`, callback_data: `confirm_draw_${typeKey}_points` }],
+                    [{ text: '⭐️ 开通 PRO 每日免费求签', callback_data: 'menu_buy' }],
+                    [{ text: '❌ 取消', callback_data: 'menu_draw' }]
+                ];
+                await this.sendMessage(chatId, text, {
+                    reply_markup: { inline_keyboard: keyboard }
+                });
+                return;
             }
         }
-
-        // 3. 执行抽取签木
-        await this.performStickDraw(chatId, user, typeKey, false);
     }
 
     /**
@@ -993,20 +1054,64 @@ class TelegramBotManager {
      * 管理员快捷控制与指令处理
      */
     async handleAdminCommand(chatId, user, cmdText) {
-        const isAdmin = typeof this.isUserAdmin === 'function' ? this.isUserAdmin(user, { id: user.tgId }) : user.role === 'admin';
-        if (!isAdmin) {
-            await this.sendMessage(chatId, '⚠️ 抱歉，您不是系统登记的管理员账号，无权访问管理后台。\n若需配置管理员，请在服务器环境变量 `TELEGRAM_ADMIN_IDS` 中添加您的 Telegram ID。');
-            return;
+        const config = this.getCurrentConfig();
+        const adminPassword = (process.env.ADMIN_PASSWORD || config?.adminConfig?.adminPassword || 'admin888').trim().replace(/^["']|["']$/g, '');
+        const adminIds = (config?.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
+        const userTgId = String(user?.tgId || user?.id?.replace(/^tg_/, '') || '');
+
+        let isAdmin = (typeof this.isUserAdmin === 'function' ? this.isUserAdmin(user, { id: user.tgId }) : user.role === 'admin');
+        if (!isAdmin && userTgId && adminIds.includes(userTgId)) {
+            isAdmin = true;
+            user.role = 'admin';
         }
 
-        const config = this.getCurrentConfig();
+        // 解析是否在指令中直接附带了密码：例如 /admin mypassword
+        const parts = (cmdText || '').trim().split(/\s+/);
+        const suppliedPass = parts.length > 1 ? parts.slice(1).join(' ').trim().replace(/^["']|["']$/g, '') : null;
+
+        if (!isAdmin) {
+            // 1. 如果用户在指令中直接附带了口令
+            if (suppliedPass) {
+                if (suppliedPass === adminPassword) {
+                    isAdmin = true;
+                    user.role = 'admin';
+                    user.isPro = true;
+                    if (!config.adminConfig) config.adminConfig = { adminPassword, adminTelegramIds: [] };
+                    if (!config.adminConfig.adminTelegramIds) config.adminConfig.adminTelegramIds = [];
+                    if (userTgId && !config.adminConfig.adminTelegramIds.map(String).includes(userTgId)) {
+                        config.adminConfig.adminTelegramIds.push(userTgId);
+                    }
+                    if (typeof this.saveConfig === 'function') {
+                        this.saveConfig(config);
+                    }
+                    if (typeof this.saveUsersData === 'function') {
+                        const usersData = typeof this.getUsersData === 'function' ? this.getUsersData() : { users: {} };
+                        if (usersData && usersData.users && usersData.users[user.id]) {
+                            usersData.users[user.id].role = 'admin';
+                            usersData.users[user.id].isPro = true;
+                            this.saveUsersData(usersData);
+                        }
+                    }
+                    await this.sendMessage(chatId, `🎉 <b>管理员口令验证成功！</b>\n已为您的账号（ID: <code>${userTgId}</code>）开通管理员权限并登记至白名单。\n\n`);
+                } else {
+                    await this.sendMessage(chatId, '❌ <b>管理员认证失败</b>\n认证口令不正确，请核对后重试。\n<i>（您也可以直接输入 /admin 然后根据提示输入口令）</i>');
+                    return;
+                }
+            } else {
+                // 2. 如果未附带口令，进入等待输入口令状态（绝对不提示任何默认口令）
+                this.pendingAdminAuth.set(chatId, { userId: user.id, timestamp: Date.now() });
+                await this.sendMessage(chatId, '🔐 <b>东方玄学 · 管理员身份认证</b>\n\n检测到您尚未激活管理员权限。\n\n<b>请输入管理员认证口令以解锁后台：</b>\n<i>（请直接回复您的口令，或发送 /cancel 取消）</i>');
+                return;
+            }
+        }
+
         const usersData = typeof this.getUsersData === 'function' ? this.getUsersData() : { users: {} };
         const ordersData = typeof this.getStarsOrders === 'function' ? this.getStarsOrders() : [];
         const totalUsers = Object.keys(usersData.users || {}).length;
         const paidOrders = ordersData.filter(o => o.status === 'PAID');
         const totalStars = paidOrders.reduce((sum, o) => sum + (Number(o.starsAmount) || 0), 0);
 
-        const adminText = `👑 <b>【AI灵签 · 管理后台快捷控制台】</b>\n\n` +
+        const adminText = `👑 <b>【东方玄学 · 管理后台快捷控制台】</b>\n\n` +
             `尊敬的管理员 <b>${user.nickname || user.username || user.id}</b>：\n\n` +
             `📊 <b>系统实时运行概览：</b>\n` +
             `• 注册总缘主数：<b>${totalUsers} 位</b>\n` +
@@ -1051,7 +1156,7 @@ class TelegramBotManager {
 
         // 1. 导航菜单
         if (data === 'menu_start') {
-            await this.sendMessage(chatId, `<b>🙏 AI灵签 2.0 乾坤面板</b>\n请选择您要进行的祈福：`, {
+            await this.sendMessage(chatId, `<b>🙏 东方玄学 2.0 乾坤面板</b>\n请选择您要进行的祈福：`, {
                 reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
             });
             return;

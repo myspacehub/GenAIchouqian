@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>🔮 AI灵签 2.0 · 八卦星轨圆环</title>
+    <title>☯️ 东方玄学 2.0 · 八卦星轨圆环</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
         if (window.Telegram?.WebApp) {
@@ -39,8 +39,8 @@
         <!-- 头部导航与神龛状态 -->
         <header class="app-header">
             <div class="header-brand-row">
-                <span class="brand-crystal">🔮</span>
-                <span class="brand-title">AI灵签</span>
+                <span class="brand-crystal">☯️</span>
+                <span class="brand-title">东方玄学</span>
                 <span class="brand-badge">2.0</span>
             </div>
             <p class="subtitle">AI 智能解签 · 乾坤运转 · 诚心感应</p>
@@ -50,7 +50,20 @@
                 <span id="user-pro-badge" class="user-pro-pill">免费缘主</span>
                 <button id="recharge-stars-btn" class="stars-recharge-btn" title="Telegram Stars 充值与升级">⭐ 充值/升级</button>
                 <button id="sound-toggle-btn" class="sound-toggle-btn" title="开关法器灵音">🔊 灵音</button>
+                <button id="admin-quick-btn" class="admin-quick-btn" title="管理后台">⚙️ 管理</button>
             </div>
+
+            <!-- 顶部核心功能双核切换导航 -->
+            <nav class="app-nav-tabs">
+                <button class="nav-tab-btn active" id="tab-btn-fortune">
+                    <span class="tab-icon">🙏</span>
+                    <span class="tab-label">东方灵签</span>
+                </button>
+                <button class="nav-tab-btn" id="tab-btn-sbti">
+                    <span class="tab-icon">🧬</span>
+                    <span class="tab-label">SBTI六维测试</span>
+                </button>
+            </nav>
         </header>
 
         <!-- 主内容容器 -->
@@ -361,12 +374,95 @@
                     </div>
                 </div>
             </section>
+
+            <!-- 🧬 6. SBTI 2026 疯狂指数人格测试模块 -->
+            <section id="sbti-screen" class="screen sbti-module-screen">
+                <!-- SBTI 首页视图 -->
+                <div id="sbti-view-home" class="sbti-view">
+                    <div class="sbti-hero-card">
+                        <div class="sbti-hero-icon">🧬</div>
+                        <h2 class="sbti-hero-title">SBTI 2026<br><span class="sbti-gradient-text">疯狂指数个性测试</span></h2>
+                        <p class="sbti-hero-desc">6道精选题 · 随机抽取防背答案 · 深度探测你的六维精神浓度</p>
+
+                        <div class="sbti-features-grid">
+                            <div class="sbti-feature-item">
+                                <span class="sbti-f-icon">📝</span>
+                                <span class="sbti-f-text">随机6题防背题</span>
+                            </div>
+                            <div class="sbti-feature-item">
+                                <span class="sbti-f-icon">🤖</span>
+                                <span class="sbti-f-text">AI 精神特质分析</span>
+                            </div>
+                            <div class="sbti-feature-item">
+                                <span class="sbti-f-icon">📊</span>
+                                <span class="sbti-f-text">六维精神雷达指标</span>
+                            </div>
+                        </div>
+
+                        <div class="sbti-input-box">
+                            <label for="sbti-user-name">🏷️ 你的昵称 / 专属代号：</label>
+                            <input type="text" id="sbti-user-name" maxlength="16" placeholder="输入代号或留空使用默认昵称..." autocomplete="off" />
+                        </div>
+
+                        <button class="sbti-btn-primary" id="sbti-start-btn">⚡ 开启疯狂指数测试</button>
+                    </div>
+                </div>
+
+                <!-- SBTI 答题视图 -->
+                <div id="sbti-view-quiz" class="sbti-view hidden">
+                    <div class="sbti-quiz-header">
+                        <div class="sbti-progress-bar">
+                            <div class="sbti-progress-fill" id="sbti-progress-fill"></div>
+                        </div>
+                        <div class="sbti-quiz-meta">
+                            <span id="sbti-step-label">第 1/6 题</span>
+                            <span class="sbti-tag">🧬 疯狂维度探测</span>
+                        </div>
+                    </div>
+
+                    <div class="sbti-question-card">
+                        <p class="sbti-question-text" id="sbti-question-text">题目加载中...</p>
+                    </div>
+
+                    <div class="sbti-options-list" id="sbti-options-list"></div>
+                </div>
+
+                <!-- SBTI 结果视图 -->
+                <div id="sbti-view-result" class="sbti-view hidden">
+                    <div class="sbti-result-card" id="sbti-result-card">
+                        <div class="sbti-result-header">
+                            <div class="sbti-result-icon" id="sbti-result-icon">🧬</div>
+                            <div class="sbti-result-badge-cn" id="sbti-result-badge-cn">加载中...</div>
+                            <div class="sbti-result-badge-en" id="sbti-result-badge-en">Loading...</div>
+                        </div>
+
+                        <div class="sbti-result-user" id="sbti-result-user">你的专属测试档案</div>
+
+                        <div class="sbti-radar-section">
+                            <div class="sbti-section-title">📊 六维精神雷达指标</div>
+                            <div id="sbti-score-bars" class="sbti-score-bars"></div>
+                            <div id="sbti-total-score" class="sbti-total-score"></div>
+                        </div>
+
+                        <div class="sbti-diagnosis-section">
+                            <div class="sbti-section-title">🧠 AI 精神特质综合报告</div>
+                            <p class="sbti-diagnosis-text" id="sbti-diagnosis-text"></p>
+                        </div>
+
+                        <div class="sbti-actions-row">
+                            <button class="sbti-btn-primary" id="sbti-share-btn">📤 生成海报并分享</button>
+                            <button class="sbti-btn-secondary" id="sbti-retest-btn">🔄 重新测试</button>
+                            <button class="sbti-btn-text" id="sbti-to-fortune-btn">🙏 测完求个签 · 趋吉避凶</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
 
         <footer class="app-footer">
             <p id="app-footer-text">☯️ 易道在心，福自我求 · 签诗旨在启迪慧思，顺应天时，行善必有余庆</p>
-            <div style="text-align: center; margin-top: 6px;">
-                <button id="admin-login-trigger" class="admin-footer-trigger" style="display: none !important;" title="管理员通道">🔒 管理通道</button>
+            <div style="text-align: center; margin-top: 10px;">
+                <button id="admin-login-trigger" class="admin-footer-trigger" title="管理员通道">⚙️ 管理员控制台通道</button>
             </div>
         </footer>
     </div>
@@ -411,8 +507,8 @@
         <p id="loading-text">玄机运转，神意通达...</p>
     </div>
 
-    <!-- ⚙️ 管理员快捷悬浮球（仅对指定管理员展示） -->
-    <button id="admin-float-btn" class="admin-float-btn" style="display: none !important;" title="进入管理后台">⚙️ 管理后台</button>
+    <!-- ⚙️ 管理员快捷悬浮球 -->
+    <button id="admin-float-btn" class="admin-float-btn" title="进入管理后台">⚙️ 管理后台</button>
 
     <!-- 👑 PRO 专属灵签拦截引导模态框 -->
     <div id="pro-intercept-modal" class="custom-modal-overlay hidden">
@@ -447,24 +543,57 @@
         </div>
     </div>
 
+    <!-- 🪙 功德积分扣除二次确认模态框 -->
+    <div id="points-confirm-modal" class="custom-modal-overlay hidden">
+        <div class="custom-modal-dialog points-confirm-dialog">
+            <div class="custom-modal-header">
+                <h3 id="points-confirm-modal-title">🪙 功德消耗确认</h3>
+                <button class="modal-close-btn" id="points-confirm-close" aria-label="关闭">✕</button>
+            </div>
+            <div class="custom-modal-body text-center">
+                <div class="points-confirm-icon">☯️</div>
+                <h4 id="points-confirm-action-title">求签请示</h4>
+                <div class="points-confirm-cost-box">
+                    <div class="points-cost-row">
+                        <span class="cost-label">本次扣除功德：</span>
+                        <span class="cost-value" id="points-confirm-cost">-10 积分</span>
+                    </div>
+                    <div class="points-balance-row">
+                        <span class="balance-label">当前剩余：<b id="points-confirm-current">50</b> 积分</span>
+                        <span class="arrow-sep">➔</span>
+                        <span class="balance-after">扣除后：<b id="points-confirm-after">40</b> 积分</span>
+                    </div>
+                </div>
+                <p id="points-confirm-desc" class="points-confirm-desc">本次操作需要消耗功德积分，是否确认继续？</p>
+                <div class="points-confirm-actions">
+                    <button type="button" id="points-confirm-cancel-btn" class="action-btn secondary-btn">取消</button>
+                    <button type="button" id="points-confirm-ok-btn" class="action-btn points-confirm-primary-btn">确认扣除并继续</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ⚙️ 全功能管理员控制台模态框 -->
     <div id="admin-modal" class="custom-modal-overlay hidden">
         <div class="custom-modal-dialog admin-dialog">
             <div class="custom-modal-header admin-modal-header">
                 <div class="admin-header-title-wrap">
-                    <h3>⚙️ AI灵签 · 全功能管理控制台</h3>
+                    <h3>⚙️ 东方玄学 · 全功能管理控制台</h3>
                     <a href="/admin" target="_blank" class="admin-web-portal-link" title="在浏览器打开独立网页端后台">🌐 独立网页后台</a>
                 </div>
                 <button class="modal-close-btn" id="admin-modal-close" aria-label="关闭">✕</button>
             </div>
             <!-- 管理员密码认证 -->
             <div id="admin-login-view" class="admin-view">
-                <p class="admin-tip">请输入管理员口令进入管理后台：</p>
+                <p class="admin-tip">请输入管理员认证口令进入管理后台：</p>
                 <div class="admin-input-row">
                     <input type="password" id="admin-pwd-input" placeholder="请输入管理员认证口令" />
                     <button id="admin-login-submit" class="action-btn">解锁后台</button>
                 </div>
                 <p id="admin-login-err" class="error-text"></p>
+                <div style="margin-top: 16px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.15); text-align: center;">
+                    <a href="/admin" target="_blank" class="action-btn" style="display: inline-block; text-decoration: none; padding: 9px 18px; background: rgba(99, 102, 241, 0.25); border: 1.5px solid #818cf8; color: #E0E7FF; border-radius: 10px; font-size: 13.5px; font-weight: 700; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);">🌐 打开全屏独立 Web 管理后台 (/admin)</a>
+                </div>
             </div>
             <!-- 控制台主面板 -->
             <div id="admin-panel-view" class="admin-view hidden">
@@ -587,6 +716,22 @@
                     </div>
                     <h4 style="margin: 16px 0 8px; color: #F59E0B; font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">八大签种 PRO 专属权限设置：</h4>
                     <div id="admin-fortune-types-toggles" class="admin-toggles-grid"></div>
+
+                    <h4 style="margin: 16px 0 8px; color: #A5B4FC; font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">🔮 八字算命与深度测算收费设置：</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px;">
+                        <div class="admin-form-group">
+                            <label>📈 流年大运(积分)：</label>
+                            <input type="number" id="inapp-paid-liunian-points" min="0" value="20" />
+                        </div>
+                        <div class="admin-form-group">
+                            <label>✨ 紫微斗数(积分)：</label>
+                            <input type="number" id="inapp-paid-ziwei-points" min="0" value="20" />
+                        </div>
+                        <div class="admin-form-group">
+                            <label>🍼 取名能手(积分)：</label>
+                            <input type="number" id="inapp-paid-qiming-points" min="0" value="30" />
+                        </div>
+                    </div>
                     <button id="save-params-btn" class="action-btn" style="margin-top: 14px; font-weight: 800; font-size: 14px; background: linear-gradient(135deg, #F59E0B, #D97706); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);">💾 保存全部价格与规则设置</button>
                 </div>
                 <div class="admin-tab-content hidden" id="tab-stars">
@@ -644,6 +789,7 @@
     </div>
 
     <script src="html2canvas.min.js"></script>
+    <script src="sbti_questions.js"></script>
     <script src="sound.js?v=2.6.0"></script>
     <script src="fx.js?v=2.6.0"></script>
     <script src="app.js?v=3.3.0"></script>

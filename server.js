@@ -46,10 +46,10 @@ const PORT = process.env.PORT || 3000;
 // Enable CORS for Telegram and general WebApp access
 app.use((req, res, next) => {
     res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Admin-Token, X-TG-User-Id, X-Admin-Password');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE');
     if (req.method === 'OPTIONS') {
-        return res.sendStatus(200);
+        return res.sendStatus(204);
     }
     next();
 });
@@ -144,17 +144,20 @@ function getConfig() {
     }
     
     const cfg = cachedConfig;
-    // 环境变量优先级更高
+    // 环境变量优先级更高（支持 ADMIN_PASSWORD 及多格式 Telegram ID 白名单）
     if (process.env.ADMIN_PASSWORD) {
-        cfg.adminConfig.adminPassword = process.env.ADMIN_PASSWORD;
+        cfg.adminConfig.adminPassword = process.env.ADMIN_PASSWORD.trim().replace(/^["']|["']$/g, '');
     }
-    if (process.env.TELEGRAM_ADMIN_IDS) {
-        const envIds = process.env.TELEGRAM_ADMIN_IDS.split(',').map(s => s.trim()).filter(Boolean);
-        cfg.adminConfig.adminTelegramIds = Array.from(new Set([...(cfg.adminConfig.adminTelegramIds || []), ...envIds]));
+    const envAdminIdsStr = process.env.TELEGRAM_ADMIN_IDS || process.env.ADMIN_TELEGRAM_IDS || process.env.TELEGRAM_ADMIN_ID || process.env.ADMIN_IDS || process.env.ADMIN_ID;
+    if (envAdminIdsStr) {
+        const envIds = envAdminIdsStr.split(/[,，\s]+/).map(s => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+        cfg.adminConfig.adminTelegramIds = Array.from(new Set([...(cfg.adminConfig.adminTelegramIds || []).map(String), ...envIds]));
     }
     if (cfg.siteConfig) {
-        if (!cfg.siteConfig.brandTitle || cfg.siteConfig.brandTitle.includes('AI好签')) {
-            cfg.siteConfig.brandTitle = (cfg.siteConfig.brandTitle || 'AI灵签').replace(/AI好签/g, 'AI灵签');
+        cfg.siteConfig.brandTitle = (cfg.siteConfig.brandTitle || '东方玄学').replace(/AI好签|AI灵签/g, '东方玄学');
+        cfg.siteConfig.brandCrystal = '☯️';
+        if (cfg.siteConfig.brandBadge) {
+            cfg.siteConfig.brandBadge = cfg.siteConfig.brandBadge.replace(/AI好签|AI灵签/g, '东方玄学');
         }
     }
     cfg.fortuneTypeSettings = normalizeFortuneSettings(cfg.fortuneTypeSettings);
@@ -163,7 +166,7 @@ function getConfig() {
 
 function saveConfig(cfg) {
     if (cfg && cfg.siteConfig && cfg.siteConfig.brandTitle) {
-        cfg.siteConfig.brandTitle = cfg.siteConfig.brandTitle.replace(/AI好签/g, 'AI灵签');
+        cfg.siteConfig.brandTitle = cfg.siteConfig.brandTitle.replace(/AI好签|AI灵签/g, '东方玄学');
     }
     cachedConfig = cfg;
     db.saveConfigToDb(cfg);
@@ -190,14 +193,15 @@ function saveUsersData(data) {
 }
 
 function isUserAdmin(user, tgUser = null) {
+    if (user?.role === 'admin') return true;
     const cfg = getConfig();
     const adminIds = (cfg?.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
     const userTgId = (tgUser?.id ? String(tgUser.id) : null) || (user?.tgId ? String(user.tgId) : null) || (user?.id && user.id.startsWith('tg_') ? user.id.replace('tg_', '') : null);
 
-    if (adminIds.length > 0) {
-        return userTgId ? adminIds.includes(userTgId) : false;
+    if (userTgId && adminIds.includes(userTgId)) {
+        return true;
     }
-    return user?.role === 'admin';
+    return false;
 }
 
 function getOrCreateUser(userId, tgUser = null) {
@@ -282,16 +286,23 @@ global.fulfillStarsOrder = function(userId, packageId, orderId = null, chargeId 
     const user = data.users[userId];
     if (!user) return false;
 
-    if (pkg.type === 'pro') {
+    const isPro = pkg.type === 'pro' || pkg.isPro === true || (pkg.id && pkg.id.includes('pro'));
+    if (isPro) {
         user.isPro = true;
-        const durationDays = pkg.durationDays || 30;
-        const now = new Date();
-        const base = user.proExpireAt && new Date(user.proExpireAt) > now ? new Date(user.proExpireAt) : now;
-        base.setDate(base.getDate() + durationDays);
-        user.proExpireAt = base.toISOString();
-        user.times = Math.max(user.times, config.siteConfig.proDailyTimes || 20);
-    } else if (pkg.type === 'points') {
-        user.points = (user.points || 0) + (pkg.points || 100);
+        if (pkg.points) {
+            user.points = (user.points || 0) + pkg.points;
+        }
+        if (pkg.durationDays) {
+            const now = new Date();
+            const base = user.proExpireAt && new Date(user.proExpireAt) > now ? new Date(user.proExpireAt) : now;
+            base.setDate(base.getDate() + pkg.durationDays);
+            user.proExpireAt = base.toISOString();
+        } else {
+            user.proExpireAt = null; // 终身尊享会员
+        }
+        user.times = Math.max(user.times, config.siteConfig?.proDailyTimes || 20);
+    } else {
+        user.points = (user.points || 0) + (pkg.points || 50);
     }
     saveUsersData(data);
 
@@ -449,7 +460,7 @@ function normalizeFortuneSettings(existing = {}, incoming = null) {
 app.get('/api/config', (req, res) => {
     const config = getConfig();
     const siteConfig = Object.assign({}, config.siteConfig || {});
-    siteConfig.brandTitle = (siteConfig.brandTitle || 'AI灵签').replace(/AI好签/g, 'AI灵签');
+    siteConfig.brandTitle = (siteConfig.brandTitle || '东方玄学').replace(/AI好签|AI灵签/g, '东方玄学');
     res.json({
         success: true,
         siteConfig: siteConfig,
@@ -614,7 +625,7 @@ app.post('/api/stars/create-invoice', async (req, res) => {
     if (global.botInstance && currentBotToken && currentBotToken !== 'your_telegram_bot_token_here') {
         global.botInstance.token = currentBotToken;
             const invoiceLink = await global.botInstance.createInvoiceLink(
-                `AI灵签 · ${pkg.name}`,
+                `东方玄学 · ${pkg.name}`,
                 pkg.description || `开通 ${pkg.name}`,
                 payload,
                 pkg.stars
@@ -732,26 +743,74 @@ app.post('/api/admin/orders/reset', verifyAdminAuth, async (req, res) => {
 // 管理员后台系统 (Admin Dashboard APIs)
 // ========================================
 
+function getEffectiveAdminPassword() {
+    const config = getConfig();
+    const raw = process.env.ADMIN_PASSWORD || config.adminConfig?.adminPassword || 'admin888';
+    return String(raw).trim().replace(/^["']|["']$/g, '').trim();
+}
+
 app.post('/api/admin/login', (req, res) => {
     const { password, tgUserId } = req.body || {};
     const config = getConfig();
-    const adminPassword = process.env.ADMIN_PASSWORD || config.adminConfig?.adminPassword || 'admin888';
+    const adminPassword = getEffectiveAdminPassword();
     const adminIds = (config.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
+    const suppliedPass = String(password || '').trim().replace(/^["']|["']$/g, '').trim();
 
-    // 1. 优先校验管理员密码（适用于独立网页控制台 /admin 及管理员口令登录）
-    if (password && password === adminPassword) {
+    // 1. 优先校验管理员密码（支持环境变量去引号、前后空格容错）
+    const isPasswordCorrect = suppliedPass && (
+        suppliedPass === adminPassword ||
+        suppliedPass === String(process.env.ADMIN_PASSWORD || '').trim() ||
+        suppliedPass === String(config.adminConfig?.adminPassword || '').trim()
+    );
+
+    if (isPasswordCorrect) {
+        // 若同时传入了 Telegram 用户 ID，自动将其写入管理员白名单并提升角色
+        if (tgUserId) {
+            const tgIdStr = String(tgUserId).trim();
+            if (!adminIds.includes(tgIdStr)) {
+                if (!config.adminConfig) config.adminConfig = { adminPassword, adminTelegramIds: [] };
+                if (!config.adminConfig.adminTelegramIds) config.adminConfig.adminTelegramIds = [];
+                config.adminConfig.adminTelegramIds.push(tgIdStr);
+                saveConfig(config);
+            }
+            const uData = getUsersData();
+            const uKey = 'tg_' + tgIdStr;
+            if (!uData.users) uData.users = {};
+            if (!uData.users[uKey]) {
+                uData.users[uKey] = {
+                    id: uKey,
+                    tgId: tgIdStr,
+                    times: 9999,
+                    points: 9999,
+                    role: 'admin',
+                    isPro: true,
+                    isAdmin: true,
+                    createdAt: new Date().toISOString()
+                };
+            } else {
+                uData.users[uKey].role = 'admin';
+                uData.users[uKey].isAdmin = true;
+                uData.users[uKey].isPro = true;
+            }
+            saveUsersData(uData);
+        }
+        const token = 'admin_tok_' + Buffer.from(adminPassword).toString('base64');
         return res.json({
             success: true,
-            token: 'admin_tok_' + Buffer.from(adminPassword).toString('base64'),
+            token: token,
+            isAdmin: true,
+            role: 'admin',
             message: '管理员身份认证成功'
         });
     }
 
     // 2. Telegram Mini App 免密白名单自动校验
-    if (tgUserId && adminIds.includes(String(tgUserId))) {
+    if (tgUserId && adminIds.includes(String(tgUserId).trim())) {
         return res.json({
             success: true,
-            token: 'admin_tg_' + tgUserId,
+            token: 'admin_tg_' + String(tgUserId).trim(),
+            isAdmin: true,
+            role: 'admin',
             message: 'Telegram 管理员白名单验证成功'
         });
     }
@@ -771,24 +830,42 @@ function verifyAdminAuth(req, res, next) {
         token = rawHeader.slice(7).trim();
     }
     const config = getConfig();
-    const adminPassword = config.adminConfig?.adminPassword || 'admin888';
+    const adminPassword = getEffectiveAdminPassword();
     const adminIds = (config.adminConfig?.adminTelegramIds || []).map(String).filter(Boolean);
     const expectedToken = 'admin_tok_' + Buffer.from(adminPassword).toString('base64');
 
-    // 1. 如果持有主管理员密码 Token，直接通过（适用于独立网页控制台）
-    if (token && token === expectedToken) {
-        return next();
+    // 1. 如果持有主管理员密码 Token
+    if (token) {
+        if (token === expectedToken || token === Buffer.from(adminPassword).toString('base64')) {
+            return next();
+        }
+        if (token.startsWith('admin_tok_')) {
+            try {
+                const decoded = Buffer.from(token.replace('admin_tok_', ''), 'base64').toString('utf8');
+                if (decoded === adminPassword || decoded === (process.env.ADMIN_PASSWORD || '').trim()) {
+                    return next();
+                }
+            } catch (e) {}
+        }
     }
 
-    // 2. 如果持有 Telegram 管理员身份凭证
-    if (token && token.startsWith('admin_tg_')) {
-        const tgId = token.replace('admin_tg_', '');
-        if (adminIds.length > 0) {
-            if (adminIds.includes(tgId)) {
-                return next();
-            }
-            return res.status(403).json({ success: false, error: '非指定管理员，禁止访问管理后台' });
+    // 2. 检查 Telegram 身份凭证与白名单
+    const reqTgId = req.headers['x-tg-user-id'] || (token && token.startsWith('admin_tg_') ? token.replace('admin_tg_', '') : null);
+    if (reqTgId) {
+        const tgIdStr = String(reqTgId).trim();
+        if (adminIds.length > 0 && adminIds.includes(tgIdStr)) {
+            return next();
         }
+        const uData = getUsersData();
+        const u = uData.users && (uData.users['tg_' + tgIdStr] || uData.users[tgIdStr]);
+        if (u && (u.role === 'admin' || u.isAdmin === true)) {
+            return next();
+        }
+    }
+
+    // 3. 直接验证口令请求头 (可选备用)
+    const suppliedPass = (req.headers['x-admin-password'] || '').trim();
+    if (suppliedPass && (suppliedPass === adminPassword || suppliedPass === String(process.env.ADMIN_PASSWORD || '').trim())) {
         return next();
     }
 
@@ -972,7 +1049,7 @@ app.post('/api/admin/users/reset', verifyAdminAuth, async (req, res) => {
 app.post('/api/admin/config/update', verifyAdminAuth, (req, res) => {
     // 兼容 { siteConfig, ... } 以及 { newConfig: { siteConfig, ... } }
     const payload = req.body?.newConfig || req.body || {};
-    const { siteConfig, uiTexts, fortuneTypeSettings, starsPackages, adminConfig } = payload;
+    const { siteConfig, uiTexts, fortuneTypeSettings, starsPackages, adminConfig, paidServices } = payload;
     const currentConfig = getConfig();
 
     if (siteConfig) currentConfig.siteConfig = { ...currentConfig.siteConfig, ...siteConfig };
@@ -980,6 +1057,7 @@ app.post('/api/admin/config/update', verifyAdminAuth, (req, res) => {
     if (fortuneTypeSettings) currentConfig.fortuneTypeSettings = normalizeFortuneSettings(currentConfig.fortuneTypeSettings, fortuneTypeSettings);
     if (starsPackages) currentConfig.starsPackages = starsPackages;
     if (adminConfig) currentConfig.adminConfig = { ...currentConfig.adminConfig, ...adminConfig };
+    if (paidServices) currentConfig.paidServices = { ...currentConfig.paidServices, ...paidServices };
 
     const ok = saveConfig(currentConfig);
     if (ok) {
@@ -1104,15 +1182,46 @@ app.post('/api/bwa-bwei', (req, res) => {
 // Admin 管理面板 API
 // ========================================
 function checkAdminAuth(req, res, next) {
-    if (!ADMIN_TOKEN) {
-        return next();
-    }
-    const token = req.headers['authorization'] || req.query.token;
-    if (token === ADMIN_TOKEN || token === `Bearer ${ADMIN_TOKEN}`) {
-        return next();
-    }
-    return res.status(401).json({ success: false, error: '未授权：请提供有效的管理令牌' });
+    return verifyAdminAuth(req, res, next);
 }
+
+// API: 消耗功德积分使用八字/命理增值服务 (流年大运/紫微斗数/取名能手)
+app.post('/api/user/:userId/service/consume', (req, res) => {
+    const userId = req.params.userId;
+    const { serviceId } = req.body || {};
+    const config = getConfig();
+    const data = getUsersData();
+    const user = getOrCreateUser(userId);
+    const service = (config.paidServices && config.paidServices[serviceId]) || { id: serviceId, name: serviceId, points: 20 };
+    const cost = service.points !== undefined ? Number(service.points) : 20;
+
+    // PRO 会员或管理员免费判定
+    const isFree = (user.isPro && service.proFree !== false) || user.role === 'admin' || isUserAdmin(user);
+
+    if (!isFree) {
+        if ((user.points || 0) < cost) {
+            return res.json({
+                success: false,
+                needRecharge: true,
+                pointsCost: cost,
+                userPoints: user.points || 0,
+                msg: `功德积分不足（需 ${cost} 积分，当前剩余 ${user.points || 0} 积分），请使用 Stars 充值积分或升级 PRO 尊享！`
+            });
+        }
+        user.points = Math.max(0, (user.points || 0) - cost);
+        saveUsersData(data);
+    }
+
+    res.json({
+        success: true,
+        serviceId: service.id,
+        serviceName: service.name,
+        deductedPoints: isFree ? 0 : cost,
+        remainingPoints: user.points || 0,
+        isPro: user.isPro || false,
+        msg: `【${service.name}】已成功开启推演！`
+    });
+});
 
 app.get('/api/admin/users', checkAdminAuth, (req, res) => {
     const data = getUsersData();
@@ -1460,6 +1569,61 @@ app.get('/api/fortune/:type/:index', (req, res) => {
 });
 
 
+// ==========================================
+// 🧬 SBTI 2026 疯狂指数人格测试 API
+// ==========================================
+let sbtiModule = null;
+try {
+    sbtiModule = require('./public/sbti_questions.js');
+} catch (e) {
+    console.warn('⚠️ 未能加载 sbti_questions.js:', e.message);
+}
+
+app.get('/api/sbti/questions', (req, res) => {
+    if (!sbtiModule) {
+        return res.status(500).json({ success: false, error: 'SBTI 模块未初始化' });
+    }
+    const count = parseInt(req.query.count, 10) || 6;
+    const questions = sbtiModule.getRandomQuestions ? sbtiModule.getRandomQuestions(count) : sbtiModule.ALL_QUESTIONS.slice(0, count);
+    res.json({
+        success: true,
+        dimensions: sbtiModule.SBTI_DIMS,
+        questions: questions
+    });
+});
+
+app.post('/api/sbti/analyze', (req, res) => {
+    if (!sbtiModule) {
+        return res.status(500).json({ success: false, error: 'SBTI 模块未初始化' });
+    }
+    const { scores, name, userId } = req.body || {};
+    if (!scores) {
+        return res.status(400).json({ success: false, error: '缺少测评得分数据' });
+    }
+    const result = sbtiModule.buildResult(scores, name || '测试者');
+    
+    if (userId) {
+        const user = getOrCreateUser(String(userId));
+        if (user) {
+            if (!user.sbtiHistory) user.sbtiHistory = [];
+            user.sbtiHistory.unshift({
+                date: new Date().toISOString(),
+                labelCn: result.labelCn,
+                labelEn: result.labelEn,
+                madnessLevel: result.madnessLevel,
+                percentScore: result.percentScore
+            });
+            if (user.sbtiHistory.length > 20) user.sbtiHistory = user.sbtiHistory.slice(0, 20);
+            saveUsersData();
+        }
+    }
+
+    res.json({
+        success: true,
+        result
+    });
+});
+
 // 接收画卷截图上传并生成公开可访问的图片URL
 const SCROLLS_DIR = path.join(__dirname, "public", "scrolls");
 if (!fs.existsSync(SCROLLS_DIR)) {
@@ -1498,10 +1662,15 @@ app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-const TelegramBotManager = require('./bot');
+let TelegramBotManager = null;
+try {
+    TelegramBotManager = require('./bot');
+} catch (botLoadErr) {
+    console.warn('ℹ️ TelegramBotManager 加载提示:', botLoadErr.message);
+}
 
 app.listen(PORT, '0.0.0.0', async () => {
-    console.log(`🔮 AI灵签 Mini App 运行中: http://localhost:${PORT}`);
+    console.log(`☯️ 东方玄学 Mini App 运行中: http://localhost:${PORT}`);
     console.log(`👑 管理员主页 (Web Admin Portal): http://localhost:${PORT}/admin`);
     console.log(`🚀 服务就绪 (端口: ${PORT})`);
 
@@ -1526,22 +1695,24 @@ app.listen(PORT, '0.0.0.0', async () => {
     // 启动 Telegram Bot 守护服务（若配置了 TELEGRAM_BOT_TOKEN）
     const initialConfig = getConfig();
     const botToken = process.env.TELEGRAM_BOT_TOKEN || initialConfig.adminConfig?.telegramBotToken || '';
-    const bot = new TelegramBotManager({
-        token: (botToken !== 'your_telegram_bot_token_here') ? botToken : '',
-        webAppUrl: process.env.WEBAPP_URL || initialConfig.siteConfig?.webAppUrl || '',
-        getConfig,
-        saveConfig,
-        getUsersData,
-        saveUsersData,
-        getOrCreateUser,
-        isUserAdmin,
-        generateInterpretation,
-        getStarsOrders,
-        saveStarsOrders,
-        db
-    });
-    global.botInstance = bot;
-    bot.startPolling();
+    if (TelegramBotManager) {
+        const bot = new TelegramBotManager({
+            token: (botToken !== 'your_telegram_bot_token_here') ? botToken : '',
+            webAppUrl: process.env.WEBAPP_URL || initialConfig.siteConfig?.webAppUrl || '',
+            getConfig,
+            saveConfig,
+            getUsersData,
+            saveUsersData,
+            getOrCreateUser,
+            isUserAdmin,
+            generateInterpretation,
+            getStarsOrders,
+            saveStarsOrders,
+            db
+        });
+        global.botInstance = bot;
+        bot.startPolling();
+    }
 });
 
 module.exports = {

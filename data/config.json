@@ -4,13 +4,13 @@
     "adminTelegramIds": [
       "888",
       "777777",
-      "test_user_888"
+      "12345678"
     ]
   },
   "siteConfig": {
-    "brandTitle": "AI灵签",
+    "brandTitle": "东方玄学",
     "brandBadge": "2.0",
-    "brandCrystal": "🔮",
+    "brandCrystal": "☯️",
     "subtitle": "AI 智能解签 · 乾坤运转 · 诚心感应",
     "dailyFreeTimes": 8,
     "proDailyTimes": 20,
@@ -19,15 +19,41 @@
     "initialUserPoints": 50,
     "footerText": "☯️ 易道在心，福自我求 · 签诗旨在启迪慧思，顺应天时，行善必有余庆"
   },
+  "paidServices": {
+    "liunian": {
+      "id": "liunian",
+      "name": "流年大运",
+      "points": 20,
+      "stars": 10,
+      "proFree": true,
+      "desc": "未来10年每年详细运势与大运流年深度详批"
+    },
+    "ziwei": {
+      "id": "ziwei",
+      "name": "紫微斗数",
+      "points": 20,
+      "stars": 10,
+      "proFree": true,
+      "desc": "命宫主星精准安盘与十二宫位全景详批"
+    },
+    "qiming": {
+      "id": "qiming",
+      "name": "取名能手",
+      "points": 30,
+      "stars": 15,
+      "proFree": true,
+      "desc": "八字五行平衡与三才五格数理智能起名"
+    }
+  },
   "uiTexts": {
     "drawBtn": "🙏 诚心摇签",
     "bweiBtn": "🎲 诚心掷筊求印证",
     "skipBweiBtn": "直接恭阅签文 ⏩",
     "interpretBtn": "🔮 AI国学宗师深度解签",
     "reshuffleBtn": "🔄 重新摇签",
-    "shareBtn": "📤 分享福缘",
+    "shareBtn": "📤 分享福缘画卷",
     "homeBtn": "🏠 再请一签",
-    "prayerText": "凝神聚气，摇动灵签，感召神机降临",
+    "prayerText": "凝神聚气，摇动灵筒，感召天地神机降临",
     "bweiTip": "周易民俗：得签后掷筊，一阴一阳获「圣筊」，方印证此签确为神意指引。"
   },
   "fortuneTypeSettings": {
@@ -175,36 +201,36 @@
       "id": "caishen",
       "name": "财神签",
       "icon": "💰",
-      "isPro": true,
-      "proOnly": true
+      "isPro": false,
+      "proOnly": false
     },
     "财神": {
       "id": "caishen",
       "name": "财神签",
       "icon": "💰",
-      "isPro": true,
-      "proOnly": true
+      "isPro": false,
+      "proOnly": false
     },
     "财神签": {
       "id": "caishen",
       "name": "财神签",
       "icon": "💰",
-      "isPro": true,
-      "proOnly": true
+      "isPro": false,
+      "proOnly": false
     },
     "正财神签": {
       "id": "caishen",
       "name": "财神签",
       "icon": "💰",
-      "isPro": true,
-      "proOnly": true
+      "isPro": false,
+      "proOnly": false
     },
     "五路财神签": {
       "id": "caishen",
       "name": "财神签",
       "icon": "💰",
-      "isPro": true,
-      "proOnly": true
+      "isPro": false,
+      "proOnly": false
     },
     "taisui": {
       "id": "taisui",
@@ -244,28 +270,31 @@
   },
   "starsPackages": [
     {
-      "id": "pro_month",
-      "name": "30天 PRO 尊享会员",
-      "stars": 88,
+      "id": "pkg_points_50",
+      "type": "points",
+      "stars": 10,
+      "points": 50,
+      "name": "功德仙丹包",
+      "desc": "充值 50 点功德积分，尊享 5 次深度解签推演",
+      "isPro": false
+    },
+    {
+      "id": "pkg_points_150",
+      "type": "points",
+      "stars": 25,
+      "points": 150,
+      "name": "功德无量包",
+      "desc": "超值充值 150 点功德积分，畅享命理因事深度推演",
+      "isPro": false
+    },
+    {
+      "id": "pkg_pro_lifetime",
       "type": "pro",
-      "durationDays": 30,
-      "description": "解锁全部PRO专属签种、每日20次求签、AI宗师深度精批"
-    },
-    {
-      "id": "points_100",
-      "name": "100 功德积分",
-      "stars": 15,
-      "type": "points",
-      "points": 100,
-      "description": "用于求签次数用尽后抵扣，单次仅耗10积分"
-    },
-    {
-      "id": "points_500",
-      "name": "500 功德积分 (热推超值)",
       "stars": 50,
-      "type": "points",
       "points": 500,
-      "description": "超值加赠，畅解玄机，赠送优先推演通道"
+      "name": "终身尊享缘主",
+      "desc": "永久解锁专属签种，每日 20 次求签与尊享特权",
+      "isPro": true
     }
   ]
 }
