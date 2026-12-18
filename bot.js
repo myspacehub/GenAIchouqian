@@ -420,7 +420,7 @@ class TelegramBotManager {
                 `👑 身份权限：${user.isPro ? '🌟 PRO 尊享善信' : '普通居士'}\n` +
                 `🎋 今日剩余求签：<b>${user.times} 次</b>\n` +
                 `✨ 功德积分余额：<b>${user.points || 0} 积分</b>\n\n` +
-                `您可在私聊直接发送 /chouqian 求签，或打开下方 Mini App 沉浸体验！`;
+                `您可在私聊直接发送 /chouqian 开始求签祈福！`;
 
             const keyboard = [
                 [{ text: '🎋 立即求签祈福', callback_data: 'menu_draw' }],
@@ -620,11 +620,11 @@ class TelegramBotManager {
         // 8. 指令：/help, 帮助说明, 帮助
         if (text.startsWith('/help') || text.includes('帮助')) {
             const helpMsg = `<b>📖 AI灵签 指引与道家规制</b>\n\n` +
-                `• <b>求签方式</b>：点击左下角菜单进入 Mini App 体验 3D 星环古法掷筊，或直接发送签种名称（如“观音”、“关帝”、“月老”、“财神”）。\n` +
+                `• <b>求签方式</b>：直接发送签种名称（如“观音”、“关帝”、“月老”、“财神”）即可请签。\n` +
                 `• <b>古法掷筊</b>：抽取签木后，需以“一阴一阳之谓道”掷得圣筊方为应签。\n` +
                 `• <b>AI 大师解签</b>：获圣筊后，可针对事业、财运、姻缘、健康等指定提问，AI 宗师将为您深入剖析。\n` +
                 `• <b>指令大全</b>：\n` +
-                `  - /start ：进入 Mini App 乾坤道场\n` +
+                `  - /start ：开启乾坤道场\n` +
                 `  - /chouqian ：抽取八方灵签\n` +
                 `  - /my ：查看个人功德档案与剩余配额\n` +
                 `  - /daily ：每日祈福签到领功德积分\n` +
@@ -653,7 +653,7 @@ class TelegramBotManager {
 
         if (text.includes('今日运势') || text.startsWith('/today')) {
             const todayStr = new Date().toISOString().slice(0, 10);
-            await this.sendMessage(chatId, `🌤️ <b>【今日运势指南 · ${todayStr}】</b>\n\n• 吉神方位：东南（财神）、正南（喜神）\n• 宜：求嗣、祈福、交易、立券、安床\n• 忌：动土、破土、行丧、词讼\n\n💡 <i>心诚则灵，心安是福。点击左下角菜单即可进入 Mini App 请神指点迷津。</i>`);
+            await this.sendMessage(chatId, `🌤️ <b>【今日运势指南 · ${todayStr}】</b>\n\n• 吉神方位：东南（财神）、正南（喜神）\n• 宜：求嗣、祈福、交易、立券、安床\n• 忌：动土、破土、行丧、词讼\n\n💡 <i>心诚则灵，心安是福。祝您今日福星高照、万事如意！</i>`);
             return;
         }
 
@@ -668,7 +668,7 @@ class TelegramBotManager {
         }
 
         if (text.includes('SBTI') || text.includes('疯狂指数') || text.startsWith('/sbti')) {
-            await this.sendMessage(chatId, `🧬 <b>【SBTI 2026 疯狂指数个性测试】</b>\n\n6道防背题深度探测您的六维精神浓度！\n请点击左下角菜单打开 Mini App 开启推演。`);
+            await this.sendMessage(chatId, `🧬 <b>【SBTI 2026 疯狂指数个性测试】</b>\n\n6道防题深度探测您的六维精神浓度！诚意感应，洞悉您的隐藏精神画像。`);
             return;
         }
 
@@ -694,7 +694,7 @@ class TelegramBotManager {
                 `🐉 <b>生肖干支：</b> ${sx}年 (${yearPillar})\n\n` +
                 `✨ <b>命宫气象简评：</b>\n` +
                 `此命根基深厚，得天干地支清吉之气。早年宜沉潜自守、广修善业；中晚岁禄马交驰，谋事必得贵人匡扶。\n\n` +
-                `💡 <i>如需排布十二宫紫微星盘或抽取灵签解惑，请点击左下角菜单进入 Mini App 体验。</i>`;
+                `💡 <i>善恶由心，造化在己。广修善业，福寿绵长。</i>`;
 
             await this.sendMessage(chatId, baziSummary);
             return;
@@ -709,7 +709,7 @@ class TelegramBotManager {
         }
 
         // 11. 兜底回应并唤起八大签种
-        const fallbackMsg = `善信 <b>${userName}</b>，心中若有惑，且敬请八方仙圣指点迷津。\n\n可直接输入您想请的签种（如“观音灵签”），或点击左下角菜单打开 Mini App 沉浸体验。`;
+        const fallbackMsg = `善信 <b>${userName}</b>，心中若有惑，且敬请八方仙圣指点迷津。\n\n可直接输入您想请的签种（如“观音灵签”、“关帝灵签”、“财神签”等）开启求签。`;
         await this.sendMessage(chatId, fallbackMsg);
     }
 

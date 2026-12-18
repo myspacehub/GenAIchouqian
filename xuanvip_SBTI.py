@@ -3704,7 +3704,7 @@ def handle_stars_successful_payment(msg):
             f"💎 当前功德积分：<b>{user.get('points', 0)} 点</b>\n"
             f"🎴 今日剩余求签：<b>{user.get('times', 0)} 次</b>\n"
             f"{pro_tip}\n"
-            f"祝善信福运常在，吉祥如意！可在 Mini App 中畅享深度批析。"
+            f"祝善信福运常在，吉祥如意！"
         )
         tb.send_message(msg.chat.id, receipt, parse_mode='HTML')
     except Exception as e:
