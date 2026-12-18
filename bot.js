@@ -565,23 +565,25 @@ class TelegramBotManager {
 
         // 2. 指令：/start
         if (text.startsWith('/start')) {
-            // 先发送底部持久菜单键盘，确保各客户端底部始终显示 12 项功能图标
-            await this.sendMessage(chatId, `🏛️ <b>欢迎来到 AI灵签 2.0</b>\n融合东方易经象数玄学与 AI 大模型智能推演系统`, {
-                reply_markup: this.buildReplyKeyboard()
-            }).catch(() => {});
-
+            const hasWebApp = this.webAppUrl && this.webAppUrl.startsWith('https://');
             const welcomeMsg = `<b>🙏 欢迎善信【${userName}】来到 AI灵签 2.0</b>\n\n` +
-                `收录<b>观音、关帝、月老、土地公、黄大仙、文昌、财神、太岁</b>八方名签。\n\n` +
+                `收录<b>观音、关帝、月老、土地公、黄大仙、文昌、财神、太岁</b>八方名签与 <b>SBTI 六维命理测试</b>。\n\n` +
                 `✨ <b>您的当前缘分：</b>\n` +
                 `• 尊客身份：${user.isPro ? '🌟 PRO 尊享善信' : '普通居士'}\n` +
                 `• 今日求签：<b>${user.times} 次</b> | 功德积分：<b>${user.points || 0} 分</b>\n\n` +
-                `💡 <i>诚心默念心中所求，点击下方灵签按钮即可开启古法掷筊与 AI 详解！</i>`;
+                (hasWebApp 
+                    ? `🔮 <b>Mini App 乾坤道场已就绪：</b>\n点击下方按钮即可直接开启 Mini App 沉浸体验，或通过左下角【☯️ 开启AI灵签】菜单随时唤起。`
+                    : `💡 <i>诚心默念心中所求，发送 /chouqian 即可开启古法掷筊与 AI 详解！</i>`);
 
-            await this.sendMessage(chatId, welcomeMsg, {
-                reply_markup: {
-                    inline_keyboard: this.buildFortuneSelectionKeyboard()
-                }
-            });
+            const startOptions = {
+                reply_markup: hasWebApp ? {
+                    inline_keyboard: [
+                        [{ text: '☯️ 进入 Mini App 开启体验', web_app: { url: this.webAppUrl } }]
+                    ]
+                } : { remove_keyboard: true }
+            };
+
+            await this.sendMessage(chatId, welcomeMsg, startOptions);
             return;
         }
 
@@ -618,70 +620,55 @@ class TelegramBotManager {
         // 8. 指令：/help, 帮助说明, 帮助
         if (text.startsWith('/help') || text.includes('帮助')) {
             const helpMsg = `<b>📖 AI灵签 指引与道家规制</b>\n\n` +
-                `• <b>求签方式</b>：点击下方签种按钮或直接发送签种名称（如“观音”、“关帝”、“月老”、“财神”）即可请签。\n` +
+                `• <b>求签方式</b>：点击左下角菜单进入 Mini App 体验 3D 星环古法掷筊，或直接发送签种名称（如“观音”、“关帝”、“月老”、“财神”）。\n` +
                 `• <b>古法掷筊</b>：抽取签木后，需以“一阴一阳之谓道”掷得圣筊方为应签。\n` +
                 `• <b>AI 大师解签</b>：获圣筊后，可针对事业、财运、姻缘、健康等指定提问，AI 宗师将为您深入剖析。\n` +
                 `• <b>指令大全</b>：\n` +
+                `  - /start ：进入 Mini App 乾坤道场\n` +
                 `  - /chouqian ：抽取八方灵签\n` +
                 `  - /my ：查看个人功德档案与剩余配额\n` +
                 `  - /daily ：每日祈福签到领功德积分\n` +
                 `  - /buy ：Telegram Stars 充值与 PRO 会员订阅\n` +
                 `  - /admin ：管理后台 (管理员专享)\n\n` +
                 `<i>诚心感应，有求必应。祝您所愿皆顺遂！</i>`;
-            await this.sendMessage(chatId, helpMsg, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, helpMsg);
             return;
         }
 
         // 9. 智能识别玄学服务键盘快捷按钮（八字/紫微/姻缘/运势/吉时/取名/SBTI）
         if (text.includes('八字算命') || text.startsWith('/bazi')) {
-            await this.sendMessage(chatId, `🔮 <b>【八字算命 · 命理天机】</b>\n\n请发送您的姓名、出生年月日时和性别，例如：\n<code>张三 1990年5月15日 10:00 男</code>\n\n或点击下方进入 Mini App 体验全屏视觉推演：`, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, `🔮 <b>【八字算命 · 命理天机】</b>\n\n请发送您的姓名、出生年月日时和性别，例如：\n<code>张三 1990年5月15日 10:00 男</code>\n\n或点击左下角菜单进入 Mini App 体验全屏视觉推演。`);
             return;
         }
 
         if (text.includes('紫微斗数') || text.startsWith('/ziwei')) {
-            await this.sendMessage(chatId, `✨ <b>【紫微斗数 · 十二宫推演】</b>\n\n请发送您的姓名、出生年月日时和性别，例如：\n<code>李四 1995年8月18日 14:00 女</code>\n\n系统将排布紫微命盘并由 AI 宗师剖析命宫主星与运势：`, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, `✨ <b>【紫微斗数 · 十二宫推演】</b>\n\n请发送您的姓名、出生年月日时和性别，例如：\n<code>李四 1995年8月18日 14:00 女</code>\n\n系统将排布紫微命盘并由 AI 宗师剖析命宫主星与运势：`);
             return;
         }
 
         if (text.includes('姻缘测算') || text.startsWith('/yinyuan')) {
-            await this.sendMessage(chatId, `💕 <b>【月老红线 · 姻缘测算】</b>\n\n请发送您（与对方）的姓名与生辰，例如：\n<code>男方 张三 1990-05-15 女方 李四 1992-08-20</code>\n\n天赐良缘，即刻推演：`, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, `💕 <b>【月老红线 · 姻缘测算】</b>\n\n请发送您（与对方）的姓名与生辰，例如：\n<code>男方 张三 1990-05-15 女方 李四 1992-08-20</code>\n\n天赐良缘，即刻推演：`);
             return;
         }
 
         if (text.includes('今日运势') || text.startsWith('/today')) {
             const todayStr = new Date().toISOString().slice(0, 10);
-            await this.sendMessage(chatId, `🌤️ <b>【今日运势指南 · ${todayStr}】</b>\n\n• 吉神方位：东南（财神）、正南（喜神）\n• 宜：求嗣、祈福、交易、立券、安床\n• 忌：动土、破土、行丧、词讼\n\n💡 <i>心诚则灵，心安是福。点击下方八方名签即可请神指点迷津：</i>`, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, `🌤️ <b>【今日运势指南 · ${todayStr}】</b>\n\n• 吉神方位：东南（财神）、正南（喜神）\n• 宜：求嗣、祈福、交易、立券、安床\n• 忌：动土、破土、行丧、词讼\n\n💡 <i>心诚则灵，心安是福。点击左下角菜单即可进入 Mini App 请神指点迷津。</i>`);
             return;
         }
 
         if (text.includes('吉时查询') || text.startsWith('/jishi')) {
-            await this.sendMessage(chatId, `🕐 <b>【天乙贵人 · 吉时查询】</b>\n\n今日大利吉时：\n• 辰时（07:00-09:00）天乙贵人，大吉\n• 巳时（09:00-11:00）福星高照，万事顺意\n• 未时（13:00-15:00）青龙入命，谋事有成`, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, `🕐 <b>【天乙贵人 · 吉时查询】</b>\n\n今日大利吉时：\n• 辰时（07:00-09:00）天乙贵人，大吉\n• 巳时（09:00-11:00）福星高照，万事顺意\n• 未时（13:00-15:00）青龙入命，谋事有成`);
             return;
         }
 
         if (text.includes('取名能手') || text.startsWith('/qiming')) {
-            await this.sendMessage(chatId, `🍼 <b>【易经名学 · 取名能手】</b>\n\n请发送宝宝姓氏、出生时间与性别，例如：\n<code>王 2026年3月1日 08:30 男</code>\n\n五行生克与音律吉庆全析：`, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, `🍼 <b>【易经名学 · 取名能手】</b>\n\n请发送宝宝姓氏、出生时间与性别，例如：\n<code>王 2026年3月1日 08:30 男</code>\n\n五行生克与音律吉庆全析：`);
             return;
         }
 
         if (text.includes('SBTI') || text.includes('疯狂指数') || text.startsWith('/sbti')) {
-            await this.sendMessage(chatId, `🧬 <b>【SBTI 2026 疯狂指数个性测试】</b>\n\n6道防背题深度探测您的六维精神浓度！\n请打开 Mini App 或点击下方按键开启推演：`, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, `🧬 <b>【SBTI 2026 疯狂指数个性测试】</b>\n\n6道防背题深度探测您的六维精神浓度！\n请点击左下角菜单打开 Mini App 开启推演。`);
             return;
         }
 
@@ -707,11 +694,9 @@ class TelegramBotManager {
                 `🐉 <b>生肖干支：</b> ${sx}年 (${yearPillar})\n\n` +
                 `✨ <b>命宫气象简评：</b>\n` +
                 `此命根基深厚，得天干地支清吉之气。早年宜沉潜自守、广修善业；中晚岁禄马交驰，谋事必得贵人匡扶。\n\n` +
-                `💡 <i>如需排布十二宫紫微星盘或抽取灵签解惑，请点击下方名签或进入 Mini App 体验：</i>`;
+                `💡 <i>如需排布十二宫紫微星盘或抽取灵签解惑，请点击左下角菜单进入 Mini App 体验。</i>`;
 
-            await this.sendMessage(chatId, baziSummary, {
-                reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-            });
+            await this.sendMessage(chatId, baziSummary);
             return;
         }
 
@@ -724,10 +709,8 @@ class TelegramBotManager {
         }
 
         // 11. 兜底回应并唤起八大签种
-        const fallbackMsg = `善信 <b>${userName}</b>，心中若有惑，且敬请八方仙圣指点迷津。\n\n请在下方挑选欲请签种，或打开 Mini App 沉浸体验：`;
-        await this.sendMessage(chatId, fallbackMsg, {
-            reply_markup: { inline_keyboard: this.buildFortuneSelectionKeyboard() }
-        });
+        const fallbackMsg = `善信 <b>${userName}</b>，心中若有惑，且敬请八方仙圣指点迷津。\n\n可直接输入您想请的签种（如“观音灵签”），或点击左下角菜单打开 Mini App 沉浸体验。`;
+        await this.sendMessage(chatId, fallbackMsg);
     }
 
     /**
