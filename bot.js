@@ -20,7 +20,12 @@ const fs = require('fs');
 class TelegramBotManager {
     constructor(options = {}) {
         this.token = options.token || process.env.TELEGRAM_BOT_TOKEN || '';
-        this.webAppUrl = options.webAppUrl || process.env.WEBAPP_URL || '';
+        this.webAppUrl = this.normalizeUrl(options.webAppUrl 
+            || process.env.WEBAPP_URL 
+            || process.env.WEB_APP_URL 
+            || process.env.RENDER_EXTERNAL_URL 
+            || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : '')
+            || '');
         this.polling = false;
         this.lastUpdateId = 0;
         this.pollTimeout = null;
@@ -70,6 +75,98 @@ class TelegramBotManager {
             'caishen': 'caishen', '财神': 'caishen', '财神签': 'caishen', '五路财神签': 'caishen',
             'taisui': 'taisui', '太岁': 'taisui', '太岁签': 'taisui', '本命太岁签': 'taisui'
         };
+    }
+
+    normalizeUrl(url) {
+        if (!url || typeof url !== 'string') return '';
+        let clean = url.trim().replace(/\/+$/, '');
+        if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
+            clean = `https://${clean}`;
+        }
+        if (clean.startsWith('http://') && !clean.includes('localhost') && !clean.includes('127.0.0.1')) {
+            clean = clean.replace('http://', 'https://');
+        }
+        return clean;
+    }
+
+    getEffectiveWebAppUrl() {
+        if (this.webAppUrl && this.webAppUrl.startsWith('https://')) {
+            return this.webAppUrl;
+        }
+        const detected = this.normalizeUrl(
+            process.env.WEBAPP_URL 
+            || process.env.WEB_APP_URL 
+            || process.env.RENDER_EXTERNAL_URL 
+            || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : '')
+            || (typeof this.getConfig === 'function' ? (this.getConfig()?.siteConfig?.webAppUrl || '') : '')
+            || ''
+        );
+        if (detected && detected.startsWith('https://')) {
+            this.webAppUrl = detected;
+        }
+        return this.webAppUrl || '';
+    }
+
+    setWebAppUrl(url) {
+        const clean = this.normalizeUrl(url);
+        if (!clean || !clean.startsWith('https://')) return;
+        if (this.webAppUrl === clean) return;
+
+        this.webAppUrl = clean;
+        console.log(`🌐 [Telegram Bot] Mini App WebApp URL 已同步为: ${this.webAppUrl}`);
+        this.setupBotMenuAndCommands().catch((e) => {
+            console.warn('[Telegram Bot] 自动配置菜单异常:', e.message);
+        });
+    }
+
+    /**
+     * 设置机器人命令菜单与左下角 Mini App 快捷按钮
+     * @param {number|string|null} targetChatId - 若指定，则为该特定私聊会话强制设置 Menu Button，使其客户端瞬时生效
+     */
+    async setupBotMenuAndCommands(targetChatId = null) {
+        if (!this.token) return;
+
+        // 1. 设置 Bot 快捷指令列表（全局注册）
+        if (!targetChatId) {
+            await this.apiCall('setMyCommands', {
+                commands: [
+                    { command: 'start', description: '开启 东方灵签 & 乾坤道场' },
+                    { command: 'chouqian', description: '祈福求签（八大名签）' },
+                    { command: 'my', description: '查看功德档案与剩余次数' },
+                    { command: 'daily', description: '每日祈福签到领功德积分' },
+                    { command: 'buy', description: 'Stars 充值与 PRO 会员' },
+                    { command: 'admin', description: '管理后台快捷入口' },
+                    { command: 'help', description: '查看使用指引' }
+                ]
+            }).then(() => {
+                console.log('✅ [Telegram Bot] 已成功向 Telegram 注册快捷指令列表');
+            }).catch((err) => {
+                console.warn('[Telegram Bot] 注册快捷指令异常:', err.message);
+            });
+        }
+
+        // 2. 设置左下角菜单按钮 (Chat Menu Button -> Web App)
+        const appUrl = this.getEffectiveWebAppUrl();
+        if (appUrl && appUrl.startsWith('https://')) {
+            const payload = {
+                menu_button: {
+                    type: 'web_app',
+                    text: '☯️ 开启东方灵签',
+                    web_app: { url: appUrl }
+                }
+            };
+            if (targetChatId) {
+                payload.chat_id = targetChatId;
+            }
+
+            await this.apiCall('setChatMenuButton', payload).then(() => {
+                console.log(`✅ [Telegram Bot] 成功配置左下角 Mini App 菜单按钮${targetChatId ? ` (针对用户 ${targetChatId})` : ' (全局默认)'}: ${appUrl}`);
+            }).catch((err) => {
+                console.warn(`⚠️ [Telegram Bot] 配置左下角菜单按钮失败${targetChatId ? ` (用户 ${targetChatId})` : ''}:`, err.message);
+            });
+        } else {
+            console.warn('ℹ️ [Telegram Bot] 当前未检测到有效 HTTPS 的 WEBAPP_URL，左下角 Mini App 菜单暂待生效');
+        }
     }
 
     loadFortuneData() {
@@ -285,6 +382,8 @@ class TelegramBotManager {
                     });
                     console.log(`✅ [Telegram Bot] Webhook 模式已启用: ${targetUrl}`);
                     this.polling = false;
+                    // Webhook 模式下也必须向 Telegram 注册快捷指令与左下角菜单按钮！
+                    await this.setupBotMenuAndCommands();
                     return;
                 } catch (whErr) {
                     console.warn('[Telegram Bot] setWebhook 异常，转为轮询模式:', whErr.message);
@@ -296,27 +395,7 @@ class TelegramBotManager {
             } catch (wErr) {}
 
             // 设置机器人左下角与快捷命令菜单
-            await this.apiCall('setMyCommands', {
-                commands: [
-                    { command: 'start', description: '开启 AI灵签 & 乾坤面板' },
-                    { command: 'chouqian', description: '祈福求签（八大灵签）' },
-                    { command: 'my', description: '查看我的功德档案与剩余次数' },
-                    { command: 'daily', description: '每日祈福签到领功德积分' },
-                    { command: 'buy', description: 'Stars 充值与 PRO 会员订阅' },
-                    { command: 'admin', description: '管理后台快捷入口' },
-                    { command: 'help', description: '查看使用指引' }
-                ]
-            }).catch(() => {});
-
-            if (this.webAppUrl && this.webAppUrl.startsWith('https://')) {
-                await this.apiCall('setChatMenuButton', {
-                    menu_button: {
-                        type: 'web_app',
-                        text: '☯️ 开启AI灵签',
-                        web_app: { url: this.webAppUrl }
-                    }
-                }).catch(() => {});
-            }
+            await this.setupBotMenuAndCommands();
 
             this.pollLoop();
         } catch (err) {
@@ -442,13 +521,20 @@ class TelegramBotManager {
      * 生成底部常驻回复菜单键盘 (ReplyKeyboardMarkup)
      */
     buildReplyKeyboard() {
+        const appUrl = this.getEffectiveWebAppUrl();
+        const hasWebApp = appUrl && appUrl.startsWith('https://');
+
+        const rows = [];
+        if (hasWebApp) {
+            rows.push([{ text: '☯️ 开启东方灵签 Mini App', web_app: { url: appUrl } }]);
+        }
+        rows.push([{ text: '🎋 祈福求签' }, { text: '🔮 八字算命' }, { text: '💕 姻缘测算' }]);
+        rows.push([{ text: '✨ 紫微斗数' }, { text: '🌤️ 今日运势' }, { text: '🕐 吉时查询' }]);
+        rows.push([{ text: '🍼 取名能手' }, { text: '🧬 SBTI测试' }, { text: '⭐️ 功德充值与VIP' }]);
+        rows.push([{ text: '👤 我的档案' }, { text: '🙏 每日签到' }, { text: '📚 帮助' }]);
+
         return {
-            keyboard: [
-                [{ text: '🎋 祈福求签' }, { text: '🔮 八字算命' }, { text: '💕 姻缘测算' }],
-                [{ text: '✨ 紫微斗数' }, { text: '🌤️ 今日运势' }, { text: '🕐 吉时查询' }],
-                [{ text: '🍼 取名能手' }, { text: '🧬 SBTI测试' }, { text: '⭐️ 功德充值与VIP' }],
-                [{ text: '👤 我的档案' }, { text: '🙏 每日签到' }, { text: '📚 帮助' }]
-            ],
+            keyboard: rows,
             resize_keyboard: true,
             is_persistent: true
         };
@@ -512,6 +598,12 @@ class TelegramBotManager {
         const user = this.getUser(tgUser);
         const userName = user.nickname || tgUser.first_name || '缘主';
 
+        // 每次收到私聊消息时，即时保障为该用户刷新左下角 Mini App 快捷入口
+        const appUrl = this.getEffectiveWebAppUrl();
+        if (appUrl && appUrl.startsWith('https://')) {
+            this.setupBotMenuAndCommands(chatId).catch(() => {});
+        }
+
         // 1. 优先检查该用户是否处于“等待用户输入解签问题”的状态
         if (this.userPendingQuestions.has(chatId) && !text.startsWith('/')) {
             const pending = this.userPendingQuestions.get(chatId);
@@ -565,25 +657,39 @@ class TelegramBotManager {
 
         // 2. 指令：/start
         if (text.startsWith('/start')) {
-            const hasWebApp = this.webAppUrl && this.webAppUrl.startsWith('https://');
-            const welcomeMsg = `<b>🙏 欢迎善信【${userName}】来到 AI灵签 2.0</b>\n\n` +
-                `收录<b>观音、关帝、月老、土地公、黄大仙、文昌、财神、太岁</b>八方名签与 <b>SBTI 六维命理测试</b>。\n\n` +
-                `✨ <b>您的当前缘分：</b>\n` +
-                `• 尊客身份：${user.isPro ? '🌟 PRO 尊享善信' : '普通居士'}\n` +
+            const hasWebApp = appUrl && appUrl.startsWith('https://');
+
+            // 针对当前会话强行刷新左下角 WebApp 按钮
+            if (hasWebApp) {
+                await this.setupBotMenuAndCommands(chatId).catch(() => {});
+            }
+
+            const welcomeMsg = `<b>☯️ 欢迎来到 东方灵签 2.0 · 乾坤道场</b>\n\n` +
+                `善信【${userName}】，有缘相聚。\n` +
+                `全域收录<b>观音、关帝、月老、土地公、黄大仙、文昌、财神、太岁</b>八方仙圣名签与 <b>SBTI 2026 六维命理测试</b>。\n\n` +
+                `✨ <b>您的缘分档案：</b>\n` +
+                `• 居士阶位：${user.isPro ? '🌟 PRO 尊享善信' : '普通善信'}\n` +
                 `• 今日求签：<b>${user.times} 次</b> | 功德积分：<b>${user.points || 0} 分</b>\n\n` +
                 (hasWebApp 
-                    ? `🔮 <b>Mini App 乾坤道场已就绪：</b>\n点击下方按钮即可直接开启 Mini App 沉浸体验，或通过左下角【☯️ 开启AI灵签】菜单随时唤起。`
+                    ? `🔮 <b>【推荐体验】请点击下方按钮进入 Mini App 开启全屏推演：</b>\n3D 乾坤星环、古法掷筊、沉浸解签画卷与 SBTI 测试已就绪！\n<i>（您也可以随时点击屏幕左下角【☯️ 开启东方灵签】菜单打开）</i>`
                     : `💡 <i>诚心默念心中所求，发送 /chouqian 即可开启古法掷筊与 AI 详解！</i>`);
 
-            const startOptions = {
-                reply_markup: hasWebApp ? {
+            const startOptions = {};
+            if (hasWebApp) {
+                startOptions.reply_markup = {
                     inline_keyboard: [
-                        [{ text: '☯️ 进入 Mini App 开启体验', web_app: { url: this.webAppUrl } }]
+                        [{ text: '☯️ 打开 东方灵签 Mini App (全屏体验)', web_app: { url: appUrl } }]
                     ]
-                } : { remove_keyboard: true }
-            };
+                };
+            }
 
             await this.sendMessage(chatId, welcomeMsg, startOptions);
+
+            // 同时向新用户推送底部常驻全景直达按键（首行大按钮直达 Mini App）
+            await this.sendMessage(chatId, `👇 <i>您也可以点击下方常驻大按键或左下角菜单，随时一键唤起全屏道场：</i>`, {
+                reply_markup: this.buildReplyKeyboard()
+            }).catch(() => {});
+
             return;
         }
 

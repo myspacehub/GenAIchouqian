@@ -42,7 +42,7 @@ from datetime import datetime, timedelta
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import requests
 import telebot
-from telebot.types import Update, ReplyKeyboardMarkup, BotCommand, InlineKeyboardMarkup, InlineKeyboardButton, LabeledPrice, WebAppInfo
+from telebot.types import Update, ReplyKeyboardMarkup, BotCommand, InlineKeyboardMarkup, InlineKeyboardButton, LabeledPrice, WebAppInfo, MenuButtonWebApp, KeyboardButton
 
 logging.basicConfig(
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -2850,6 +2850,9 @@ def sbti_start_test(uid: str, name: str, chat_id: str) -> tuple:
 # ============ UI ============
 def main_menu(selective=False):
     kb = ReplyKeyboardMarkup(row_width=3, resize_keyboard=True, selective=selective)
+    web_url = os.getenv("WEBAPP_URL", "").strip() or os.getenv("RENDER_EXTERNAL_URL", "").strip()
+    if web_url and web_url.startswith("https://"):
+        kb.row(KeyboardButton("☯️ 开启东方灵签 Mini App", web_app=WebAppInfo(url=web_url)))
     kb.add("🎋 祈福求签", "🔮 八字算命", "💕 姻缘测算")
     kb.add("✨ 紫微斗数", "🌤️ 今日运势", "🕐 吉时查询")
     kb.add("🍼 取名能手", "🧬 SBTI测试", "⭐️ 功德充值与VIP")
@@ -3762,9 +3765,27 @@ def start_cmd(msg):
     user_service.pop(uid, None)
     for store in (date_type_wait, pending_service_confirm, bazi_context, yinyuan_context, qiming_context, sbti_context):
         store.pop(uid, None)
-    reply_user(msg,
-        "🏛️ *欢迎来到玄学大师*\n\n智能命理分析系统\n\n请选择服务：",
-        reply_markup=main_menu(selective=True), parse_mode='Markdown')
+
+    web_url = os.getenv("WEBAPP_URL", "").strip() or os.getenv("RENDER_EXTERNAL_URL", "").strip()
+    if web_url and web_url.startswith("https://"):
+        try:
+            tb.set_chat_menu_button(chat_id=msg.chat.id, menu_button=MenuButtonWebApp(type="web_app", text="☯️ 开启东方灵签", web_app=WebAppInfo(url=web_url)))
+        except Exception:
+            pass
+
+    welcome_text = (
+        "☯️ *欢迎来到 东方灵签 2.0 · 乾坤道场*\n\n"
+        "本道场收录八方仙圣名签与 *SBTI 2026 六维命理测试*。\n\n"
+        "👉 *【推荐体验】请点击下方按钮进入 Mini App 体验全屏推演：*\n"
+        "3D 乾坤星环、古法掷筊、沉浸解签画卷已就绪！\n"
+        "_(您也可以随时点击屏幕左下角菜单【☯️ 开启东方灵签】唤起)_"
+    )
+    kb = InlineKeyboardMarkup()
+    if web_url and web_url.startswith("https://"):
+        kb.add(InlineKeyboardButton("☯️ 打开 东方灵签 Mini App (全屏体验)", web_app=WebAppInfo(url=web_url)))
+
+    reply_user(msg, welcome_text, reply_markup=kb if kb.keyboard else None, parse_mode='Markdown')
+    reply_user(msg, "👇 您也可以点击下方常驻按键或左下角菜单随时唤起全屏道场：", reply_markup=main_menu(selective=True), parse_mode='Markdown')
 
 # ── 命令别名：让 BotCommand 菜单里的 /bazi /yinyuan 等也能触发对应功能 ──
 @tb.message_handler(commands=['bazi'])

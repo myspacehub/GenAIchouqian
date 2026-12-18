@@ -54,6 +54,21 @@ app.use((req, res, next) => {
     next();
 });
 
+// 自动捕获当前公网 HTTPS 访问域名并同步至 Bot，保障无论是否在环境变量硬编码 WEBAPP_URL，左下角 Mini App 均自动生效
+app.use((req, res, next) => {
+    if (global.botInstance && (!global.botInstance.webAppUrl || !global.botInstance.webAppUrl.startsWith('https://'))) {
+        const proto = req.headers['x-forwarded-proto'] || (req.secure ? 'https' : req.protocol);
+        const host = req.get('host') || req.headers.host;
+        if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+            const detected = `https://${host}`;
+            if (typeof global.botInstance.setWebAppUrl === 'function') {
+                global.botInstance.setWebAppUrl(detected);
+            }
+        }
+    }
+    next();
+});
+
 // Parse JSON bodies (提升限制至 50mb，彻底避免 request entity too large)
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
@@ -1946,10 +1961,17 @@ app.listen(PORT, '0.0.0.0', async () => {
     // 启动 Telegram Bot 守护服务（若配置了 TELEGRAM_BOT_TOKEN）
     const initialConfig = getConfig();
     const botToken = process.env.TELEGRAM_BOT_TOKEN || initialConfig.adminConfig?.telegramBotToken || '';
+    const initialWebAppUrl = process.env.WEBAPP_URL 
+        || process.env.WEB_APP_URL 
+        || process.env.RENDER_EXTERNAL_URL 
+        || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : '')
+        || initialConfig.siteConfig?.webAppUrl 
+        || '';
+
     if (TelegramBotManager) {
         const bot = new TelegramBotManager({
             token: (botToken !== 'your_telegram_bot_token_here') ? botToken : '',
-            webAppUrl: process.env.WEBAPP_URL || initialConfig.siteConfig?.webAppUrl || '',
+            webAppUrl: initialWebAppUrl,
             getConfig,
             saveConfig,
             getUsersData,

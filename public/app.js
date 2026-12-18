@@ -562,8 +562,9 @@
             const total = shuffledTypes.length;
 
             const stage = document.getElementById('circle-orbit-stage');
-            const stageW = stage ? stage.clientWidth : 390;
-            const stageH = stage ? stage.clientHeight : stageW;
+            const fallbackW = Math.min(window.innerWidth ? (window.innerWidth - 28) : 390, 420) || 390;
+            const stageW = (stage && stage.clientWidth > 100) ? stage.clientWidth : fallbackW;
+            const stageH = (stage && stage.clientHeight > 100) ? stage.clientHeight : stageW;
 
             // 根据容器尺寸精准自适应半径与卡片尺寸
             let radius = 152;
@@ -657,8 +658,9 @@
             const nodes = orbitRing.querySelectorAll('.orbit-node');
             if (!nodes.length) return;
 
-            const stageW = stage.clientWidth || 390;
-            const stageH = stage.clientHeight || stageW;
+            const fallbackW = Math.min(window.innerWidth ? (window.innerWidth - 28) : 390, 420) || 390;
+            const stageW = (stage && stage.clientWidth > 100) ? stage.clientWidth : fallbackW;
+            const stageH = (stage && stage.clientHeight > 100) ? stage.clientHeight : stageW;
 
             let radius = 152;
             let nodeW = 76;
@@ -3387,8 +3389,14 @@
                 sbtiScreen?.classList.remove('active');
                 const current = document.getElementById(AppState.currentScreen) || document.getElementById('selection-screen');
                 current?.classList.add('active');
+                if (AppState.currentView === 'ring') {
+                    setTimeout(() => UI.updateOrbitPositions(), 50);
+                }
             }
         }
+
+        // 默认进入 SBTI 六维测试界面
+        switchMode('sbti');
 
         tabFortune?.addEventListener('click', () => switchMode('fortune'));
         tabSbti?.addEventListener('click', () => switchMode('sbti'));
