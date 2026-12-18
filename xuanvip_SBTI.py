@@ -3059,6 +3059,16 @@ def get_users_data():
 
     return data
 
+def save_config(cfg):
+    try:
+        os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
+        with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        return True
+    except Exception as e:
+        logger.error(f"保存 config.json 异常: {e}")
+        return False
+
 def save_users_data(data):
     try:
         os.makedirs(os.path.dirname(USERS_FILE), exist_ok=True)
@@ -4706,7 +4716,7 @@ if FLASK_AVAILABLE:
 
     @app.route('/api/admin/login', methods=['POST'])
     def api_admin_login():
-        data = request.json or {}
+        data = request.get_json(silent=True, force=True) or {}
         pwd = str(data.get('password') or '').strip().strip('"').strip("'").strip()
         tg_id = data.get('tgUserId')
         cfg = get_config()
@@ -4791,7 +4801,7 @@ if FLASK_AVAILABLE:
         is_auth, _ = verify_flask_admin_auth()
         if not is_auth:
             return jsonify({"success": False, "error": "未授权：需要管理员权限"}), 403
-        payload = request.json or {}
+        payload = request.get_json(silent=True, force=True) or {}
         if 'newConfig' in payload:
             payload = payload['newConfig']
         cfg = get_config()
@@ -4809,7 +4819,7 @@ if FLASK_AVAILABLE:
         is_auth, _ = verify_flask_admin_auth()
         if not is_auth:
             return jsonify({"success": False, "error": "未授权：需要管理员权限"}), 403
-        req_data = request.json or {}
+        req_data = request.get_json(silent=True, force=True) or {}
         user_id = req_data.get('userId') or req_data.get('targetUserId')
         updates = req_data.get('updates') or req_data.get('updateFields') or {}
         data = get_users_data()
@@ -4829,7 +4839,7 @@ if FLASK_AVAILABLE:
         is_auth, _ = verify_flask_admin_auth()
         if not is_auth:
             return jsonify({"success": False, "error": "未授权：需要管理员权限"}), 403
-        req_data = request.json or {}
+        req_data = request.get_json(silent=True, force=True) or {}
         uid = target_user_id or req_data.get('userId') or req_data.get('targetUserId')
         if not uid:
             return jsonify({"success": False, "error": "缺少目标缘主ID"}), 400
@@ -4889,7 +4899,7 @@ if FLASK_AVAILABLE:
         is_auth, _ = verify_flask_admin_auth()
         if not is_auth:
             return jsonify({"success": False, "error": "未授权：需要管理员权限"}), 403
-        uids = (request.json or {}).get('userIds', [])
+        uids = (request.get_json(silent=True, force=True) or {}).get('userIds', [])
         data = get_users_data()
         deleted = []
         for uid in uids:
@@ -4905,7 +4915,7 @@ if FLASK_AVAILABLE:
         is_auth, _ = verify_flask_admin_auth()
         if not is_auth:
             return jsonify({"success": False, "error": "未授权：需要管理员权限"}), 403
-        confirm_text = (request.json or {}).get('confirmText', '')
+        confirm_text = (request.get_json(silent=True, force=True) or {}).get('confirmText', '')
         if confirm_text != 'CLEAR_USERS':
             return jsonify({"success": False, "error": "请在确认框中输入 CLEAR_USERS 确认清0"}), 400
         data = get_users_data()
@@ -4965,7 +4975,7 @@ if FLASK_AVAILABLE:
         is_auth, _ = verify_flask_admin_auth()
         if not is_auth:
             return jsonify({"success": False, "error": "未授权：需要管理员权限"}), 403
-        data = request.json or {}
+        data = request.get_json(silent=True, force=True) or {}
         database_url = (data.get('databaseUrl') or '').strip()
         if not database_url:
             return jsonify({"success": False, "error": "请提供有效的 DATABASE_URL 连接串"}), 400
@@ -5042,6 +5052,18 @@ if FLASK_AVAILABLE:
     def api_405_handler(e):
         if request.path.startswith('/api/'):
             return jsonify({"success": False, "error": f"方法不被允许: {request.method} {request.path}"}), 405
+        return e
+
+    @app.errorhandler(415)
+    def api_415_handler(e):
+        if request.path.startswith('/api/'):
+            return jsonify({"success": False, "error": "不支持的请求格式(Unsupported Media Type)，请使用 Content-Type: application/json"}), 415
+        return e
+
+    @app.errorhandler(500)
+    def api_500_handler(e):
+        if request.path.startswith('/api/'):
+            return jsonify({"success": False, "error": f"服务器内部错误: {getattr(e, 'description', str(e))}"}), 500
         return e
 
     @app.route('/api/draw/<fortune_type>', methods=['GET'])
