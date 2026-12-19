@@ -130,7 +130,7 @@ class TelegramBotManager {
         if (!targetChatId) {
             await this.apiCall('setMyCommands', {
                 commands: [
-                    { command: 'start', description: '开启 东方灵签 & 乾坤道场' },
+                    { command: 'start', description: '开启 AI灵签 & 乾坤道场' },
                     { command: 'chouqian', description: '祈福求签（八大名签）' },
                     { command: 'my', description: '查看功德档案与剩余次数' },
                     { command: 'daily', description: '每日祈福签到领功德积分' },
@@ -151,7 +151,7 @@ class TelegramBotManager {
             const payload = {
                 menu_button: {
                     type: 'web_app',
-                    text: '☯️ 开启东方灵签',
+                    text: '☯️ 开启AI灵签',
                     web_app: { url: appUrl }
                 }
             };
@@ -526,7 +526,7 @@ class TelegramBotManager {
 
         const rows = [];
         if (hasWebApp) {
-            rows.push([{ text: '☯️ 开启东方灵签 Mini App', web_app: { url: appUrl } }]);
+            rows.push([{ text: '☯️ 开启AI灵签 Mini App', web_app: { url: appUrl } }]);
         }
         rows.push([{ text: '🎋 祈福求签' }, { text: '🔮 八字算命' }, { text: '💕 姻缘测算' }]);
         rows.push([{ text: '✨ 紫微斗数' }, { text: '🌤️ 今日运势' }, { text: '🕐 吉时查询' }]);
@@ -664,21 +664,21 @@ class TelegramBotManager {
                 await this.setupBotMenuAndCommands(chatId).catch(() => {});
             }
 
-            const welcomeMsg = `<b>☯️ 欢迎来到 东方灵签 2.0 · 乾坤道场</b>\n\n` +
+            const welcomeMsg = `<b>☯️ 欢迎来到 AI灵签 2.0 · 乾坤道场</b>\n\n` +
                 `善信【${userName}】，有缘相聚。\n` +
                 `全域收录<b>观音、关帝、月老、土地公、黄大仙、文昌、财神、太岁</b>八方仙圣名签与 <b>SBTI 2026 六维命理测试</b>。\n\n` +
                 `✨ <b>您的缘分档案：</b>\n` +
                 `• 居士阶位：${user.isPro ? '🌟 PRO 尊享善信' : '普通善信'}\n` +
                 `• 今日求签：<b>${user.times} 次</b> | 功德积分：<b>${user.points || 0} 分</b>\n\n` +
                 (hasWebApp 
-                    ? `🔮 <b>【推荐体验】请点击下方按钮进入 Mini App 开启全屏推演：</b>\n3D 乾坤星环、古法掷筊、沉浸解签画卷与 SBTI 测试已就绪！\n<i>（您也可以随时点击屏幕左下角【☯️ 开启东方灵签】菜单打开）</i>`
+                    ? `🔮 <b>【推荐体验】请点击下方按钮进入 Mini App 开启全屏推演：</b>\n3D 乾坤星环、古法掷筊、沉浸解签画卷与 SBTI 测试已就绪！\n<i>（您也可以随时点击屏幕左下角【☯️ 开启AI灵签】菜单打开）</i>`
                     : `💡 <i>诚心默念心中所求，发送 /chouqian 即可开启古法掷筊与 AI 详解！</i>`);
 
             const startOptions = {};
             if (hasWebApp) {
                 startOptions.reply_markup = {
                     inline_keyboard: [
-                        [{ text: '☯️ 打开 东方灵签 Mini App (全屏体验)', web_app: { url: appUrl } }]
+                        [{ text: '☯️ 打开 AI灵签 Mini App (全屏体验)', web_app: { url: appUrl } }]
                     ]
                 };
             }

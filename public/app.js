@@ -2372,7 +2372,7 @@
                 if (el && val !== undefined) el.value = val;
             };
 
-            setVal('cfg-brand-title', (s.brandTitle || 'AI灵签').replace(/东方玄学|AI好签/g, 'AI灵签'));
+            setVal('cfg-brand-title', (s.brandTitle || 'AI灵签').replace(/东方玄学|AI好签|东方灵签/g, 'AI灵签'));
             setVal('cfg-subtitle', s.subtitle);
             setVal('cfg-btn-draw', t.drawBtn);
             setVal('cfg-btn-bwei', t.bweiBtn);
@@ -2568,18 +2568,20 @@
             const t = config.uiTexts || {};
 
             // 1. 品牌主副标题同步（保障 AI灵签 纯正品牌名）
-            let brandTitle = (s.brandTitle || 'AI灵签').replace(/东方玄学|AI好签/g, 'AI灵签');
-            if (brandTitle.includes('AI灵签')) {
+            let brandTitle = (s.brandTitle || 'AI灵签').replace(/东方玄学|AI好签|东方灵签/g, 'AI灵签');
+            if (brandTitle.includes('AI灵签') || brandTitle.includes('东方灵签')) {
                 brandTitle = 'AI灵签';
             }
             document.querySelectorAll('.brand-title').forEach(el => el.textContent = brandTitle);
             document.title = `${brandTitle} 2.0 · 易道乾坤`;
+            const tabLabel = document.querySelector('#tab-btn-fortune .tab-label');
+            if (tabLabel) tabLabel.textContent = 'AI灵签';
             if (s.brandCrystal) {
                 const crystal = s.brandCrystal.replace(/🔮/g, '☯️');
                 document.querySelectorAll('.brand-crystal').forEach(el => el.textContent = crystal);
             }
             if (s.brandBadge) {
-                document.querySelectorAll('.brand-badge').forEach(el => el.textContent = s.brandBadge.replace(/东方玄学|AI好签/g, 'AI灵签'));
+                document.querySelectorAll('.brand-badge').forEach(el => el.textContent = s.brandBadge.replace(/东方玄学|AI好签|东方灵签/g, 'AI灵签'));
             }
             if (s.subtitle) {
                 document.querySelectorAll('.brand-subtitle').forEach(el => el.textContent = s.subtitle);
